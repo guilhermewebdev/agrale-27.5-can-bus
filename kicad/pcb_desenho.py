@@ -99,8 +99,7 @@ def desenhar(pcb, globais):
     # ======================= Fusíveis
     # BAT+ -> F1 (botão de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
     D.por("F6", "1", 167.64, 50.8)
-    D.por("F7", "1", 177.8, 50.8)            # BAT+ -> F7 -> chave principal U3
-    for f in ("F6", "F7"):
+    for f in ("F6",):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
     D.por("F3", "1", 142.24, 50.8)
@@ -304,7 +303,7 @@ def desenhar(pcb, globais):
     return D
 
 
-BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Fusíveis"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
+BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 116.84, "Conectores")]

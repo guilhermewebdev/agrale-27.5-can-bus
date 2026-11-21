@@ -165,8 +165,9 @@ comp("J1", "Connector_Generic:Conn_01x12", "Deutsch DT15-12PA", 40.64, 81.28, {
 comp("J3", "Connector_Generic:Conn_01x02", "Borne 2 vias (rabicho do DTP04-2P, 25 A)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
         ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
-        ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
-    comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
+        ("F6", "10A", "BAT+", "FAN_F")]):
+    # fusível mini (ATM) em porta-fusível de placa Keystone 3568 (LCSC C5249699), sob a tampa vedada da caixa
+    comp(ref, "Device:Fuse", f"{val} ATM", 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
 comp("C1", "Device:C_Polarized", "470µF 50V", 248.92, 76.2, {"1": "+12F", "2": "GND"})
@@ -184,7 +185,7 @@ def profet(ref, parte, vs, out, inn, den, is_, rgnd, cvs, valor=None):
 
 
 # principal: o botão de ignição liga direto (divisor 10k/4,7k: entrada ≤ 5 V); desarma em curto e rearma desligando o botão
-profet("U3", "BTS7004-1EPP", "IGN_F", "IGN", "U3_IN", "U3_DEN", None, "R100", "C80")
+profet("U3", "BTS7004-1EPP", "BAT+", "IGN", "U3_IN", "U3_DEN", None, "R100", "C80")
 comp("R105", "Device:R", "10k", 0, 0, {"1": "CHAVE", "2": "U3_IN"})
 comp("R106", "Device:R", "4.7k", 0, 0, {"1": "U3_IN", "2": "GND"})
 comp("R110", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U3_DEN"})
@@ -266,7 +267,8 @@ TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), 
 NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
             "Sem relés: chaves automotivas Infineon PROFET+2 (U3 BTS7004-1EPP principal; U4–U7 BTS7008-1EPP farol, posição, ventoinha, pisca), "
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
-            "U3: o botão de ignição liga direto (corrente da moto por F7 15A); rearmar = desligar e ligar o botão. "
+            "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
+            "Fusíveis F2/F3/F6: mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
             "Farol à prova de falha: U4 fica ligado pelo próprio FAROL_COM; com o motor parado o ESP32 (FAROL_CTL) desliga U4 e liga U5 (posição). "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331, alimentado pelos 5 V) compara o NTC com R120/R121 e força U6 ligado acima de ~100–105 °C; R120/R121 a definir junto com R1, pela curva do NTC. Firmware liga a ventoinha se o NTC sair da faixa. "
             "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
