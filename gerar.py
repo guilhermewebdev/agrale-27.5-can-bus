@@ -20,6 +20,8 @@ gerar_kicad.gerar()
 r = subprocess.run(["kicad-cli", "sch", "erc", "--severity-error", "--exit-code-violations", "-o", "/tmp/agrale-erc.rpt",
                     os.path.join(RAIZ, "kicad", "agrale.kicad_sch")], capture_output=True, text=True)
 print("ERC:", "sem erros" if r.returncode == 0 else "HÁ ERROS — ver /tmp/agrale-erc.rpt")
+import verificar  # noqa: E402
+verificar.verificar()
 try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
     import rotear_pcb  # noqa: E402
     rotear_pcb.rotear()

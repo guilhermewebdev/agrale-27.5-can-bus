@@ -95,6 +95,8 @@ def footprint_de(c):
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
+    if lib == "Device:Thermistor_NTC":
+        return "R_0805_2012Metric"
     if lib == "Device:FerriteBead":
         return "L_1206_3216Metric"
     if lib == "Device:C" and "µF" in val and val.split("µF")[0].strip() not in ("1",):
@@ -111,7 +113,7 @@ def blocos():
     chave = lambda u, extra: [u] + extra
     esquerda = [
         [("FUSÍVEIS (tampa vedada)", 66, ["F2", "F3", "F6"]), ("ENTRADA DE POTÊNCIA", 36, ["J3", "D9"])],
-        [("CHAVE PRINCIPAL", 34, chave("U3", ["R100", "C80", "R105", "R106", "R110"])),
+        [("CHAVE PRINCIPAL", 34, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
          ("FAROL", 34, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"])),
          ("POSIÇÃO", 34, chave("U5", ["R102", "C82", "R109", "R112"]))],
         [("VENTOINHA", 34, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])),

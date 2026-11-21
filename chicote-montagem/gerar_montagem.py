@@ -6,10 +6,11 @@ Redes com 2 pontas viram um fio; com 3 ou mais, uma emenda por região (Frente, 
 """
 import json
 import os
+import shutil
 import subprocess
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-WIREVIZ = os.path.expanduser("~/.local/bin/wireviz")
+WIREVIZ = shutil.which("wireviz") or os.path.expanduser("~/.local/bin/wireviz")
 
 
 def gerar():

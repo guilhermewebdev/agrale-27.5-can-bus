@@ -1,0 +1,108 @@
+"""Confere a netlist do KiCad contra as fontes (o ERC não pega pino trocado nem ligação errada):
+  - chicote: cada rede de dados/chicote.json é exatamente uma rede no KiCad (sem partir, sem curto com outra);
+    cada terminal de componente dos blocos está na rede do pino/rede que os dados mandam
+  - PCB: cada rede da tabela PCB (gerar_kicad.py) é exatamente uma rede do KiCad, sem curto entre redes
+Os componentes do chicote são "fora da placa" e somem da netlist; por isso a verificação usa uma cópia com on_board yes.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+
+import gerar_kicad as g
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+
+def netlist():
+    tmp = tempfile.mkdtemp()
+    for f in os.listdir(AQUI):
+        if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_sym")) or f == "sym-lib-table":
+            t = open(os.path.join(AQUI, f), encoding="utf-8").read()
+            open(os.path.join(tmp, f), "w", encoding="utf-8").write(t.replace("(on_board no)", "(on_board yes)"))
+    saida = os.path.join(tmp, "n.net")
+    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", saida, os.path.join(tmp, g.PROJETO + ".kicad_sch")],
+                   check=True, capture_output=True)
+    txt = open(saida, encoding="utf-8").read()
+    ch = open(os.path.join(tmp, "chicote.kicad_sch"), encoding="utf-8").read()
+    shutil.rmtree(tmp, ignore_errors=True)
+    redes = {}
+    for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\(net |\Z)', txt, re.S):
+        redes[m.group(1)] = set(re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"', m.group(2)))
+    valores = {m.group(1): m.group(2) for m in re.finditer(
+        r'\(symbol\s+\(lib_id "[^"]+"\).*?\(property "Reference" "([^"]+)".*?\(property "Value" "([^"]*)"', ch, re.S)}
+    return redes, valores
+
+
+def verificar():
+    redes, valores = netlist()
+    rede_de = {no: k for k, nos in redes.items() for no in nos}
+    d = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
+    ref = lambda c: {"J1": "P1", "J2": "P2", "J3": "P3"}.get(c, c)
+    conns = {c for b in d["blocos"] for c in b["conectores"]}
+    refs_con = {ref(c) for c in conns}
+    erros = []
+    for nome, r in d["redes"].items():
+        pinos = {(ref(c), str(p)) for c, p in r["pinos"] if c in conns}
+        if not pinos:
+            continue
+        ks = {rede_de.get(p) for p in pinos}
+        if len(ks) != 1 or None in ks:
+            erros.append(f"chicote: rede {nome} partida {ks}"); continue
+        k = ks.pop()
+        outros = {(a, b) for a, b in redes[k] if a in refs_con and (a, b) not in pinos}
+        if outros:
+            erros.append(f"chicote: {nome} em curto com {sorted(outros)}")
+    por_valor = {}
+    for rf, v in valores.items():
+        if rf.startswith("E"):
+            por_valor.setdefault(v, []).append(rf)
+    for b in d["blocos"]:
+        for comp in b["componentes"]:
+            rfs = por_valor.get(comp["valor"], [])
+            if len(rfs) != 1:
+                erros.append(f"chicote: componente '{comp['valor']}' encontrado {len(rfs)} vezes"); continue
+            for pn, alvo in comp["pinos"].items():
+                k = rede_de.get((rfs[0], pn))
+                if not alvo:
+                    if k and len(redes[k]) > 1:
+                        erros.append(f"chicote: {comp['valor']}.{pn} devia estar livre")
+                    continue
+                if alvo.startswith("="):
+                    alvos = {(ref(c), str(p)) for c, p in d["redes"][alvo[1:]]["pinos"] if c in conns}
+                else:
+                    c, p = alvo.split(".")
+                    alvos = {(ref(c), p)}
+                if not alvos:
+                    if not k or len(redes[k]) < 2:
+                        erros.append(f"chicote: {comp['valor']}.{pn} solto")
+                    continue
+                if not k or not alvos <= redes[k]:
+                    erros.append(f"chicote: {comp['valor']}.{pn} ({alvo}) na rede errada {k}")
+    tabela = {}
+    for c in g.PCB:
+        if c["ref"].startswith("#"):
+            continue
+        for pn, r in c["pinos"].items():
+            if r:
+                tabela.setdefault(r, set()).add((c["ref"], pn))
+    vistos = {}
+    for r, pinos in tabela.items():
+        ks = {rede_de.get(p) for p in pinos}
+        if len(ks) != 1 or None in ks:
+            erros.append(f"PCB: rede {r} partida {ks}"); continue
+        k = ks.pop()
+        if k in vistos:
+            erros.append(f"PCB: {r} em curto com {vistos[k]}")
+        vistos[k] = r
+    print(f"Verificação: {'OK' if not erros else str(len(erros)) + ' ERROS'} | chicote {len(d['redes'])} redes, "
+          f"PCB {len(tabela)} redes, KiCad {len(redes)} redes")
+    for e in erros[:30]:
+        print("  ", e)
+    return not erros
+
+
+if __name__ == "__main__":
+    raise SystemExit(0 if verificar() else 1)

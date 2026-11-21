@@ -168,6 +168,10 @@ def desenhar(pcb, globais):
     for i, rr in enumerate(("R124", "R125", "R126", "C86")):
         D.por(rr, "1", 279.4 + 10.16 * i, 203.2)
         E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
+    # Temperatura da caixa (NTC junto da chave principal)
+    for i, rr in enumerate(("R130", "R131", "C92")):
+        D.por(rr, "1", 279.4 + 10.16 * i, 223.52)
+        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     D.por("SW1", "1", 210.82, 195.58)
     E("SW1.1", direcao=(-1, 0)); E("SW1.2")
     # Tensão da bateria (divisor no ACC)
@@ -326,7 +330,7 @@ def desenhar(pcb, globais):
 
 PENDENCIAS = [
     "Termômetro: remedir em ~40 °C e perto de 100 °C (água fervendo), descontando a resistência das pontas do multímetro, para refinar a calibração no firmware.",
-    "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO2 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
+    "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO15 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
     "J1/J3: bornes na placa; os conectores Deutsch (DT04-12PA e DTP04-2P com flange) ficam na parede da caixa, ligados por rabichos com terminais tubulares.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
     "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
@@ -334,7 +338,7 @@ PENDENCIAS = [
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
-          (271.78, 71.12, 325.12, 220.98, "ESP32 e amplificador do termômetro"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
           (431.8, 30.48, 556.26, 370.84, "Chaves automotivas (PROFET+2) — substituem os relés; oscilador do pisca (NE555)"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
 
 

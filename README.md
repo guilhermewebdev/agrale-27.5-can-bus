@@ -3,8 +3,12 @@
 Tudo é gerado a partir das fontes com um comando:
 
 ```
-python3 gerar.py
+./ferramentas.sh python3 gerar.py
 ```
+
+`ferramentas.sh` roda o comando numa imagem Docker do projeto (`.docker/ferramentas.Dockerfile`: KiCad 9, WireViz, Graphviz, rsvg),
+então nada precisa estar instalado no ambiente além do Docker. O `gerar.py` também confere a netlist do KiCad contra as fontes
+(`kicad/verificar.py`) e roteia a placa com o Freerouting (num contêiner Java).
 
 | Etapa | Fonte (editar aqui) | Saída |
 |---|---|---|
@@ -23,4 +27,4 @@ Visualização no navegador (túnel SSH das portas 3000 e 3333): http://localhos
 
 Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, dentro de cada bloco; na PCB, num quadro próprio).
 
-Requisitos: `kicad-cli` (KiCad 9+), `wireviz` (pipx) e Graphviz.
+Requisitos: Docker (o resto vem na imagem de ferramentas).
