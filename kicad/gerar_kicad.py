@@ -413,6 +413,15 @@ def gerar():
     extras = [(12.7, ybar_fim + 15, "Fios (rede, cor do fio = base + listra, bitola, ligações)", 1.778, True)]
     for i in range(0, len(linhas), por_col):
         extras.append((12.7 + (larg / 3) * (i // por_col), ybar_fim + 22, "\n".join(linhas[i:i + por_col]), 1.27, False))
+    try:  # fios que atravessam cada divisa da moto (mesma topologia da montagem)
+        import gerar_montagem
+        dados_ch = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
+        awg = {float(k): v for k, v in dados_ch.get("fio", {}).get("awg", {}).items()}
+        for div, fs in gerar_montagem.passagens(dados_ch).items():
+            pend.append(f"{div}: {len(fs)} fios (feixe ~{gerar_montagem.diametro_feixe(fs, awg):.0f} mm) — "
+                        + ", ".join(sorted(f['rede'] for f in fs)))
+    except ImportError:
+        pass
     extras.append((12.7, 25.4, "\n".join(pend + ["PENDÊNCIAS do projeto: notas em vermelho dentro dos blocos. P1/P3 encaixam nos conectores J1/J3 da PCB (folha Caixa de dispositivos). "
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))

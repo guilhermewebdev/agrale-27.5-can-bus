@@ -9,7 +9,8 @@
   "fio: tipo de fio do chicote e conversão mm² -> AWG usada na montagem (ver chicote-montagem/GUIA.md)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
-  "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote"
+  "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote",
+  "regiões: Frente (depois da articulação do guidão), Centro (bateria, motor e caixa), Rabeta. A montagem faz uma emenda por região e conta os fios que atravessam cada divisa (chicote-montagem/passagens.tsv)"
  ],
  "conectores": {
   "J1": {
@@ -165,37 +166,37 @@
    "descricao": "Bateria (1 = +, 2 = −)",
    "pinos": 2,
    "modelo": "Terminais olhal nos bornes da bateria",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "ESTATOR": {
    "descricao": "Estator",
    "pinos": 3,
    "modelo": "Fios do próprio componente",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "BOB_FAISCA": {
    "descricao": "Bobina de faísca",
    "pinos": 4,
    "modelo": "Fios do próprio componente",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "BOB_FORCA_M": {
    "descricao": "Bobina de força — massa",
    "pinos": 1,
    "modelo": "Fios do próprio componente",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "VELA": {
    "descricao": "Vela",
    "pinos": 1,
    "modelo": "Fios do próprio componente",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "FUS_PRINC": {
    "descricao": "Fusível principal 25A (porta-fusível a menos de 15 cm do borne + da bateria)",
    "pinos": 2,
    "modelo": "Porta-fusível de lâmina vedado (ATO/ATC)",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "J3": {
    "descricao": "Caixa de dispositivos (PCB) — alimentação",
@@ -206,13 +207,13 @@
    "descricao": "Parafuso de massa no motor",
    "pinos": 2,
    "modelo": "Terminais olhal no mesmo parafuso",
-   "regiao": "Motor"
+   "regiao": "Centro"
   },
   "FUS_AUX": {
    "descricao": "Fusível AUX 5A em linha (junto da bateria): sensor de presença e botão de ignição",
    "pinos": 2,
    "modelo": "Porta-fusível de lâmina em linha vedado (ATO/ATC)",
-   "regiao": "Motor"
+   "regiao": "Centro"
   }
  },
  "redes": {
@@ -1229,7 +1230,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "CDI",
    "conectores": [
     "X_CDI"
@@ -1258,7 +1259,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Bobina de força",
    "conectores": [
     "X_BOB_FORCA"
@@ -1280,7 +1281,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Bobina de faísca e vela",
    "conectores": [],
    "componentes": [
@@ -1316,7 +1317,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Estator",
    "conectores": [],
    "componentes": [
@@ -1341,7 +1342,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Regulador/retificador",
    "conectores": [
     "X_REGULADOR"
@@ -1372,7 +1373,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Bateria",
    "conectores": [],
    "componentes": [
@@ -1408,7 +1409,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Ventoinha",
    "conectores": [
     "X_COOLER"
@@ -1430,7 +1431,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Sensor de temperatura",
    "conectores": [
     "X_TEMP"
@@ -1455,7 +1456,7 @@
    ]
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Sensor do óleo",
    "conectores": [
     "X_OLEO"
@@ -1478,7 +1479,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Sensor de neutro",
    "conectores": [
     "X_NEUTRO"
@@ -1501,7 +1502,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Sensor de combustível",
    "conectores": [
     "X_COMBUST"
@@ -1527,7 +1528,7 @@
    ]
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Lanterna e luz de freio",
    "conectores": [
     "X_LANTERNA"
@@ -1557,7 +1558,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Luz de placa 1",
    "conectores": [
     "X_PLACA1"
@@ -1579,7 +1580,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Luz de placa 2",
    "conectores": [
     "X_PLACA2"
@@ -1601,7 +1602,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Seta traseira esquerda",
    "conectores": [
     "X_SETA_TE"
@@ -1623,7 +1624,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Seta traseira direita",
    "conectores": [
     "X_SETA_TD"
@@ -1645,7 +1646,7 @@
    "saida": "E"
   },
   {
-   "regiao": "Traseira",
+   "regiao": "Rabeta",
    "nome": "Sensor do freio traseiro",
    "conectores": [
     "X_FREIO_T"
@@ -1668,7 +1669,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Motor",
+   "regiao": "Centro",
    "nome": "Massa do motor",
    "conectores": [],
    "componentes": [
