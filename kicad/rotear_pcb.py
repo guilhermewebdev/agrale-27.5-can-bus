@@ -32,7 +32,7 @@ def classes(board):
     for nome, larg, (via, furo), redes in (("Principal", 1.5, (1.0, 0.5), PRINCIPAL), ("Potencia", 1.0, (1.0, 0.5), POTENCIA),
                                            ("Terra", 0.5, (0.6, 0.3), ["GND"])):
         nc = pcbnew.NETCLASS(nome)
-        nc.SetTrackWidth(pcbnew.FromMM(larg)); nc.SetClearance(pcbnew.FromMM(0.3))
+        nc.SetTrackWidth(pcbnew.FromMM(larg)); nc.SetClearance(pcbnew.FromMM(0.2 if nome == "Terra" else 0.3))
         nc.SetViaDiameter(pcbnew.FromMM(via)); nc.SetViaDrill(pcbnew.FromMM(furo))
         ns.SetNetclass(nome, nc)
         for r in redes:

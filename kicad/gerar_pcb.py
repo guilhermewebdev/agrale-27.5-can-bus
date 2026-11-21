@@ -22,7 +22,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -95,8 +95,15 @@ def preparar_biblioteca():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_fiacao(nome, *args))
     for nome, (descr, w, h, pads) in prov.items():
+        txt = _provisorio(nome, descr, w, h, pads)
+        if nome.startswith("ESP32"):
+            # placa montada em barras de pinos fêmea: só as fileiras ocupam a placa de baixo (peças SMD cabem entre elas)
+            import re as _re
+            txt = _re.sub(r'\t\(fp_rect [^\n]*"F\.CrtYd"[^\n]*\n', "".join(
+                f'\t(fp_rect (start {-w / 2:.2f} {yy - 1.6:.2f}) (end {w / 2:.2f} {yy + 1.6:.2f}) (stroke (width 0.05) (type solid)) '
+                f'(fill none) (layer "F.CrtYd") (uuid "{g.U("cy", nome, yy)}"))\n' for yy in (-11.43, 11.43)), txt)
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
-            f.write(_provisorio(nome, descr, w, h, pads))
+            f.write(txt)
     # variante das chaves PROFET: pads 8–14 (saída; o 11 é n.c.) alargados até se tocarem -> barra única de saída
     orig = open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
     var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_SaidaUnida"', 1)
@@ -146,11 +153,11 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os fios do chicote são soldados na borda esquerda, com furo de ancoragem."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE (fios soldados)", 16, ["J3", "J1"])],
+        [("CHICOTE", 16, ["J3", "J1"])],
     ]
     potencia = [
-        [("FUSÍVEIS (tampa vedada)", 62, ["F2", "F3", "F6", "D9"])],
-        [("CHAVE PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
+        [("FUSÍVEIS", 62, ["F2", "F3", "F6", "D9"])],
+        [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
          ("FAROL", 30, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"]))],
         [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
@@ -158,11 +165,11 @@ def blocos():
          ("RESERVA", 30, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
     ]
     logica = [
-        [("ESP32 E ENTRADAS", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR (escada 0–190 Ω)", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
+        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
           [f"R{60 + k}" for k in range(8)])],
-        [("ALIMENTAÇÃO 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
+        [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
 
@@ -233,38 +240,120 @@ def gerar():
                 pad.SetNet(net_de(ref, pad.GetNumber(), rede))
         board.Add(fp)
         fps[ref] = fp
-    # disposição: dentro do bloco, prateleiras; blocos em linhas, cada linha logo abaixo da anterior
-    def montar(bw, rs):
-        itens, x, y, alt = [], 1.0, 4.0, 0.0
-        for ref in rs:
-            ref, ang = ref if isinstance(ref, tuple) else (ref, 0)
-            fp = fps[ref]
-            fp.SetOrientationDegrees(ang)
-            bb = fp.GetBoundingBox(False)
-            w, h = pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight())
-            if x + w > bw and x > 1:
-                x, y, alt = 1.0, y + alt + 1.5, 0.0
-            cx, cy = pcbnew.ToMM(fp.GetPosition().x - bb.GetLeft()), pcbnew.ToMM(fp.GetPosition().y - bb.GetTop())
-            itens.append((ref, x + cx, y + cy))
-            x += w + 1.5
-            alt = max(alt, h)
-        return itens, y + alt + 1
-    colocados, contorno = set(), []
-    for x0c, coluna in blocos():
-        y = 4.0
+    # ---------------- disposição compacta
+    GAP = 1.2
+
+    def medir(ref, ang=0):
+        fp = fps[ref]
+        fp.SetOrientationDegrees(ang)
+        bb = fp.GetBoundingBox(False)
+        return (pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight()),
+                pcbnew.ToMM(fp.GetPosition().x - bb.GetLeft()), pcbnew.ToMM(fp.GetPosition().y - bb.GetTop()))
+
+    def prateleiras(rs, bw, hmax=None):
+        """Empilha em prateleiras de largura bw. Devolve (itens, largura usada, altura, sobras)."""
+        itens, sobras, x, y, alt, usada = [], [], 0.0, 0.0, 0.0, 0.0
+        for r in rs:
+            ref, ang = r if isinstance(r, tuple) else (r, 0)
+            w, h, cx, cy = medir(ref, ang)
+            if x > 0 and x + w > bw:
+                x, y, alt = 0.0, y + alt + GAP, 0.0
+            if hmax is not None and y + h > hmax:
+                sobras.append(r); continue
+            itens.append((ref, ang, x + cx, y + cy))
+            x += w + GAP; usada = max(usada, x - GAP); alt = max(alt, h)
+        return itens, usada, (y + alt if itens else 0.0), sobras
+
+    TITULO = 3.2
+
+    def bloco(titulo, rs):
+        """Escolhe a largura que dá a menor área (proporção até 3:1)."""
+        minw = max(medir(*(r if isinstance(r, tuple) else (r, 0)))[0] for r in rs)
+        melhor = None
+        for k in range(60):
+            itens, w, h, _ = prateleiras(rs, minw + 1.5 * k)
+            W, H = w + 2, h + TITULO + 1
+            pena = 0 if max(W / H, H / W) <= 3 else 1e6     # proporção > 3:1 só se não houver outra
+            if melhor is None or W * H + pena < melhor[0] - 1e-6:
+                melhor = (W * H + pena, W, H, itens)
+        _, W, H, itens = melhor
+        W = max(W, len(titulo) * 0.9 + 2)          # cabe o título
+        return dict(titulo=titulo, w=W, h=H, itens=[(r, a, x + 1, y + TITULO) for r, a, x, y in itens])
+
+    def bloco_esp(titulo, rs):
+        """Placa ESP32 sobre barras de pinos fêmea: componentes SMD baixos ficam embaixo dela, entre as fileiras."""
+        w2, h2, cx2, cy2 = medir("U2")
+        baixos = [r for r in rs if r != "U2" and footprint_de(por_ref[r]).startswith(("R_", "C_", "SOT-23", "D_SOD"))]
+        outros = [r for r in rs if r != "U2" and r not in baixos]
+        dentro, _, _, sobra = prateleiras(baixos, w2 - 4, hmax=h2 - 2 * 3.4)
+        fora, wf, hf, _ = prateleiras(outros + sobra, w2)
+        itens = [("U2", 0, 1 + cx2, TITULO + cy2)]
+        itens += [(r, a, 1 + 2 + x, TITULO + 3.4 + y) for r, a, x, y in dentro]
+        itens += [(r, a, 1 + x, TITULO + h2 + GAP + y) for r, a, x, y in fora]
+        return dict(titulo=titulo, w=w2 + 2, h=TITULO + h2 + GAP + hf + 1, itens=itens)
+
+    def skyline(bls, W, G=1.5):
+        """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris)."""
+        ceu, pos = [(0.0, W, 0.0)], []
+        for b in bls:
+            melhor = None
+            for sx, _, _ in ceu:
+                if sx + b["w"] > W + 1e-6:
+                    continue
+                y = max(sy for x_, w_, sy in ceu if x_ < sx + b["w"] - 1e-6 and x_ + w_ > sx + 1e-6)
+                if melhor is None or y < melhor[1] - 1e-6:
+                    melhor = (sx, y)
+            if melhor is None:
+                return None
+            x, y = melhor
+            pos.append((b, x, y))
+            topo, novo_ceu = y + b["h"] + G, []
+            for x_, w_, sy in ceu:
+                a, c = x_, x_ + w_
+                if c <= x + 1e-6 or a >= x + b["w"] - 1e-6:
+                    novo_ceu.append((x_, w_, sy)); continue
+                if a < x:
+                    novo_ceu.append((a, x - a, sy))
+                if c > x + b["w"]:
+                    novo_ceu.append((x + b["w"], c - x - b["w"], sy))
+            novo_ceu.append((x, b["w"], topo))
+            ceu = sorted(novo_ceu)
+        return pos, max(y + b["h"] for b, x, y in pos)
+
+    def refs_do(titulo):
+        for _, coluna in blocos():
+            for linha in coluna:
+                for t, _, rs in linha:
+                    if t == titulo:
+                        return rs
+    chicote = bloco("CHICOTE", refs_do("CHICOTE"))
+    fusiveis = bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))
+    resto = []
+    for _, coluna in blocos():
         for linha in coluna:
-            x, hmax, montados = x0c, 0.0, []
-            for titulo, bw, rs in linha:
-                itens, bh = montar(bw, rs)
-                montados.append((titulo, x, bw, itens, bh))
-                hmax = max(hmax, bh)
-                x += bw + 2
-            for titulo, bx, bw, itens, bh in montados:
-                for ref, ix, iy in itens:
-                    fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(y + iy)))
-                    colocados.add(ref)
-                contorno.append((titulo, bx, y, bw, hmax))
-            y += hmax + 2
+            for t, _, rs in linha:
+                if t in ("CHICOTE", "FUSÍVEIS"):
+                    continue
+                resto.append(bloco_esp(t, rs) if "U2" in [r if not isinstance(r, tuple) else r[0] for r in rs] else bloco(t, rs))
+    resto.sort(key=lambda b: -b["h"])
+    melhor = None
+    for W in [max(b["w"] for b in [fusiveis] + resto) + 2 * k for k in range(80)]:
+        r = skyline([fusiveis] + resto, W)
+        if not r:
+            continue
+        pos, H = r
+        Wt, Ht = chicote["w"] + 2 + W, max(H, chicote["h"])
+        pena = 0 if max(Wt / Ht, Ht / Wt) <= 2 else 1e6
+        if melhor is None or Wt * Ht + pena < melhor[0]:
+            melhor = (Wt * Ht + pena, pos, H)
+    _, pos, H = melhor
+    colocados, contorno = set(), []
+    for b, bx, by in [(chicote, 0.0, 0.0)] + [(b, chicote["w"] + 2 + x, y) for b, x, y in pos]:
+        for ref, ang, ix, iy in b["itens"]:
+            fps[ref].SetOrientationDegrees(ang)
+            fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
+            colocados.add(ref)
+        contorno.append((b["titulo"], bx, by, b["w"], b["h"]))
     faltam = set(fps) - colocados
     assert not faltam, f"componentes sem bloco na placa: {sorted(faltam)}"
     # molduras e títulos dos blocos (serigrafia)
@@ -279,15 +368,60 @@ def gerar():
         t = pcbnew.PCB_TEXT(board)
         t.SetText(titulo)
         t.SetLayer(pcbnew.F_SilkS)
-        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.2), pcbnew.FromMM(1.2)))
-        t.SetTextThickness(pcbnew.FromMM(0.18))
+        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
+        t.SetTextThickness(pcbnew.FromMM(0.15))
         t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
         t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + 1.6)))
         board.Add(t)
-    # contorno da placa
+    # contorno da placa e furos de fixação (M3, sem cobre: a placa fica isolada da caixa)
     xs = [b[1] for b in contorno] + [b[1] + b[3] for b in contorno]
     ys = [b[2] for b in contorno] + [b[2] + b[4] for b in contorno]
-    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 4, max(ys) + 4
+    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2
+    caixas = []
+    for fp in fps.values():
+        bb = fp.GetBoundingBox(False)
+        caixas.append((pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom())))
+    R = 4.0   # raio livre em volta do furo (cabeça do parafuso / espaçador)
+
+    def livre(cx, cy):
+        return all(cx + R < a or cx - R > c or cy + R < b or cy - R > d for a, b, c, d in caixas)
+    furos = []
+
+    def colocar(cx, cy, dx, dy):
+        """Procura lugar livre deslizando ao longo da borda (dx, dy); devolve o centro ou None."""
+        for k in range(0, 40):
+            px, py = cx + dx * k, cy + dy * k
+            if x0 + R <= px <= x1 - R and y0 + R <= py <= y1 - R and livre(px, py) and \
+                    all(abs(px - fx) + abs(py - fy) > 12 for fx, fy in furos):
+                return px, py
+        return None
+    m = R + 0.3
+    pedidos = [((x0 + m, y0 + m), (1, 0), (0, 1)), ((x1 - m, y0 + m), (-1, 0), (0, 1)),
+               ((x0 + m, y1 - m), (1, 0), (0, -1)), ((x1 - m, y1 - m), (-1, 0), (0, -1))]
+    if x1 - x0 > 100:
+        meio = (x0 + x1) / 2
+        pedidos += [((meio, y0 + m), (1, 0), (-1, 0)), ((meio, y1 - m), (1, 0), (-1, 0))]
+    cresceu = {"cima": False, "baixo": False}
+    for (cx, cy), d1, d2 in pedidos:
+        p = colocar(cx, cy, *d1) or colocar(cx, cy, *d2)
+        if p is None:             # sem lugar: o furo vai para uma faixa nova na borda (cada lado cresce uma vez só)
+            lado = "cima" if cy < (y0 + y1) / 2 else "baixo"
+            if not cresceu[lado]:
+                if lado == "cima":
+                    y0 -= 2 * R
+                else:
+                    y1 += 2 * R
+                cresceu[lado] = True
+            p = (cx, y0 + m if lado == "cima" else y1 - m)
+        furos.append(p)
+    for i, (fx, fy) in enumerate(furos, 1):
+        fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
+        fp.SetReference(f"H{i}"); fp.SetValue("Fixação M3")
+        fp.SetFPID(pcbnew.LIB_ID("Agrale", "MountingHole_3.2mm_M3"))
+        fp.SetBoardOnly(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True)
+        fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(fx), pcbnew.FromMM(fy)))
+        fp.Reference().SetVisible(False)
+        board.Add(fp)
     r = pcbnew.PCB_SHAPE(board)
     r.SetShape(pcbnew.SHAPE_T_RECT)
     r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
