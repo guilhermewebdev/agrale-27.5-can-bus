@@ -93,7 +93,10 @@ def desenhar(pcb, globais):
     D.por("J3", "1", 45.72, 127.0)
     for ref, n in (("J1", 12), ("J2", 6), ("J3", 2)):
         for p in range(1, n + 1):
-            E(f"{ref}.{p}", 5.08)
+            if D.c[ref]["pinos"][str(p)]:
+                E(f"{ref}.{p}", 5.08)
+            else:
+                D.nc(f"{ref}.{p}")
     # ======================= Fusíveis
     # BAT+ -> F1 (botão de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
     D.por("F1", "1", 96.52, 50.8)
@@ -278,6 +281,20 @@ def desenhar(pcb, globais):
         E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
+    E((xc - 12.7, 55.88 + 3 * 50.8 - 2.54), rede="U6_IN", direcao=(0, -1))   # entrada de U6 (recebe também o comparador)
+    for i, fl in enumerate(("#FLG01", "#FLG02")):
+        D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
+        E(fl + ".1", direcao=(0, 1))
+    # Reserva da ventoinha: comparador independente do ESP32
+    D.por("U8", "4", 467.36, 314.96)
+    for pn in ("1", "3", "4"):
+        E(f"U8.{pn}", 5.08)
+    E("U8.5", direcao=(0, -1)); E("U8.2")
+    for i, rr in enumerate(("R120", "R121", "R122", "R123", "C85")):
+        D.por(rr, "1", 487.68 + 10.16 * i, 309.88)
+        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
+    D.por("D10", "1", 538.48, 313.69, rot=90)
+    E("D10.1", direcao=(0, -1)); E("D10.2")
     # TVS da bateria (DZ2 do datasheet)
     D.por("D9", "1", 541.02, 284.48, rot=270)
     E("D9.1", direcao=(0, -1)); E("D9.2", direcao=(0, 1))
@@ -297,7 +314,7 @@ def desenhar(pcb, globais):
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Fusíveis"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva e alimentação do mostrador"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
-          (431.8, 30.48, 556.26, 302.26, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 139.7, "Conectores")]
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 139.7, "Conectores")]
 
 
 def emitir(D, raiz, folha_uuid, nota):
@@ -349,7 +366,7 @@ def emitir(D, raiz, folha_uuid, nota):
                       ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", t)]])
     import textwrap
     nota = "\n".join(textwrap.wrap(nota, 190))
-    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "315", "0"],
+    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "345", "0"],
                   ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota")]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"A2"'],

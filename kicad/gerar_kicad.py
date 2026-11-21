@@ -160,7 +160,7 @@ def comp(ref, lib_id, valor, x, y, pinos, fp=""):
 
 
 comp("J1", "Connector_Generic:Conn_01x12", "Deutsch DT15-12PA", 40.64, 81.28, {
-    "1": "NTC_RET", "2": "NTC", "3": "FAN_F", "4": "GND", "5": "FAROL", "6": "ACC",
+    "1": "NTC_RET", "2": "NTC", "3": None, "4": "GND", "5": "FAROL", "6": "ACC",
     "7": "POSICAO", "8": "CHAVE", "9": "AUX", "10": "BAT_F", "11": "SETA", "12": "COOLER"})
 comp("J2", "Connector_Generic:Conn_01x06", "Deutsch DT15-6P", 40.64, 142.24, {
     "1": "MOST_12V", "2": "MOST_SIG", "3": "GND", "4": "RESERVA", "5": "COMB_SENS", "6": "COMB_RET"})
@@ -206,6 +206,17 @@ comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
 profet("U6", "BTS7008-1EPP", "FAN_F", "COOLER", "U6_IN", "U6_DEN", None, "R103", "C83")
 comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
 comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
+# reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~100–105 °C (limite fixo)
+comp("U8", "Comparator:LMV331", "LMV331", 0, 0, {"1": "TERMO_REF", "3": "ADC_NTC", "5": "+5V", "2": "GND", "4": "TERMO_OUT"})
+comp("R120", "Device:R", "DEFINIR", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # referência: depende da curva do NTC (junto com R1)
+comp("R121", "Device:R", "DEFINIR", 0, 0, {"1": "TERMO_REF", "2": "GND"})
+comp("R122", "Device:R", "1M", 0, 0, {"1": "TERMO_OUT", "2": "TERMO_REF"})      # histerese
+comp("R123", "Device:R", "1k", 0, 0, {"1": "+5V", "2": "TERMO_OUT"})            # pull-up da saída (vence o FAN_CTL em zero)
+comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U6_IN", "2": "TERMO_OUT"})
+comp("C85", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
+# U8 tem pinos de alimentação: marca +5V (buck U1) e GND (J3) como fontes para o ERC
+comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
+comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
 # pisca: corrente das lâmpadas lida no IS (seta selecionada / lâmpada queimada)
 profet("U7", "BTS7008-1EPP", "ACC", "SETA", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
 comp("R115", "Device:R", "4.7k", 0, 0, {"1": "PISCA_CTL", "2": "U7_IN"})
@@ -261,7 +272,7 @@ NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bater
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto (corrente da moto por F7 15A); rearmar = desligar e ligar o botão. "
             "Farol à prova de falha: U4 fica ligado pelo próprio FAROL_COM; com o motor parado o ESP32 (FAROL_CTL) desliga U4 e liga U5 (posição). "
-            "Ventoinha: U6 por PWM (FAN_CTL); interruptor térmico de reserva no chicote em paralelo. "
+            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331, alimentado pelos 5 V) compara o NTC com R120/R121 e força U6 ligado acima de ~100–105 °C; R120/R121 a definir junto com R1, pela curva do NTC. Firmware liga a ventoinha se o NTC sair da faixa. "
             "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
             "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "

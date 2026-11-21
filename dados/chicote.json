@@ -14,7 +14,10 @@
   "J1": {
    "descricao": "Caixa de dispositivos (PCB) — conector principal",
    "pinos": 12,
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB"
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB",
+   "livres": [
+    3
+   ]
   },
   "J2": {
    "descricao": "Caixa de dispositivos (PCB) — J2 combustível",
@@ -205,11 +208,6 @@
    "descricao": "Caixa de dispositivos (PCB) — alimentação",
    "pinos": 2,
    "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com rabicho curto até a PCB"
-  },
-  "X_TERMO": {
-   "descricao": "Interruptor térmico da ventoinha (reserva)",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "MASSA_MOTOR": {
    "descricao": "Parafuso de massa no motor",
@@ -455,10 +453,6 @@
     [
      "X_COOLER",
      2
-    ],
-    [
-     "X_TERMO",
-     2
     ]
    ],
    "bitola": 1.5
@@ -487,20 +481,6 @@
     [
      "X_REGULADOR",
      5
-    ]
-   ],
-   "bitola": 1.5
-  },
-  "FAN_F": {
-   "cor": "OGRD",
-   "pinos": [
-    [
-     "J1",
-     3
-    ],
-    [
-     "X_TERMO",
-     1
     ]
    ],
    "bitola": 1.5
@@ -1706,28 +1686,6 @@
     1180
    ],
    "saida": "E"
-  },
-  {
-   "regiao": "Motor",
-   "nome": "Interruptor térmico (reserva)",
-   "conectores": [
-    "X_TERMO"
-   ],
-   "componentes": [
-    {
-     "lib": "Switch:SW_SPST_Temperature",
-     "valor": "Interruptor térmico ~95 °C",
-     "pinos": {
-      "1": "X_TERMO.1",
-      "2": "X_TERMO.2"
-     }
-    }
-   ],
-   "pos": [
-    380,
-    330
-   ],
-   "saida": "D"
   }
  ]
 }
