@@ -283,7 +283,7 @@ def desenhar(pcb, globais):
 
 
 BLOCOS = [(83.82, 30.48, 190.5, 185.42, "Fusíveis e relés"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
-          (83.82, 203.2, 185.42, 251.46, "Relé do farol — acionamento (motor ligado)"),
+          (83.82, 203.2, 185.42, 251.46, "Relé do farol — aciona só com o motor parado (posição)"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
           (431.8, 30.48, 556.26, 287.02, "Acionamentos"), (25.4, 30.48, 76.2, 139.7, "Conectores")]
 

@@ -5,6 +5,7 @@
   "blocos.pos: posição do bloco na folha (mesmas coordenadas da aba Refatoração do draw.io); blocos.saida: lado por onde os fios do chicote saem do conector (D = direita, E = esquerda; PCB = plugues da caixa)",
   "conectores.modelo: conector sugerido (Deutsch DT/DTP, vedado). Se o componente já vier com conector próprio, manter o original e usar o par compatível no chicote",
   "cores: código WireViz; 4 letras = cor base + listra (ex.: GNWH = verde com listra branca). Preto só em terra (GND, GND_MOTOR) e nos fios ligados ao CDI (preto com listra)",
+  "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
   "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo); pino 1 do regulador sem ligação (confirmar função: saída/sensor de bateria?); sensor do óleo chaveando no positivo (confirmar tipo)"
@@ -167,32 +168,38 @@
   "BAT": {
    "descricao": "Bateria (1 = +, 2 = −)",
    "pinos": 2,
-   "modelo": "Terminais olhal nos bornes da bateria"
+   "modelo": "Terminais olhal nos bornes da bateria",
+   "regiao": "Motor"
   },
   "ESTATOR": {
    "descricao": "Estator",
    "pinos": 3,
-   "modelo": "Fios do próprio componente"
+   "modelo": "Fios do próprio componente",
+   "regiao": "Motor"
   },
   "BOB_FAISCA": {
    "descricao": "Bobina de faísca",
    "pinos": 4,
-   "modelo": "Fios do próprio componente"
+   "modelo": "Fios do próprio componente",
+   "regiao": "Motor"
   },
   "BOB_FORCA_M": {
    "descricao": "Bobina de força — massa",
    "pinos": 1,
-   "modelo": "Fios do próprio componente"
+   "modelo": "Fios do próprio componente",
+   "regiao": "Motor"
   },
   "VELA": {
    "descricao": "Vela",
    "pinos": 1,
-   "modelo": "Fios do próprio componente"
+   "modelo": "Fios do próprio componente",
+   "regiao": "Motor"
   },
   "FUS_PRINC": {
    "descricao": "Fusível principal 25A (porta-fusível a menos de 15 cm do borne + da bateria)",
    "pinos": 2,
-   "modelo": "Porta-fusível de lâmina vedado (ATO/ATC)"
+   "modelo": "Porta-fusível de lâmina vedado (ATO/ATC)",
+   "regiao": "Motor"
   },
   "J3": {
    "descricao": "Caixa de dispositivos (PCB) — alimentação",
@@ -207,7 +214,8 @@
   "MASSA_MOTOR": {
    "descricao": "Parafuso de massa no motor",
    "pinos": 2,
-   "modelo": "Terminais olhal no mesmo parafuso"
+   "modelo": "Terminais olhal no mesmo parafuso",
+   "regiao": "Motor"
   }
  },
  "redes": {
@@ -250,7 +258,12 @@
      "X_PUNHO_E2",
      5
     ]
-   ]
+   ],
+   "bitola": 0.75,
+   "bitola_tronco": 1.0,
+   "bitola_pinos": {
+    "J1.6": 1.0
+   }
   },
   "AUX": {
    "cor": "GN",
@@ -263,7 +276,8 @@
      "X_PRESENCA",
      2
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "BAT+": {
    "cor": "RD",
@@ -280,7 +294,8 @@
      "X_REGULADOR",
      3
     ]
-   ]
+   ],
+   "bitola": 2.5
   },
   "BAT_DIR": {
    "cor": "RD",
@@ -293,7 +308,8 @@
      "FUS_PRINC",
      1
     ]
-   ]
+   ],
+   "bitola": 2.5
   },
   "BAT_F": {
    "cor": "YERD",
@@ -306,7 +322,8 @@
      "X_IGNICAO",
      2
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "BOB_FAISCA": {
    "cor": "BKYE",
@@ -319,7 +336,8 @@
      "X_CDI",
      1
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "BOB_FORCA": {
    "cor": "BKBU",
@@ -332,7 +350,8 @@
      "X_PRESENCA",
      3
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "BUZINA": {
    "cor": "WHGN",
@@ -345,7 +364,8 @@
      "X_PUNHO_E2",
      6
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "CDI_CORTE": {
    "cor": "BKWH",
@@ -362,7 +382,8 @@
      "X_PUNHO_D",
      4
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "CDI_PRESENCA": {
    "cor": "BKRD",
@@ -375,7 +396,8 @@
      "X_PRESENCA",
      4
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "CHAVE": {
    "cor": "PK",
@@ -392,7 +414,8 @@
      "X_PRESENCA",
      5
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "COMB_RET": {
    "cor": "BNBK",
@@ -405,7 +428,8 @@
      "X_COMBUST",
      1
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "COMB_SENS": {
    "cor": "BNYE",
@@ -418,7 +442,8 @@
      "X_COMBUST",
      2
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "COOLER": {
    "cor": "OG",
@@ -435,7 +460,8 @@
      "X_TERMO",
      2
     ]
-   ]
+   ],
+   "bitola": 1.5
   },
   "ESTATOR_A": {
    "cor": "YE",
@@ -448,7 +474,8 @@
      "X_REGULADOR",
      4
     ]
-   ]
+   ],
+   "bitola": 1.5
   },
   "ESTATOR_B": {
    "cor": "YE",
@@ -461,7 +488,8 @@
      "X_REGULADOR",
      5
     ]
-   ]
+   ],
+   "bitola": 1.5
   },
   "FAN_F": {
    "cor": "OGRD",
@@ -474,7 +502,8 @@
      "X_TERMO",
      1
     ]
-   ]
+   ],
+   "bitola": 1.5
   },
   "FAROL": {
    "cor": "BN",
@@ -491,7 +520,8 @@
      "X_PUNHO_E1",
      3
     ]
-   ]
+   ],
+   "bitola": 1.0
   },
   "FAROL_ALTO": {
    "cor": "BUWH",
@@ -508,7 +538,8 @@
      "X_PUNHO_E2",
      2
     ]
-   ]
+   ],
+   "bitola": 1.0
   },
   "FAROL_BAIXO": {
    "cor": "WH",
@@ -521,7 +552,8 @@
      "X_PUNHO_E2",
      1
     ]
-   ]
+   ],
+   "bitola": 1.0
   },
   "GND": {
    "cor": "BK",
@@ -614,7 +646,17 @@
      "MASSA_MOTOR",
      1
     ]
-   ]
+   ],
+   "bitola": 0.75,
+   "bitola_tronco": 2.5,
+   "bitola_pinos": {
+    "BAT.2": 2.5,
+    "J3.2": 2.5,
+    "MASSA_MOTOR.1": 2.5,
+    "X_REGULADOR.2": 2.5,
+    "X_COOLER.1": 1.5,
+    "X_FAROL.2": 1.0
+   }
   },
   "GND_MOTOR": {
    "cor": "BK",
@@ -643,7 +685,11 @@
      "ESTATOR",
      1
     ]
-   ]
+   ],
+   "bitola": 1.5,
+   "bitola_pinos": {
+    "MASSA_MOTOR.2": 2.5
+   }
   },
   "IND_NEUTRO": {
    "cor": "WHBU",
@@ -656,7 +702,8 @@
      "X_PAINEL2",
      1
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "IND_OLEO": {
    "cor": "WHRD",
@@ -669,7 +716,8 @@
      "X_PAINEL1",
      2
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "LUZ_FREIO": {
    "cor": "GNYE",
@@ -686,7 +734,8 @@
      "X_PUNHO_D",
      2
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "MOST_12V": {
    "cor": "RDWH",
@@ -699,7 +748,8 @@
      "X_MOSTRADOR",
      1
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "MOST_SIG": {
    "cor": "BNWH",
@@ -712,7 +762,8 @@
      "X_MOSTRADOR",
      2
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "NTC": {
    "cor": "VT",
@@ -725,7 +776,8 @@
      "X_TEMP",
      2
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "NTC_RET": {
    "cor": "VTBK",
@@ -738,7 +790,8 @@
      "X_TEMP",
      1
     ]
-   ]
+   ],
+   "bitola": 0.35
   },
   "POSICAO": {
    "cor": "BU",
@@ -751,7 +804,8 @@
      "X_FAROL_POS",
      2
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "RESERVA": {
    "cor": "GNRD",
@@ -764,7 +818,8 @@
      "X_PAINEL1",
      1
     ]
-   ]
+   ],
+   "bitola": 0.5
   },
   "SETA": {
    "cor": "GNWH",
@@ -777,7 +832,8 @@
      "X_PUNHO_E1",
      2
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "SETA_D": {
    "cor": "GYWH",
@@ -794,7 +850,8 @@
      "X_SETA_TD",
      2
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "SETA_E": {
    "cor": "GY",
@@ -815,7 +872,8 @@
      "X_SETA_TE",
      2
     ]
-   ]
+   ],
+   "bitola": 0.75
   },
   "VELA": {
    "cor": "BK",
@@ -828,7 +886,8 @@
      "VELA",
      1
     ]
-   ]
+   ],
+   "bitola": "cabo de vela 7 mm"
   }
  },
  "blocos": [
@@ -1131,7 +1190,8 @@
    "nome": "PCB — Caixa de dispositivos",
    "conectores": [
     "J1",
-    "J2"
+    "J2",
+    "J3"
    ],
    "componentes": [],
    "pos": [

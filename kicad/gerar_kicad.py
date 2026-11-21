@@ -149,7 +149,7 @@ for i, (ref, val, a, b) in enumerate([
         ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
     comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("K1", "Relay:Relay_SPDT", "Relé do farol", 106.68, 147.32,
-     {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "POSICAO", "14": "FAROL"})
+     {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "FAROL", "14": "POSICAO"})
 comp("K2", "Relay:Relay_SPDT", "Relé cooler", 147.32, 147.32,
      {"A1": "FAN_DRV", "A2": "GND", "11": "FAN_F", "12": None, "14": "COOLER"})
 # relé principal: a chave de ignição só aciona a bobina (corrente da moto não passa mais pela chave)
@@ -226,7 +226,8 @@ TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), 
               (492.76, 25.4, "Acionamentos")]
 NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
             "Relé principal K4: a chave de ignição só aciona a bobina (F1 3A); a corrente da moto passa por F7 15A e pelo contato de K4. "
-            "Farol: o ESP32 mede a bateria (ADC_VBAT) e aciona K1 com o motor carregando (> ~13,3 V); abaixo disso, luz de posição. "
+            "Farol à prova de falha: K1 em repouso acende o FAROL; o ESP32 aciona K1 (luz de posição) só com a chave ligada e o motor parado "
+            "(bateria < ~13,3 V). ESP32 sem energia ou travado = farol aceso. "
             "Ventoinha: fusível próprio F6; interruptor térmico de reserva no chicote em paralelo com K2; firmware liga a ventoinha se o NTC sair da faixa. "
             "Pisca: Q46 comandado pelo ESP32 (~1,5 Hz); SETA_SENSE indica seta selecionada no punho (pisca rápido se uma lâmpada queimar). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73 (junto do ESP32). "
@@ -259,7 +260,8 @@ def chicote():
     import textwrap
     linhas = []
     for nome, r in sorted(dados["redes"].items()):
-        txt = f"{nome} ({r['cor']}): " + ", ".join(f"{c}.{p}" for c, p in r["pinos"])
+        b = r.get("bitola")
+        txt = f"{nome} ({r['cor']}, {b if isinstance(b, str) else str(b).replace('.', ',') + ' mm²'}): " + ", ".join(f"{c}.{p}" for c, p in r["pinos"])
         linhas += textwrap.wrap(txt, 95, subsequent_indent="      ")
     pend = [p for p in dados["_leia"] if p.startswith("Pendências")]
     return comps, linhas, pend
@@ -335,7 +337,7 @@ def gerar():
     erros = cd.validar(Fch)
     assert not erros, f"curto no desenho do chicote: {erros[:5]}"
     por_col = -(-len(linhas) // 3)
-    extras = [(12.7, ybar_fim + 15, "Fios (rede, cor do fio, ligações)", 1.778, True)]
+    extras = [(12.7, ybar_fim + 15, "Fios (rede, cor do fio = base + listra, bitola, ligações)", 1.778, True)]
     for i in range(0, len(linhas), por_col):
         extras.append((12.7 + (larg / 3) * (i // por_col), ybar_fim + 22, "\n".join(linhas[i:i + por_col]), 1.27, False))
     extras.append((12.7, 25.4, "\n".join(pend + ["P1/P2 encaixam nos conectores J1/J2 da PCB (folha Caixa de dispositivos). "
