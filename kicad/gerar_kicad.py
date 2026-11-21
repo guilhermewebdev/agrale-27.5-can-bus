@@ -100,8 +100,8 @@ def simbolo_custom(nome, ref, largura, esquerda, direita):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
-ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33"]
-ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27"]
+ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36"]
+ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14"]
 CUSTOM = {
     "ESP32-PICO-D4_Placa": simbolo_custom("ESP32-PICO-D4_Placa", "U", 20.32, ESP_ESQ, ESP_DIR),
     "Buck_MP1584": simbolo_custom("Buck_MP1584", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
@@ -140,18 +140,18 @@ def comp(ref, lib_id, valor, x, y, pinos, fp=""):
 
 
 comp("J1", "Connector_Generic:Conn_01x12", "Conector principal (chicote)", 40.64, 81.28, {
-    "1": "REG_OUT", "2": "NTC", "3": "BAT+", "4": "GND", "5": "FAROL", "6": "ACC",
+    "1": "NTC_RET", "2": "NTC", "3": "BAT+", "4": "GND", "5": "FAROL", "6": "ACC",
     "7": "POSICAO", "8": "IGN", "9": "AUX", "10": "BAT_F", "11": "SETA", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x05", "J2 combustível", 40.64, 142.24, {
-    "1": "MOST_12V", "2": "MOST_SIG", "3": "GND", "4": "RESERVA", "5": "COMB_SENS"})
+comp("J2", "Connector_Generic:Conn_01x06", "J2 combustível", 40.64, 142.24, {
+    "1": "MOST_12V", "2": "MOST_SIG", "3": "GND", "4": "RESERVA", "5": "COMB_SENS", "6": "COMB_RET"})
 for i, (ref, val, a, b) in enumerate([
         ("F1", "15A", "BAT+", "BAT_F"), ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
-        ("F4", "5A", "BAT_F", "AUX"), ("F5", "5A", "REG_OUT", "K1_BOB")]):
+        ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F")]):
     comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("K1", "Relay:Relay_SPDT", "Relé do farol", 106.68, 147.32,
-     {"A1": "K1_BOB", "A2": "GND", "11": "FAROL_COM", "12": "POSICAO", "14": "FAROL"})
+     {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "POSICAO", "14": "FAROL"})
 comp("K2", "Relay:Relay_SPDT", "Relé cooler", 147.32, 147.32,
-     {"A1": "FAN_DRV", "A2": "GND", "11": "AUX", "12": None, "14": "COOLER"})
+     {"A1": "FAN_DRV", "A2": "GND", "11": "FAN_F", "12": None, "14": "COOLER"})
 comp("K3", "Agrale:Rele_Pisca", "Relé de seta (pisca)", 106.68, 182.88, {"1": "ACC", "2": "SETA"})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
@@ -160,19 +160,32 @@ comp("U1", "Agrale:Buck_MP1584", "Módulo buck MP1584 → 5V", 233.68, 101.6, {"
 comp("C21", "Device:C", "100nF", 248.92, 127.0, {"1": "+3V3", "2": "GND"})
 comp("R1", "Device:R", "DEFINIR", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
 comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC", "2": "ADC_NTC"})
-comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "GND"})
+comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "NTC_RET"})
 comp("RV1", "Device:R_Potentiometer_Trim", "10k", 203.2, 182.88, {"1": "+3V3", "2": "SET_W", "3": "GND"})
 comp("R5", "Device:R", "1k", 223.52, 182.88, {"1": "SET_W", "2": "ADC_SET"})
 comp("C5", "Device:C", "100nF", 243.84, 182.88, {"1": "ADC_SET", "2": "GND"})
 comp("R20", "Device:R", "470", 203.2, 213.36, {"1": "+3V3", "2": "COMB_N"})
 comp("R22", "Device:R", "33", 223.52, 213.36, {"1": "COMB_N", "2": "COMB_SENS"})
 comp("R21", "Device:R", "10k", 243.84, 213.36, {"1": "COMB_N", "2": "ADC_COMB"})
-comp("C20", "Device:C", "1µF", 264.16, 213.36, {"1": "ADC_COMB", "2": "GND"})
+comp("C20", "Device:C", "1µF", 264.16, 213.36, {"1": "ADC_COMB", "2": "COMB_RET"})
+# retornos dos sensores: cada um encontra o GND num ponto só, junto do ESP32
+comp("R70", "Device:R", "0Ω", 0, 0, {"1": "NTC_RET", "2": "GND"})
+comp("R73", "Device:R", "0Ω", 0, 0, {"1": "COMB_RET", "2": "GND"})
+# tensão da bateria (pelo ACC: não consome nada com a chave desligada)
+comp("R71", "Device:R", "100k", 0, 0, {"1": "ACC", "2": "ADC_VBAT"})
+comp("R72", "Device:R", "22k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
+comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
+# relé do farol comandado pelo ESP32 (motor ligado = bateria carregando)
+comp("R46", "Device:R", "1k", 0, 0, {"1": "FAROL_CTL", "2": "FAROL_G"})
+comp("R47", "Device:R", "100k", 0, 0, {"1": "FAROL_G", "2": "GND"})
+comp("Q43", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAROL_G", "2": "GND", "3": "K1_DRV"})
+comp("D4", "Device:D", "1N4148", 0, 0, {"1": "+12F", "2": "K1_DRV"})
 comp("SW1", "Switch:SW_Push", "CAL", 213.36, 238.76, {"1": "CAL", "2": "GND"})
-comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6, {
-    "1": "+5V", "2": "+3V3", "3": "GND", "4": "ADC_NTC", "5": "ADC_SET", "6": "ADC_COMB", "7": "CAL",
-    "8": "Q0", "9": "Q1", "10": "Q2", "11": "Q3", "12": "Q4", "13": "Q5", "14": "Q6", "15": "Q7",
-    "16": "FAN_CTL", "17": "RES_CTL"})
+_ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
+        "GPIO33": "CAL", "GPIO36": "ADC_VBAT", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
+        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL"}
+comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6,
+     {str(i + 1): _ESP[n] for i, n in enumerate(ESP_ESQ + ESP_DIR)})
 for k in range(8):
     y = 45.72 + 25.4 * k
     topo = "MOST_SIG" if k == 0 else f"T{k}"
@@ -199,6 +212,9 @@ TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), 
               (292.1, 25.4, "ESP32"), (375.92, 25.4, "Mostrador de combustível (sensor virtual 0–190Ω)"),
               (492.76, 25.4, "Acionamentos")]
 NOTA_PCB = ("ESP32 alimentado pela ignição (ACC, fusível F2) para não descarregar a bateria com a moto desligada. "
+            "Farol: o ESP32 mede a bateria (ADC_VBAT) e aciona K1 quando o motor está carregando (> ~13,3 V); abaixo disso fica a luz de posição. "
+            "Ventoinha com fusível próprio (F6), separado do sensor de presença (F4). "
+            "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73 (junto do ESP32). "
             "R1 depende do sensor NTC: definir após medir. Firmware e mapa de pinos: draw.io, página Central ESP32.")
 
 

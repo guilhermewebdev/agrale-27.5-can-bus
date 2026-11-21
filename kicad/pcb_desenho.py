@@ -90,26 +90,24 @@ def desenhar(pcb, globais):
     # ======================= Conectores (etiquetas em todos os pinos)
     D.por("J1", "1", 45.72, 60.96)
     D.por("J2", "1", 45.72, 104.14)
-    for ref, n in (("J1", 12), ("J2", 5)):
+    for ref, n in (("J1", 12), ("J2", 6)):
         for p in range(1, n + 1):
             E(f"{ref}.{p}", 5.08)
     # ======================= Fusíveis
-    D.por("F1", "1", 96.52, 50.8)           # BAT+ -> F1 -> BAT_F -> F4 -> AUX
-    D.por("F4", "1", 96.52, 71.12)
-    E("F1.1", direcao=(0, -1))
-    D.fio("F1.2", "F4.1")
-    E((96.52, 64.77), rede="BAT_F", direcao=(-1, 0))
-    E("F4.2", direcao=(0, 1))
+    # BAT+ -> F1 (chave de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
+    D.por("F1", "1", 96.52, 50.8)
+    D.por("F4", "1", 106.68, 50.8)
+    D.por("F6", "1", 167.64, 50.8)
+    for f in ("F1", "F4", "F6"):
+        E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
     D.por("F3", "1", 142.24, 50.8)
     D.fio("F2.1", "F3.1", via=[(121.92, 45.72), (142.24, 45.72)])
     E((132.08, 45.72), rede="IGN", direcao=(0, -1))
     E("F2.2", direcao=(0, 1))
-    D.por("F5", "1", 167.64, 50.8)          # REG_OUT -> F5 -> bobina do relé do farol
-    E("F5.1", direcao=(0, -1))
     # ======================= Relés
     D.por("K1", "A1", 129.54, 96.52)
-    D.fio("F5.2", "K1.A1", via=[(167.64, 83.82), (129.54, 83.82)])
+    E("K1.A1", direcao=(0, -1))
     D.fio("F3.2", "K1.11", via=[(142.24, 78.74), (154.94, 78.74), (154.94, 116.84), (139.7, 116.84)])
     E("K1.A2")
     E("K1.12")
@@ -168,9 +166,35 @@ def desenhar(pcb, globais):
     # Botão CAL
     D.por("SW1", "1", 210.82, 195.58)
     E("SW1.1", direcao=(-1, 0)); E("SW1.2")
+    # Tensão da bateria (divisor no ACC)
+    D.por("R71", "1", 210.82, 220.98)
+    E("R71.1", direcao=(0, -1))
+    D.por("R72", "1", 210.82, 236.22)
+    D.fio("R71.2", "R72.1")
+    E("R72.2")
+    D.por("C71", "1", 220.98, 237.49)
+    D.fio((210.82, 232.41), "C71.1", rede="ADC_VBAT")
+    E("C71.2")
+    E((220.98, 232.41), rede="ADC_VBAT", direcao=(1, 0), dist=7.62)
+    # Pontos únicos de terra dos sensores
+    D.por("R70", "1", 248.92, 220.98)
+    D.por("R73", "1", 259.08, 220.98)
+    for rr in ("R70", "R73"):
+        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
+    # ======================= Relé do farol: acionamento pelo ESP32
+    D.por("R46", "1", 101.6, 223.52, rot=90)
+    E("R46.1")
+    D.por("Q43", "1", 124.46, 223.52)
+    D.fio("R46.2", "Q43.1")
+    D.por("R47", "1", 116.84, 228.6)
+    D.fio((116.84, 223.52), "R47.1", rede="FAROL_G")
+    E("R47.2"); E("Q43.2")
+    E("Q43.3", direcao=(0, -1))
+    D.por("D4", "1", 152.4, 215.9, rot=270)      # roda-livre da bobina de K1: catodo no +12F
+    E("D4.1", direcao=(0, -1)); E("D4.2", direcao=(0, 1))
     # ======================= ESP32
     D.por("U2", "1", 289.56, 96.52)
-    for p in range(1, 18):
+    for p in range(1, 20):
         E(f"U2.{p}", 5.08)
     D.por("C21", "1", 289.56, 152.4)
     E("C21.1", direcao=(0, -1)); E("C21.2")
@@ -238,7 +262,8 @@ def desenhar(pcb, globais):
     return D
 
 
-BLOCOS = [(83.82, 30.48, 185.42, 185.42, "Fusíveis e relés"), (198.12, 30.48, 266.7, 205.74, "Alimentação e entradas"),
+BLOCOS = [(83.82, 30.48, 185.42, 185.42, "Fusíveis e relés"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
+          (83.82, 203.2, 185.42, 251.46, "Relé do farol — acionamento (motor ligado)"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
           (431.8, 30.48, 541.02, 220.98, "Acionamentos"), (25.4, 30.48, 76.2, 132.08, "Conectores")]
 
@@ -288,7 +313,7 @@ def emitir(D, raiz, folha_uuid, nota):
                       ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("pr", i)]])
         corpo.append(["text", q(t), ["exclude_from_sim", "no"], ["at", f2(x1 + 1.27), f2(y1 - 1.27), "0"],
                       ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", t)]])
-    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "260", "0"],
+    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "264", "0"],
                   ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota")]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"A2"'],

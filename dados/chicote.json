@@ -5,7 +5,7 @@
   "blocos.pos: posição do bloco na folha (mesmas coordenadas da aba Refatoração do draw.io); blocos.saida: lado por onde os fios do chicote saem do conector (D = direita, E = esquerda; PCB = plugues da caixa)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
-  "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo)"
+  "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo); pino 1 do regulador sem ligação (confirmar função: saída/sensor de bateria?); sensor do óleo chaveando no positivo (confirmar tipo)"
  ],
  "conectores": {
   "J1": {
@@ -14,7 +14,7 @@
   },
   "J2": {
    "descricao": "Caixa de dispositivos (PCB) — J2 combustível",
-   "pinos": 5
+   "pinos": 6
   },
   "X_MOSTRADOR": {
    "descricao": "Mostrador de combustível",
@@ -152,6 +152,10 @@
   "VELA": {
    "descricao": "Vela",
    "pinos": 1
+  },
+  "FUS_PRINC": {
+   "descricao": "Fusível principal 25A (porta-fusível a menos de 15 cm do borne + da bateria)",
+   "pinos": 2
   }
  },
  "redes": {
@@ -213,12 +217,29 @@
    "cor": "RD",
    "pinos": [
     [
-     "BAT",
-     1
+     "FUS_PRINC",
+     2
     ],
     [
      "J1",
      3
+    ],
+    [
+     "X_REGULADOR",
+     3
+    ]
+   ]
+  },
+  "BAT_DIR": {
+   "cor": "RD",
+   "pinos": [
+    [
+     "BAT",
+     1
+    ],
+    [
+     "FUS_PRINC",
+     1
     ]
    ]
   },
@@ -301,6 +322,19 @@
     [
      "X_PRESENCA",
      4
+    ]
+   ]
+  },
+  "COMB_RET": {
+   "cor": "WH",
+   "pinos": [
+    [
+     "J2",
+     6
+    ],
+    [
+     "X_COMBUST",
+     1
     ]
    ]
   },
@@ -443,10 +477,6 @@
      4
     ],
     [
-     "X_COMBUST",
-     1
-    ],
-    [
      "X_COOLER",
      1
     ],
@@ -508,10 +538,6 @@
     ],
     [
      "X_SETA_TE",
-     1
-    ],
-    [
-     "X_TEMP",
      1
     ]
    ]
@@ -615,6 +641,19 @@
     ]
    ]
   },
+  "NTC_RET": {
+   "cor": "GY",
+   "pinos": [
+    [
+     "J1",
+     1
+    ],
+    [
+     "X_TEMP",
+     1
+    ]
+   ]
+  },
   "POSICAO": {
    "cor": "BU",
    "pinos": [
@@ -625,19 +664,6 @@
     [
      "X_FAROL_POS",
      2
-    ]
-   ]
-  },
-  "REG_OUT": {
-   "cor": "BN",
-   "pinos": [
-    [
-     "J1",
-     1
-    ],
-    [
-     "X_REGULADOR",
-     3
     ]
    ]
   },
@@ -1243,8 +1269,16 @@
      "lib": "Device:Battery",
      "valor": "Bateria",
      "pinos": {
-      "1": "=BAT+",
+      "1": "=BAT_DIR",
       "2": "=GND"
+     }
+    },
+    {
+     "lib": "Device:Fuse",
+     "valor": "Fusível principal 25A",
+     "pinos": {
+      "1": "=BAT_DIR",
+      "2": "=BAT+"
      }
     }
    ],
