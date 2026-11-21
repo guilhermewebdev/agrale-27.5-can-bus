@@ -170,8 +170,12 @@ for i, (ref, val, a, b) in enumerate([
     comp(ref, "Device:Fuse", f"{val} ATM", 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
-comp("C1", "Device:C_Polarized", "470µF 50V", 248.92, 76.2, {"1": "+12F", "2": "GND"})
-comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 233.68, 101.6, {"1": "+12F", "2": "GND", "3": "+5V"})
+comp("C1", "Device:C_Polarized", "470µF 50V 105°C low-ESR", 248.92, 76.2, {"1": "+12F", "2": "GND"})
+comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 233.68, 101.6, {"1": "BUCK_IN", "2": "GND", "3": "+5V"})
+# filtro de entrada do buck (segura picos da linha e o ruído de chaveamento do próprio buck) e reserva nos 5 V da placa ESP32
+comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_IN"})
+comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
+comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
 # ---------------- chaves automotivas (PROFET+2): substituem os relés K1, K2, K4 e os MOSFETs do pisca
 OUTP = ("8", "9", "10", "12", "13", "14")
 

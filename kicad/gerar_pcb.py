@@ -20,7 +20,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -89,6 +89,10 @@ def footprint_de(c):
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
+    if lib == "Device:FerriteBead":
+        return "L_1206_3216Metric"
+    if lib == "Device:C" and "µF" in val and val.split("µF")[0].strip() not in ("1",):
+        return "C_1206_3216Metric"
     if lib == "Device:R":
         return "R_2010_5025Metric" if "0.5W" in val else "R_0805_2012Metric"
     if lib.startswith("Transistor_FET:"):
@@ -107,7 +111,7 @@ def blocos():
         [("VENTOINHA", 34, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])),
          ("PISCA", 34, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8"])),
          ("RESERVA", 34, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
-        [("ALIMENTAÇÃO 5 V", 104, ["U1", "D1", "D3", "C1"])],
+        [("ALIMENTAÇÃO 5 V", 104, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
     direita = [
         [("ESP32 E ENTRADAS", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",

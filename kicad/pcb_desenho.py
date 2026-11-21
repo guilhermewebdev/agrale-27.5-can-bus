@@ -111,14 +111,20 @@ def desenhar(pcb, globais):
     D.por("D1", "2", 213.36, 50.8, my=True)        # ACC -> D1 -> +12F
     E("D1.2")
     D.por("U1", "1", 254.0, 50.8)
-    D.fio("D1.1", "U1.1")
+    D.por("FB1", "1", 243.84, 50.8, rot=90)       # ferrite entre o +12F e a entrada do buck
+    D.fio("D1.1", "FB1.1")
+    D.fio("FB1.2", "U1.1")
+    E((251.46, 50.8), rede="BUCK_IN", direcao=(0, 1), dist=10.16)
     D.por("D3", "1", 228.6, 58.42, rot=270)        # TVS do +12F para GND
     D.fio("D3.1", (228.6, 50.8), rede="+12F")
     E("D3.2")
     D.por("C1", "1", 238.76, 58.42)
     D.fio("C1.1", (238.76, 50.8))
     E("C1.2")
-    E((246.38, 50.8), rede="+12F", direcao=(0, -1))
+    E((233.68, 50.8), rede="+12F", direcao=(0, -1))
+    for i, cc in enumerate(("C88", "C87")):
+        D.por(cc, "1", 259.08 - 15.24 * i, 76.2)
+        E(cc + ".1", direcao=(0, -1)); E(cc + ".2")
     E("U1.2", direcao=(0, 1))
     E("U1.3")
     # ======================= Entradas
@@ -316,6 +322,7 @@ PENDENCIAS = [
     "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO2 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
     "J1 (Deutsch DT15-12PA) e J3 (rabicho do DTP04-2P): conferir furação e numeração no desenho do fabricante antes do layout final.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
+    "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
