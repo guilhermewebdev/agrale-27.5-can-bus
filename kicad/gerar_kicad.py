@@ -309,8 +309,11 @@ def gerar():
     extras.append((12.7, 25.4, "\n".join(pend + ["P1/P2 encaixam nos conectores J1/J2 da PCB (folha Caixa de dispositivos). "
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
-    gravar("caixa-dispositivos.kicad_sch", folha(
-        PCB, globais, raiz, f_pcb, "Caixa de dispositivos — PCB", "A2", TEXTOS_PCB, [(20.32, 375, NOTA_PCB, "1.778")]))
+    import pcb_desenho as pd
+    Dp = pd.desenhar(PCB, globais)
+    erros = cd.validar(Dp.F)
+    assert not erros, f"curto no desenho da PCB: {erros[:5]}"
+    gravar("caixa-dispositivos.kicad_sch", pd.emitir(Dp, raiz, f_pcb, NOTA_PCB))
     folhas = []
     for i, (fu, nome, arq) in enumerate([(f_ch, "Chicote", "chicote.kicad_sch"),
                                          (f_pcb, "Caixa de dispositivos (PCB)", "caixa-dispositivos.kicad_sch")]):
