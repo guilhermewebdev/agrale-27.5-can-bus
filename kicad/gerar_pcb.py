@@ -110,25 +110,29 @@ def footprint_de(c):
 
 # blocos da placa em duas colunas; cada coluna tem linhas de blocos (título, largura mm, refs). As alturas saem do conteúdo.
 def blocos():
+    """Colunas da esquerda para a direita, cada uma com linhas de blocos (título, largura mm, refs).
+    Uma ref pode vir como (ref, ângulo): os bornes ficam em pé com a entrada dos fios voltada para a borda esquerda."""
     chave = lambda u, extra: [u] + extra
-    esquerda = [
-        [("FUSÍVEIS (tampa vedada)", 66, ["F2", "F3", "F6"]), ("ENTRADA DE POTÊNCIA", 36, ["J3", "D9"])],
-        [("CHAVE PRINCIPAL", 34, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
-         ("FAROL", 34, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"])),
-         ("POSIÇÃO", 34, chave("U5", ["R102", "C82", "R109", "R112"]))],
-        [("VENTOINHA", 34, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])),
-         ("PISCA", 34, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8", "U10", "R127", "R128", "C89", "C90", "C91"])),
-         ("RESERVA", 34, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
-        [("ALIMENTAÇÃO 5 V", 104, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
+    bornes = [
+        [("CHICOTE", 16, [("J3", 270), ("J1", 270)])],
     ]
-    direita = [
-        [("ESP32 E ENTRADAS", 66, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
+    potencia = [
+        [("FUSÍVEIS (tampa vedada)", 62, ["F2", "F3", "F6", "D9"])],
+        [("CHAVE PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
+         ("FAROL", 30, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"]))],
+        [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
+         ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
+        [("PISCA", 30, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8", "U10", "R127", "R128", "C89", "C90", "C91"])),
+         ("RESERVA", 30, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
+    ]
+    logica = [
+        [("ESP32 E ENTRADAS", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR (escada 0–190 Ω)", 66, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
+        [("MOSTRADOR (escada 0–190 Ω)", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
           [f"R{60 + k}" for k in range(8)])],
-        [("BORNE J1 (rabicho do conector Deutsch da caixa)", 66, ["J1"])],
+        [("ALIMENTAÇÃO 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
-    return [(4, esquerda), (112, direita)]
+    return [(4, bornes), (22, potencia), (88, logica)]
 
 
 def plano_gnd(board, net):
@@ -201,7 +205,9 @@ def gerar():
     def montar(bw, rs):
         itens, x, y, alt = [], 1.0, 4.0, 0.0
         for ref in rs:
+            ref, ang = ref if isinstance(ref, tuple) else (ref, 0)
             fp = fps[ref]
+            fp.SetOrientationDegrees(ang)
             bb = fp.GetBoundingBox(False)
             w, h = pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight())
             if x + w > bw and x > 1:
@@ -249,7 +255,7 @@ def gerar():
     # contorno da placa
     xs = [b[1] for b in contorno] + [b[1] + b[3] for b in contorno]
     ys = [b[2] for b in contorno] + [b[2] + b[4] for b in contorno]
-    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2
+    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 4, max(ys) + 4
     r = pcbnew.PCB_SHAPE(board)
     r.SetShape(pcbnew.SHAPE_T_RECT)
     r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
