@@ -10,6 +10,8 @@ Tudo é gerado a partir das fontes com um comando:
 então nada precisa estar instalado no ambiente além do Docker. O `gerar.py` também confere a netlist do KiCad contra as fontes
 (`kicad/verificar.py`) e roteia a placa com o Freerouting (num contêiner Java).
 
+Imagens da placa (topo, baixo, 3D e trilhas em `kicad/renders`): `./kicad/renderizar.sh`, depois do `gerar.py`.
+
 | Etapa | Fonte (editar aqui) | Saída |
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
