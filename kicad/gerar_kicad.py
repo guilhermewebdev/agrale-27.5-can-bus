@@ -368,6 +368,10 @@ def gravar(nome, doc):
 
 def gerar():
     raiz, f_ch, f_pcb = U("raiz"), U("folha-chicote"), U("folha-pcb")
+    import gerar_pcb  # footprints (também gravados nos símbolos, para "Atualizar PCB a partir do esquema")
+    gerar_pcb.preparar_biblioteca()
+    for c in PCB:
+        c["fp"] = ("Agrale:" + gerar_pcb.footprint_de(c)) if not c["ref"].startswith("#") else ""
     ch_comps, linhas, pend = chicote()
     redes_pcb = {r for c in PCB for r in c["pinos"].values() if r}
     redes_ch = {r for c in ch_comps for r in c["pinos"].values() if r}

@@ -2,3 +2,5 @@
 chicote/.history/
 chicote-montagem/*.png
 __pycache__/
+core.*
+*.kicad_prl

@@ -10,6 +10,7 @@ python3 gerar.py
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
 | **1. Projeto (KiCad)**: chicote completo + PCB da Caixa de dispositivos, com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch` e `caixa-dispositivos.kicad_sch`) |
+| **1b. Placa (KiCad)**: footprints, ligações e disposição inicial por blocos, sem trilhas | `kicad/gerar_pcb.py` (footprints oficiais do KiCad 9.0.9 em `kicad/Agrale.pretty` + provisórios) | `kicad/agrale.kicad_pcb` |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` |
 | Visão geral, firmware e mapa de pinos do ESP32 | `Elétrica agrale.drawio` | — |
 
@@ -17,6 +18,8 @@ Os arquivos `.kicad_sch` e `chicote.yml` são gerados: não edite à mão, edite
 
 No KiCad, os conectores J1 (sinais) e J3 (potência) da PCB encaixam nos plugues P1/P3 do chicote; as redes que passam por eles e o GND são rótulos globais. Os componentes do chicote estão marcados como "fora da placa" e não entram na PCB.
 
-Visualização no navegador (túnel SSH das portas 3000 e 3333): http://localhost:3000/agrale.html
+Visualização no navegador (túnel SSH das portas 3000 e 3333): http://localhost:3000/agrale.html (placa: http://localhost:3000/kicanvas/pcb.html)
+
+Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, dentro de cada bloco; na PCB, num quadro próprio).
 
 Requisitos: `kicad-cli` (KiCad 9+), `wireviz` (pipx) e Graphviz.
