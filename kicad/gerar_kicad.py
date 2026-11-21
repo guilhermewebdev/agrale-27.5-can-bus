@@ -152,7 +152,7 @@ comp("K1", "Relay:Relay_SPDT", "Relé do farol", 106.68, 147.32,
      {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "FAROL", "14": "POSICAO"})
 comp("K2", "Relay:Relay_SPDT", "Relé cooler", 147.32, 147.32,
      {"A1": "FAN_DRV", "A2": "GND", "11": "FAN_F", "12": None, "14": "COOLER"})
-# relé principal: a chave de ignição só aciona a bobina (corrente da moto não passa mais pela chave)
+# relé principal: a botão de ignição só aciona a bobina (corrente da moto não passa mais pela chave)
 comp("K4", "Relay:Relay_SPDT", "Relé principal 30A", 0, 0, {"A1": "CHAVE", "A2": "GND", "11": "IGN_F", "12": None, "14": "IGN"})
 comp("D5", "Device:D", "1N4007", 0, 0, {"1": "CHAVE", "2": "GND"})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
@@ -225,7 +225,7 @@ TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), 
               (292.1, 25.4, "ESP32"), (375.92, 25.4, "Mostrador de combustível (sensor virtual 0–190Ω)"),
               (492.76, 25.4, "Acionamentos")]
 NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
-            "Relé principal K4: a chave de ignição só aciona a bobina (F1 3A); a corrente da moto passa por F7 15A e pelo contato de K4. "
+            "Relé principal K4: a botão de ignição só aciona a bobina (F1 3A); a corrente da moto passa por F7 15A e pelo contato de K4. "
             "Farol à prova de falha: K1 em repouso acende o FAROL; o ESP32 aciona K1 (luz de posição) só com a chave ligada e o motor parado "
             "(bateria < ~13,3 V). ESP32 sem energia ou travado = farol aceso. "
             "Ventoinha: fusível próprio F6; interruptor térmico de reserva no chicote em paralelo com K2; firmware liga a ventoinha se o NTC sair da faixa. "

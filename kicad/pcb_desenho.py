@@ -95,7 +95,7 @@ def desenhar(pcb, globais):
         for p in range(1, n + 1):
             E(f"{ref}.{p}", 5.08)
     # ======================= Fusíveis
-    # BAT+ -> F1 (chave de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
+    # BAT+ -> F1 (botão de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
     D.por("F1", "1", 96.52, 50.8)
     D.por("F4", "1", 106.68, 50.8)
     D.por("F6", "1", 167.64, 50.8)
@@ -117,7 +117,7 @@ def desenhar(pcb, globais):
     D.por("K2", "A1", 129.54, 137.16)
     E("K2.A1"); E("K2.A2"); E("K2.11"); E("K2.14")
     D.nc("K2.12")
-    # Relé principal (a chave de ignição só aciona a bobina)
+    # Relé principal (a botão de ignição só aciona a bobina)
     D.por("K4", "A1", 109.22, 160.02)
     E("K4.A1", direcao=(0, -1)); E("K4.A2"); E("K4.11"); E("K4.14")
     D.nc("K4.12")

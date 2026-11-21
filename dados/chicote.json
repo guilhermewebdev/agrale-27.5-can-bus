@@ -98,7 +98,7 @@
    "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_IGNICAO": {
-   "descricao": "Chave de ignição",
+   "descricao": "Botão de ignição (2 polos, com trava)",
    "pinos": 4,
    "modelo": "Deutsch DT06-4S / DT04-4P"
   },
@@ -1202,14 +1202,14 @@
   },
   {
    "regiao": "Centro",
-   "nome": "Chave de ignição",
+   "nome": "Botão de ignição",
    "conectores": [
     "X_IGNICAO"
    ],
    "componentes": [
     {
      "lib": "Switch:SW_SPST",
-     "valor": "Ignição — alimentação",
+     "valor": "Polo 1 (NA): alimentação",
      "rot": 90,
      "pinos": {
       "1": "X_IGNICAO.2",
@@ -1218,7 +1218,7 @@
     },
     {
      "lib": "Switch:SW_SPST",
-     "valor": "Ignição — corte do CDI",
+     "valor": "Polo 2 (NF): corte do CDI",
      "rot": 90,
      "pinos": {
       "1": "X_IGNICAO.4",
