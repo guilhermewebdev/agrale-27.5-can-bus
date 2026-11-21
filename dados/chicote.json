@@ -6,6 +6,7 @@
   "conectores.modelo: conector sugerido (Deutsch DT/DTP, vedado). Se o componente já vier com conector próprio, manter o original e usar o par compatível no chicote",
   "cores: código WireViz; 4 letras = cor base + listra (ex.: GNWH = verde com listra branca). Preto só em terra (GND, GND_MOTOR) e nos fios ligados ao CDI (preto com listra)",
   "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
+  "fio: tipo de fio do chicote e conversão mm² -> AWG usada na montagem (ver chicote-montagem/GUIA.md)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
   "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote"
@@ -299,7 +300,10 @@
      1
     ]
    ],
-   "bitola": 2.5
+   "bitola": 2.5,
+   "bitola_pinos": {
+    "X_REGULADOR.3": 2.0
+   }
   },
   "BAT_DIR": {
    "cor": "RD",
@@ -419,7 +423,7 @@
      1
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "COMB_SENS": {
    "cor": "BNYE",
@@ -433,7 +437,7 @@
      2
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "COOLER": {
    "cor": "OG",
@@ -621,7 +625,7 @@
     "BAT.2": 2.5,
     "J3.2": 2.5,
     "MASSA_MOTOR.1": 2.5,
-    "X_REGULADOR.2": 2.5,
+    "X_REGULADOR.2": 2.0,
     "X_COOLER.1": 1.5,
     "X_FAROL.2": 1.0
    }
@@ -671,7 +675,7 @@
      1
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "IND_OLEO": {
    "cor": "WHRD",
@@ -685,7 +689,7 @@
      2
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "LUZ_FREIO": {
    "cor": "GNYE",
@@ -717,7 +721,7 @@
      2
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "NTC": {
    "cor": "VT",
@@ -731,7 +735,7 @@
      2
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "NTC_RET": {
    "cor": "VTBK",
@@ -745,7 +749,7 @@
      1
     ]
    ],
-   "bitola": 0.35
+   "bitola": 0.5
   },
   "POSICAO": {
    "cor": "BU",
@@ -1683,5 +1687,17 @@
    ],
    "saida": "E"
   }
- ]
+ ],
+ "fio": {
+  "tipo": "GXL (SAE J1128): cobre multifilar, isolamento XLPE, 125 °C. Alternativa: TXL (parede mais fina). Longe do motor: cabo automotivo PVC 105 °C. Nunca alumínio cobreado (CCA)",
+  "awg": {
+   "0.5": 20,
+   "0.75": 18,
+   "1.0": 16,
+   "1.5": 14,
+   "2.0": 14,
+   "2.5": 12
+  },
+  "observacao": "Contatos Deutsch DT tamanho 16 aceitam 20–16 AWG (versão 14 AWG à parte): nada abaixo de 0,5 mm² nem acima de 2,0 mm² em conector DT; 2,5 mm² só em DTP, olhal ou parafuso"
+ }
 }

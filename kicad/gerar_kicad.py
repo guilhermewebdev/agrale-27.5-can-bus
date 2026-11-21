@@ -329,7 +329,8 @@ def chicote():
     linhas = []
     for nome, r in sorted(dados["redes"].items()):
         b = r.get("bitola")
-        txt = f"{nome} ({r['cor']}, {b if isinstance(b, str) else str(b).replace('.', ',') + ' mm²'}): " + ", ".join(f"{c}.{p}" for c, p in r["pinos"])
+        awg = dados.get("fio", {}).get("awg", {}).get(str(b))
+        txt = f"{nome} ({r['cor']}, {b if isinstance(b, str) else str(b).replace('.', ',') + ' mm²' + (f'/{awg} AWG' if awg else '')}): " + ", ".join(f"{c}.{p}" for c, p in r["pinos"])
         linhas += textwrap.wrap(txt, 95, subsequent_indent="      ")
     pend = [p for p in dados["_leia"] if p.startswith("Pendências")]
     return comps, linhas, pend

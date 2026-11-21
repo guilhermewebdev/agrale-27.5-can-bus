@@ -31,6 +31,8 @@ def gerar():
     sem = [k for k in dados["conectores"] if k not in regiao]
     assert not sem, f"conectores sem região: {sem}"
     w = 0
+    awg = {float(k): v for k, v in dados.get("fio", {}).get("awg", {}).items()}
+    tipo_fio = dados.get("fio", {}).get("tipo", "").split(":")[0]
 
     def bitola(r, ponta=None, tronco=False):
         v = r.get("bitola_tronco", r["bitola"]) if tronco else r.get("bitola_pinos", {}).get(ponta, r["bitola"])
@@ -40,14 +42,22 @@ def gerar():
         nonlocal w
         w += 1
         g = bitola(r, ponta, tronco)
+        tipo = json.dumps(f"{tipo_fio} {awg.get(g, '?')} AWG", ensure_ascii=False)
         cab.append(f"  W{w}:\n    wirecount: 1\n    colors: [{r['cor']}]\n    category: bundle\n"
-                   + (f"    gauge: {g} mm2\n" if isinstance(g, (int, float)) else "")
+                   + (f"    gauge: {g} mm2\n    type: {tipo}\n" if isinstance(g, (int, float)) else "")
                    + f"    notes: {json.dumps(nome + ('' if isinstance(g, (int, float)) else ' — ' + g) + (' (tronco)' if tronco else ''), ensure_ascii=False)}\n")
         lig.append(f"  -\n    - {a}\n    - W{w}: [1]\n    - {b}\n")
+        for x in (a, b):
+            if x in membros:
+                membros[x].append(g)
+
+    membros = {}   # emenda -> bitolas dos fios que chegam nela
+    info = {}
 
     def emenda(nome, reg):
         sp = "S_" + nome.replace("+", "P") + "_em_" + reg.upper()
-        con.append(f"  {sp}:\n    style: simple\n    type: {json.dumps(f'Emenda {nome} ({reg})', ensure_ascii=False)}\n")
+        membros[sp] = []
+        info[sp] = (nome, reg)
         return sp
 
     emendas = 0
@@ -79,6 +89,35 @@ def gerar():
         for reg in grupos:
             if reg != centro:
                 fio(r, nome, nos[reg], nos[centro], tronco=True)
+    # estratégia de cada emenda pela quantidade de fios e soma das seções (ver GUIA.md)
+    tabela = []
+    for sp, gs in membros.items():
+        nome, reg = info[sp]
+        gs = [x for x in gs if isinstance(x, (int, float))]
+        n, soma = len(gs), sum(gs)
+        if nome in ("GND", "GND_MOTOR", "BAT+") and (n > 6 or soma > 6):
+            if nome == "BAT+":
+                est = "Pino de distribuição na saída do fusível principal, terminais olhal"
+            elif n > 6:
+                est = f"Barra de terra ({n}+ pontos) com terminais olhal, presa no quadro"
+            elif reg == "Motor":
+                est = "Parafuso de massa do motor/quadro, terminais olhal (máx. ~3 por parafuso)"
+            else:
+                est = "Parafuso de massa no quadro, terminais olhal (máx. ~3 por parafuso)"
+        else:
+            faixa = "0,5–1,5 mm² (22–16 AWG)" if soma <= 1.5 else "1,5–2,5 mm² (16–14 AWG)" if soma <= 2.5 else "4–6 mm² (12–10 AWG)"
+            est = f"Emenda de ponta: luva sem isolamento {faixa} + termorretrátil com cola 3:1"
+            if len(set(gs)) > 1:
+                est += "; bitolas diferentes: enrolar os fios finos no grosso (ou luva de redução)"
+        tabela.append((sp, nome, reg, n, soma, est))
+        con.append(f"  {sp}:\n    style: simple\n    type: {json.dumps(f'Emenda {nome} ({reg})', ensure_ascii=False)}\n"
+                   f"    subtype: {json.dumps(est, ensure_ascii=False)}\n"
+                   f"    notes: {json.dumps(f'{n} fios, {soma:.2f} mm² somados'.replace('.', ','), ensure_ascii=False)}\n")
+    with open(os.path.join(AQUI, "emendas.tsv"), "w", encoding="utf-8") as f:
+        f.write("emenda\trede\tregião\tfios\tseção somada (mm²)\testratégia\n")
+        for sp, nome, reg, n, soma, est in sorted(tabela, key=lambda t: (t[2], t[1])):
+            soma_txt = f"{soma:.2f}".replace(".", ",")
+            f.write(f"{sp}\t{nome}\t{reg}\t{n}\t{soma_txt}\t{est}\n")
     yml = ("# GERADO por gerar_montagem.py a partir de dados/chicote.json — não editar à mão\n"
            "metadata:\n  title: Chicote Agrale — montagem\n\n"
            "connectors:\n" + "".join(con) + "\ncables:\n" + "".join(cab) + "\nconnections:\n" + "".join(lig))
