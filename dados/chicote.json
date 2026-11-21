@@ -143,7 +143,7 @@
    "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
   },
   "X_REGULADOR": {
-   "descricao": "Regulador/retificador",
+   "descricao": "Regulador/retificador (pino 1: fio da bobina de pulso do CDI original, sem uso com o CDI digital)",
    "pinos": 5,
    "livres": [
     1
@@ -156,7 +156,7 @@
    "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
   },
   "X_CDI": {
-   "descricao": "CDI",
+   "descricao": "CDI digital (só bobina de força; o fio da bobina de pulso do estator fica isolado, sem ligação)",
    "pinos": 4,
    "modelo": "Deutsch DT06-4S / DT04-4P"
   },
@@ -1345,7 +1345,7 @@
    "componentes": [
     {
      "caixa": [
-      "—",
+      "(PULSO)",
       "GND",
       "SAÍDA +12",
       "FASE A",
@@ -1365,10 +1365,7 @@
     1480,
     1632
    ],
-   "saida": "D",
-   "pendencias": [
-    "Pino 1 sem ligação: confirmar a função pelo modelo do regulador (pode ser a referência da bateria)."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Motor",
