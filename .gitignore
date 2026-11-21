@@ -1,2 +1,4 @@
 .devcontainer/
 chicote/.history/
+chicote-montagem/*.png
+__pycache__/

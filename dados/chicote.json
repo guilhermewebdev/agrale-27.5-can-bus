@@ -1,0 +1,720 @@
+{
+ "_leia": [
+  "Fonte única do chicote. Gera a folha Chicote do KiCad e o documento de montagem (WireViz): python3 gerar.py",
+  "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
+  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
+  "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo)"
+ ],
+ "conectores": {
+  "J1": {
+   "descricao": "Caixa de dispositivos (PCB) — conector principal",
+   "pinos": 12
+  },
+  "J2": {
+   "descricao": "Caixa de dispositivos (PCB) — J2 combustível",
+   "pinos": 5
+  },
+  "X_MOSTRADOR": {
+   "descricao": "Mostrador de combustível",
+   "pinos": 3
+  },
+  "X_BUZINA": {
+   "descricao": "Buzina",
+   "pinos": 2
+  },
+  "X_PUNHO_E1": {
+   "descricao": "Punho esquerdo — setas",
+   "pinos": 3
+  },
+  "X_PUNHO_E2": {
+   "descricao": "Punho esquerdo — farol e buzina",
+   "pinos": 6,
+   "livres": [
+    3
+   ]
+  },
+  "X_SETA_DE": {
+   "descricao": "Seta dianteira esquerda",
+   "pinos": 2
+  },
+  "X_SETA_DD": {
+   "descricao": "Seta dianteira direita",
+   "pinos": 2
+  },
+  "X_FAROL_POS": {
+   "descricao": "Farol — luz de posição",
+   "pinos": 2
+  },
+  "X_FAROL": {
+   "descricao": "Farol — alto/baixo",
+   "pinos": 3
+  },
+  "X_PAINEL1": {
+   "descricao": "Painel — indicadores",
+   "pinos": 6,
+   "livres": [
+    5
+   ]
+  },
+  "X_PAINEL2": {
+   "descricao": "Painel — massa e iluminação",
+   "pinos": 3
+  },
+  "X_NEUTRO": {
+   "descricao": "Sensor de neutro",
+   "pinos": 1
+  },
+  "X_COMBUST": {
+   "descricao": "Sensor de combustível 0–190Ω",
+   "pinos": 2
+  },
+  "X_PUNHO_D": {
+   "descricao": "Punho direito",
+   "pinos": 4
+  },
+  "X_OLEO": {
+   "descricao": "Sensor do óleo",
+   "pinos": 2
+  },
+  "X_IGNICAO": {
+   "descricao": "Chave de ignição",
+   "pinos": 4
+  },
+  "X_FREIO_T": {
+   "descricao": "Sensor do freio traseiro",
+   "pinos": 2
+  },
+  "X_COOLER": {
+   "descricao": "Ventoinha do radiador",
+   "pinos": 2
+  },
+  "X_PLACA1": {
+   "descricao": "Luz de placa 1",
+   "pinos": 2
+  },
+  "X_TEMP": {
+   "descricao": "Sensor de temperatura da água (NTC)",
+   "pinos": 2
+  },
+  "X_PLACA2": {
+   "descricao": "Luz de placa 2",
+   "pinos": 2
+  },
+  "X_LANTERNA": {
+   "descricao": "Lanterna e luz de freio",
+   "pinos": 3
+  },
+  "X_SETA_TD": {
+   "descricao": "Seta traseira direita",
+   "pinos": 2
+  },
+  "X_SETA_TE": {
+   "descricao": "Seta traseira esquerda",
+   "pinos": 2
+  },
+  "X_PRESENCA": {
+   "descricao": "Sensor de presença",
+   "pinos": 5
+  },
+  "X_REGULADOR": {
+   "descricao": "Regulador/retificador",
+   "pinos": 5,
+   "livres": [
+    1
+   ]
+  },
+  "X_BOB_FORCA": {
+   "descricao": "Bobina de força",
+   "pinos": 1
+  },
+  "X_CDI": {
+   "descricao": "CDI",
+   "pinos": 4
+  },
+  "BAT": {
+   "descricao": "Bateria (1 = +, 2 = −)",
+   "pinos": 2
+  },
+  "ESTATOR": {
+   "descricao": "Estator",
+   "pinos": 3
+  },
+  "BOB_FAISCA": {
+   "descricao": "Bobina de faísca",
+   "pinos": 4
+  },
+  "BOB_FORCA_M": {
+   "descricao": "Bobina de força — massa",
+   "pinos": 1
+  },
+  "VELA": {
+   "descricao": "Vela",
+   "pinos": 1
+  }
+ },
+ "redes": {
+  "ACC": {
+   "cor": "TQ",
+   "pinos": [
+    [
+     "J1",
+     6
+    ],
+    [
+     "X_FREIO_T",
+     1
+    ],
+    [
+     "X_LANTERNA",
+     1
+    ],
+    [
+     "X_OLEO",
+     2
+    ],
+    [
+     "X_PAINEL2",
+     2
+    ],
+    [
+     "X_PLACA1",
+     1
+    ],
+    [
+     "X_PLACA2",
+     1
+    ],
+    [
+     "X_PUNHO_D",
+     1
+    ],
+    [
+     "X_PUNHO_E2",
+     5
+    ]
+   ]
+  },
+  "AUX": {
+   "cor": "GN",
+   "pinos": [
+    [
+     "J1",
+     9
+    ],
+    [
+     "X_PRESENCA",
+     2
+    ]
+   ]
+  },
+  "BAT+": {
+   "cor": "RD",
+   "pinos": [
+    [
+     "BAT",
+     1
+    ],
+    [
+     "J1",
+     3
+    ]
+   ]
+  },
+  "BAT_F": {
+   "cor": "YE",
+   "pinos": [
+    [
+     "J1",
+     10
+    ],
+    [
+     "X_IGNICAO",
+     2
+    ]
+   ]
+  },
+  "BOB_FAISCA": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "BOB_FAISCA",
+     4
+    ],
+    [
+     "X_CDI",
+     1
+    ]
+   ]
+  },
+  "BOB_FORCA": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_BOB_FORCA",
+     1
+    ],
+    [
+     "X_PRESENCA",
+     3
+    ]
+   ]
+  },
+  "BUZINA": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_BUZINA",
+     1
+    ],
+    [
+     "X_PUNHO_E2",
+     6
+    ]
+   ]
+  },
+  "CDI_CORTE": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_CDI",
+     3
+    ],
+    [
+     "X_IGNICAO",
+     4
+    ],
+    [
+     "X_PUNHO_D",
+     4
+    ]
+   ]
+  },
+  "CDI_PRESENCA": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_CDI",
+     2
+    ],
+    [
+     "X_PRESENCA",
+     4
+    ]
+   ]
+  },
+  "COMB_SENS": {
+   "cor": "OG",
+   "pinos": [
+    [
+     "J2",
+     5
+    ],
+    [
+     "X_COMBUST",
+     2
+    ]
+   ]
+  },
+  "COOLER": {
+   "cor": "OG",
+   "pinos": [
+    [
+     "J1",
+     12
+    ],
+    [
+     "X_COOLER",
+     2
+    ]
+   ]
+  },
+  "ESTATOR_A": {
+   "cor": "YE",
+   "pinos": [
+    [
+     "ESTATOR",
+     2
+    ],
+    [
+     "X_REGULADOR",
+     4
+    ]
+   ]
+  },
+  "ESTATOR_B": {
+   "cor": "YE",
+   "pinos": [
+    [
+     "ESTATOR",
+     3
+    ],
+    [
+     "X_REGULADOR",
+     5
+    ]
+   ]
+  },
+  "FAROL": {
+   "cor": "BN",
+   "pinos": [
+    [
+     "J1",
+     5
+    ],
+    [
+     "X_PUNHO_E1",
+     1
+    ],
+    [
+     "X_PUNHO_E1",
+     3
+    ]
+   ]
+  },
+  "FAROL_ALTO": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_FAROL",
+     1
+    ],
+    [
+     "X_PAINEL1",
+     3
+    ],
+    [
+     "X_PUNHO_E2",
+     2
+    ]
+   ]
+  },
+  "FAROL_BAIXO": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_FAROL",
+     3
+    ],
+    [
+     "X_PUNHO_E2",
+     1
+    ]
+   ]
+  },
+  "GND": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "BAT",
+     2
+    ],
+    [
+     "BOB_FAISCA",
+     1
+    ],
+    [
+     "BOB_FAISCA",
+     3
+    ],
+    [
+     "BOB_FORCA_M",
+     1
+    ],
+    [
+     "ESTATOR",
+     1
+    ],
+    [
+     "J1",
+     4
+    ],
+    [
+     "J2",
+     3
+    ],
+    [
+     "X_BUZINA",
+     2
+    ],
+    [
+     "X_CDI",
+     4
+    ],
+    [
+     "X_COMBUST",
+     1
+    ],
+    [
+     "X_COOLER",
+     1
+    ],
+    [
+     "X_FAROL",
+     2
+    ],
+    [
+     "X_FAROL_POS",
+     1
+    ],
+    [
+     "X_IGNICAO",
+     3
+    ],
+    [
+     "X_LANTERNA",
+     2
+    ],
+    [
+     "X_MOSTRADOR",
+     3
+    ],
+    [
+     "X_PAINEL2",
+     3
+    ],
+    [
+     "X_PLACA1",
+     2
+    ],
+    [
+     "X_PLACA2",
+     2
+    ],
+    [
+     "X_PRESENCA",
+     1
+    ],
+    [
+     "X_PUNHO_D",
+     3
+    ],
+    [
+     "X_REGULADOR",
+     2
+    ],
+    [
+     "X_SETA_DD",
+     2
+    ],
+    [
+     "X_SETA_DE",
+     2
+    ],
+    [
+     "X_SETA_TD",
+     1
+    ],
+    [
+     "X_SETA_TE",
+     1
+    ],
+    [
+     "X_TEMP",
+     1
+    ]
+   ]
+  },
+  "IGN": {
+   "cor": "PK",
+   "pinos": [
+    [
+     "J1",
+     8
+    ],
+    [
+     "X_IGNICAO",
+     1
+    ],
+    [
+     "X_PRESENCA",
+     5
+    ]
+   ]
+  },
+  "IND_NEUTRO": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_NEUTRO",
+     1
+    ],
+    [
+     "X_PAINEL2",
+     1
+    ]
+   ]
+  },
+  "IND_OLEO": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_OLEO",
+     1
+    ],
+    [
+     "X_PAINEL1",
+     2
+    ]
+   ]
+  },
+  "LUZ_FREIO": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_FREIO_T",
+     2
+    ],
+    [
+     "X_LANTERNA",
+     3
+    ],
+    [
+     "X_PUNHO_D",
+     2
+    ]
+   ]
+  },
+  "MOST_12V": {
+   "cor": "RD",
+   "pinos": [
+    [
+     "J2",
+     1
+    ],
+    [
+     "X_MOSTRADOR",
+     1
+    ]
+   ]
+  },
+  "MOST_SIG": {
+   "cor": "BN",
+   "pinos": [
+    [
+     "J2",
+     2
+    ],
+    [
+     "X_MOSTRADOR",
+     2
+    ]
+   ]
+  },
+  "NTC": {
+   "cor": "VT",
+   "pinos": [
+    [
+     "J1",
+     2
+    ],
+    [
+     "X_TEMP",
+     2
+    ]
+   ]
+  },
+  "POSICAO": {
+   "cor": "BU",
+   "pinos": [
+    [
+     "J1",
+     7
+    ],
+    [
+     "X_FAROL_POS",
+     2
+    ]
+   ]
+  },
+  "REG_OUT": {
+   "cor": "BN",
+   "pinos": [
+    [
+     "J1",
+     1
+    ],
+    [
+     "X_REGULADOR",
+     3
+    ]
+   ]
+  },
+  "RESERVA": {
+   "cor": "GN",
+   "pinos": [
+    [
+     "J2",
+     4
+    ],
+    [
+     "X_PAINEL1",
+     1
+    ]
+   ]
+  },
+  "SETA": {
+   "cor": "GN",
+   "pinos": [
+    [
+     "J1",
+     11
+    ],
+    [
+     "X_PUNHO_E1",
+     2
+    ]
+   ]
+  },
+  "SETA_D": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_PAINEL1",
+     4
+    ],
+    [
+     "X_SETA_DD",
+     1
+    ],
+    [
+     "X_SETA_TD",
+     2
+    ]
+   ]
+  },
+  "SETA_E": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "X_PAINEL1",
+     6
+    ],
+    [
+     "X_PUNHO_E2",
+     4
+    ],
+    [
+     "X_SETA_DE",
+     1
+    ],
+    [
+     "X_SETA_TE",
+     2
+    ]
+   ]
+  },
+  "VELA": {
+   "cor": "BK",
+   "pinos": [
+    [
+     "BOB_FAISCA",
+     2
+    ],
+    [
+     "VELA",
+     1
+    ]
+   ]
+  }
+ }
+}
