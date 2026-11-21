@@ -8,7 +8,7 @@
   "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
-  "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo); pino 1 do regulador sem ligação (confirmar função: saída/sensor de bateria?); sensor do óleo chaveando no positivo (confirmar tipo)"
+  "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote"
  ],
  "conectores": {
   "J1": {
@@ -88,7 +88,7 @@
    "modelo": "Deutsch DT06-4S / DT04-4P"
   },
   "X_OLEO": {
-   "descricao": "Sensor do óleo",
+   "descricao": "Sensor do óleo (chavinha; se for de 1 fio com carcaça no motor, o pino 2 fica sem uso)",
    "pinos": 2,
    "modelo": "Deutsch DT06-2S / DT04-2P"
   },
@@ -229,10 +229,6 @@
     [
      "X_LANTERNA",
      1
-    ],
-    [
-     "X_OLEO",
-     2
     ],
     [
      "X_PAINEL2",
@@ -613,6 +609,10 @@
     [
      "MASSA_MOTOR",
      1
+    ],
+    [
+     "X_OLEO",
+     2
     ]
    ],
    "bitola": 0.75,
@@ -685,7 +685,7 @@
      2
     ]
    ],
-   "bitola": 0.75
+   "bitola": 0.35
   },
   "LUZ_FREIO": {
    "cor": "GNYE",
@@ -773,7 +773,7 @@
      1
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.75
   },
   "SETA": {
    "cor": "GNWH",
@@ -976,7 +976,10 @@
     -842,
     1030
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Comando de seta: contato DIR sem fio. Ligar ao X_PUNHO_E2.3 (livre) e à seta direita (SETA_D), senão a seta direita nunca acende."
+   ]
   },
   {
    "regiao": "Frente",
@@ -1054,7 +1057,7 @@
      "valor": "Ind. óleo",
      "pinos": {
       "2": "X_PAINEL1.2",
-      "1": "X_PAINEL2.3"
+      "1": "X_PAINEL2.2"
      }
     },
     {
@@ -1110,7 +1113,10 @@
     -920,
     110
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Ind. luz de posição sem sinal (X_PAINEL1.5 livre). Ligar à saída da luz de posição (POSICAO)."
+   ]
   },
   {
    "regiao": "Frente",
@@ -1357,7 +1363,10 @@
     1480,
     1632
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Pino 1 sem ligação: confirmar a função pelo modelo do regulador (pode ser a referência da bateria)."
+   ]
   },
   {
    "regiao": "Motor",
@@ -1437,7 +1446,10 @@
     580,
     100
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Medir a resistência do NTC em 2 temperaturas (ambiente e água fervendo) para definir R1, R120 e R121 na PCB."
+   ]
   },
   {
    "regiao": "Motor",
@@ -1505,7 +1517,11 @@
     -399,
     1718
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Confirmar a inversão com multímetro, flange para baixo: boia na flange ≈ 190 Ω, boia na ponta ≈ 0 Ω.",
+    "Zona morta da flange fica no fundo do tanque: calibrar a reserva acima dela."
+   ]
   },
   {
    "regiao": "Traseira",

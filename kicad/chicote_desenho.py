@@ -239,7 +239,28 @@ def bloco_dispositivos(b, dados, rede_de, bid):
         B.reg = (x0, 0, xd + rx + 3, fundo)
     B.textos.append((B.reg[0] + 0.3, 1.2, b["nome"], 1.778, True, "left"))
     B.livres |= {(x, y_) for x in range(B.reg[0], B.reg[0] + larg_txt(b["nome"], 1.778) + 1) for y_ in (0, 1, 2)}
+    pendencias_no_bloco(B, b)
     return B
+
+
+VERMELHO = (200, 0, 0)
+
+
+def pendencias_no_bloco(B, b):
+    """Pendências do bloco em vermelho, numa faixa acrescentada embaixo da região (o roteador desvia do texto)."""
+    import textwrap
+    if not b.get("pendencias"):
+        return
+    x0, y0, x1, y1 = B.reg
+    largura = max(int((x1 - x0 - 2) * G / (1.27 * 0.85)), 12)   # cabe na largura do bloco (não empurra os pinos)
+    linhas = []
+    for t in b["pendencias"]:
+        linhas += textwrap.wrap("PENDÊNCIA: " + t, largura)
+    y = y1 + 1
+    for i, l in enumerate(linhas):
+        B.textos.append((x0 + 0.3, y + i + 0.45, l, 1.27, True, "left", VERMELHO))
+        B.livres |= {(x, y + i) for x in range(x0, min(x1, x0 + larg_txt(l)) + 1)}
+    B.reg = (x0, y0, x1, y + len(linhas))
 
 
 def bloco_pcb(b, dados, rede_de, globais, bid):
@@ -329,8 +350,9 @@ def desenhar(dados, globais):
         F.retangulos.append(((x0 + pos[i][0] - 0.5) * G, (y0 + pos[i][1] - 0.5) * G, (x1 + pos[i][0] + 0.5) * G, (y1 + pos[i][1] + 0.5) * G))
         for c in B.livres:
             Gd.bloq.add(T(i, c))
-        for (tx, ty, t, tam, neg, just) in B.textos:
-            F.textos.append(((tx + pos[i][0]) * G, (ty + pos[i][1]) * G, t, tam, neg, just))
+        for txt in B.textos:
+            tx, ty = txt[:2]
+            F.textos.append(((tx + pos[i][0]) * G, (ty + pos[i][1]) * G) + tuple(txt[2:]))
         for s in B.sims:
             m = s["m"]
             ox, oy = T(i, s["c"])
@@ -579,8 +601,9 @@ def emitir(F, raiz, folha_uuid, largura, altura, extras):
     for i, tx in enumerate(F.textos + extras):
         x, y, t, tam, neg = tx[:5]
         just = tx[5] if len(tx) > 5 else "left"
+        cor = [["color", *map(str, tx[6]), "1"]] if len(tx) > 6 else []
         corpo.append(["text", q(t), ["exclude_from_sim", "no"], ["at", f2(x), f2(y), "0"],
-                      ["effects", ["font", ["size", f2(tam), f2(tam)]] + (["bold"] if neg else []), ["justify", just, "top" if "\n" in t else "bottom"]],
+                      ["effects", ["font", ["size", f2(tam), f2(tam)]] + (["bold"] if neg else []) + cor, ["justify", just, "top" if "\n" in t else "bottom"]],
                       ["uuid", U("cht", i, t[:30])]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"User"', f2(largura), f2(altura)],

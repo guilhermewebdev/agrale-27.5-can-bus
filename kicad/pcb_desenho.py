@@ -303,6 +303,13 @@ def desenhar(pcb, globais):
     return D
 
 
+PENDENCIAS = [
+    "R1, R120 e R121: definir pela curva do NTC (medir a resistência do sensor em água ambiente e em água fervendo).",
+    "U2: confirmar que GPIO36, GPIO39 e GPIO2 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
+    "J1 (Deutsch DT15-12PA) e J3 (rabicho do DTP04-2P): conferir furação e numeração no desenho do fabricante antes do layout final.",
+    "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
+]
+
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
@@ -351,6 +358,13 @@ def emitir(D, raiz, folha_uuid, nota):
         else:
             corpo.append(["label", q(rede), ["at", f2(x), f2(y), str(ang)], ["fields_autoplaced", "yes"],
                           FONTE + [["justify", just, "bottom"]], ["uuid", U("pl", i)]])
+    import textwrap
+    linhas = [l for p in PENDENCIAS for l in textwrap.wrap("PENDÊNCIA: " + p, 85)]
+    corpo.append(["rectangle", ["start", "83.82", "182.88"], ["end", "190.5", f2(185.42 + 2.54 * len(linhas) + 2.54)],
+                  ["stroke", ["width", "0.3"], ["type", "dash"], ["color", "200", "0", "0", "1"]], ["fill", ["type", "none"]], ["uuid", U("ppend")]])
+    corpo.append(["text", q("\n".join(linhas)), ["exclude_from_sim", "no"], ["at", "85.09", "185.42", "0"],
+                  ["effects", ["font", ["size", "1.27", "1.27"], "bold", ["color", "200", "0", "0", "1"]], ["justify", "left", "top"]],
+                  ["uuid", U("ppendt")]])
     for i, (x1, y1, x2, y2, t) in enumerate(BLOCOS):
         corpo.append(["rectangle", ["start", f2(x1), f2(y1)], ["end", f2(x2), f2(y2)],
                       ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("pr", i)]])
