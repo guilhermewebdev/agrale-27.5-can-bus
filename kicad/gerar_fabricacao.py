@@ -29,13 +29,13 @@ def especificacao(c, fp):
             return f"Resistor {tam} 23,7 Ω 1 % 0,5 W (ou maior)"
         return f"Resistor {tam} {val} 1 % 0,125 W"
     if lib == "C":
-        v = {"100nF": "100 nF 50 V X7R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
+        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "C_Polarized": "Eletrolítico 470 µF 50 V 105 °C baixa ESR, radial 10 mm, passo 5 mm",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
-        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
+        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
         "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",

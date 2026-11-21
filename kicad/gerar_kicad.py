@@ -120,7 +120,7 @@ def simbolo_profet(nome):
 
 
 ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36", "GPIO39"]
-ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO2", "GPIO0"]
+ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO0"]
 CUSTOM = {
     "ESP32-PICO-D4_Placa": simbolo_custom("ESP32-PICO-D4_Placa", "U", 20.32, ESP_ESQ, ESP_DIR),
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
@@ -223,7 +223,15 @@ comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
 comp("#FLG03", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+3V3"})
 # pisca: corrente das lâmpadas lida no IS (seta selecionada / lâmpada queimada)
 profet("U7", "BTS7008-1EPP", "ACC", "SETA", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
-comp("R115", "Device:R", "4.7k", 0, 0, {"1": "PISCA_CTL", "2": "U7_IN"})
+comp("R115", "Device:R", "4.7k", 0, 0, {"1": "PISCA_OSC", "2": "U7_IN"})
+# oscilador do pisca (NE555 astável, independente do ESP32): f = 1,44 / ((R127 + 2·R128)·C89) ≈ 1,4 Hz (~83/min), ~55 % aceso
+comp("U10", "Timer:NE555D", "NE555", 0, 0, {"1": "GND", "2": "OSC_C", "3": "PISCA_OSC", "4": "+5V", "5": "OSC_CV", "6": "OSC_C",
+                                           "7": "OSC_D", "8": "+5V"})
+comp("R127", "Device:R", "10k", 0, 0, {"1": "+5V", "2": "OSC_D"})
+comp("R128", "Device:R", "47k", 0, 0, {"1": "OSC_D", "2": "OSC_C"})
+comp("C89", "Device:C", "10µF", 0, 0, {"1": "OSC_C", "2": "GND"})
+comp("C90", "Device:C", "10nF", 0, 0, {"1": "OSC_CV", "2": "GND"})
+comp("C91", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 comp("R116", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "U7_DEN"})
 comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
 comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
@@ -257,7 +265,7 @@ comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
 comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 213.36, 238.76, {"1": "CAL", "2": "GND"})
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
         "GPIO33": "NTC_RAW", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
-        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL", "GPIO2": "PISCA_CTL", "GPIO0": "CAL"}
+        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL", "GPIO0": "CAL"}
 comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6,
      {str(i + 1): _ESP[n] for i, n in enumerate(ESP_ESQ + ESP_DIR)})
 for k in range(8):
@@ -283,7 +291,7 @@ NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bater
             "Fusíveis F2/F3/F6: mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
             "Farol à prova de falha: U4 fica ligado pelo próprio FAROL_COM; com o motor parado o ESP32 (FAROL_CTL) desliga U4 e liga U5 (posição). "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331, alimentado pelos 5 V) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~105 °C (desliga ~102 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
-            "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
+            "Pisca: oscilador NE555 (U10, ~1,4 Hz) comanda U7, sem depender do ESP32; o ESP32 só observa a corrente das setas (IS -> SETA_SENSE) para acusar lâmpada queimada. "
             "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
             "Conectores: Deutsch DT04-12PA e DTP04-2P com flange na parede da caixa; rabichos até os bornes J1 (12 vias, sinais e cargas) e J3 (BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. Termômetro: R1 220 Ω + U9 (ganho 16); disparo do U8 em ~105 °C (R120/R121).")

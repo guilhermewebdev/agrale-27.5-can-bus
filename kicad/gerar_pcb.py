@@ -18,7 +18,7 @@ TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
-    "SOT-23": "Package_TO_SOT_SMD", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
+    "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
     "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
@@ -84,7 +84,7 @@ def footprint_de(c):
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
-              "Comparator:LMV331": "SOT-23-5", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
+              "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
     if lib == "Device:FerriteBead":
         return "L_1206_3216Metric"
     if lib == "Device:C" and "µF" in val and val.split("µF")[0].strip() not in ("1",):
@@ -105,7 +105,7 @@ def blocos():
          ("FAROL", 34, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"])),
          ("POSIÇÃO", 34, chave("U5", ["R102", "C82", "R109", "R112"]))],
         [("VENTOINHA", 34, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])),
-         ("PISCA", 34, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8"])),
+         ("PISCA", 34, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8", "U10", "R127", "R128", "C89", "C90", "C91"])),
          ("RESERVA", 34, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
         [("ALIMENTAÇÃO 5 V", 104, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]

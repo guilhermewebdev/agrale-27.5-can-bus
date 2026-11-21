@@ -293,6 +293,13 @@ def desenhar(pcb, globais):
     for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
         D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
         E(fl + ".1", direcao=(0, 1))
+    # Oscilador do pisca (NE555)
+    D.por("U10", "1", 452.12, 355.6)
+    for pn in ("1", "2", "3", "4", "5", "6", "7", "8"):
+        E(f"U10.{pn}", 2.54)
+    for i, rr in enumerate(("R127", "R128", "C89", "C90", "C91")):
+        D.por(rr, "1", 487.68 + 10.16 * i, 350.52)
+        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     # Reserva da ventoinha: comparador independente do ESP32
     D.por("U8", "4", 467.36, 314.96)
     for pn in ("1", "3", "4"):
@@ -328,7 +335,7 @@ PENDENCIAS = [
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
           (271.78, 71.12, 325.12, 220.98, "ESP32 e amplificador do termômetro"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
+          (431.8, 30.48, 556.26, 370.84, "Chaves automotivas (PROFET+2) — substituem os relés; oscilador do pisca (NE555)"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
 
 
 def emitir(D, raiz, folha_uuid, nota):
@@ -387,7 +394,7 @@ def emitir(D, raiz, folha_uuid, nota):
                       ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", t)]])
     import textwrap
     nota = "\n".join(textwrap.wrap(nota, 190))
-    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "345", "0"],
+    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "378", "0"],
                   ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota")]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"A2"'],
