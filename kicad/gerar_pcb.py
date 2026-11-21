@@ -88,7 +88,7 @@ def footprint_de(c):
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
-              "Comparator:LMV331": "SOT-23-5"}
+              "Comparator:LMV331": "SOT-23-5", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
     if lib == "Device:R":
         return "R_2010_5025Metric" if "0.5W" in val else "R_0805_2012Metric"
     if lib.startswith("Transistor_FET:"):
@@ -111,7 +111,7 @@ def blocos():
     ]
     direita = [
         [("ESP32 E ENTRADAS", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
-                                   "C20", "R70", "R73", "R71", "R72", "C71"])],
+                                   "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR (escada 0–190 Ω)", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
           [f"R{60 + k}" for k in range(8)])],
         [("CONECTOR J1 (chicote)", 60, ["J1"])],

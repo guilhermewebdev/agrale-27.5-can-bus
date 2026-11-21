@@ -120,7 +120,7 @@ def simbolo_profet(nome):
 
 
 ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36", "GPIO39"]
-ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO2"]
+ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO2", "GPIO0"]
 CUSTOM = {
     "ESP32-PICO-D4_Placa": simbolo_custom("ESP32-PICO-D4_Placa", "U", 20.32, ESP_ESQ, ESP_DIR),
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
@@ -207,8 +207,8 @@ comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
 comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
 # reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~100–105 °C (limite fixo)
 comp("U8", "Comparator:LMV331", "LMV331", 0, 0, {"1": "TERMO_REF", "3": "ADC_NTC", "5": "+5V", "2": "GND", "4": "TERMO_OUT"})
-comp("R120", "Device:R", "DEFINIR", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # referência: depende da curva do NTC (junto com R1)
-comp("R121", "Device:R", "DEFINIR", 0, 0, {"1": "TERMO_REF", "2": "GND"})
+comp("R120", "Device:R", "100k", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # 0,43 V na saída do amplificador ≈ 105 °C
+comp("R121", "Device:R", "15k", 0, 0, {"1": "TERMO_REF", "2": "GND"})
 comp("R122", "Device:R", "1M", 0, 0, {"1": "TERMO_OUT", "2": "TERMO_REF"})      # histerese
 comp("R123", "Device:R", "1k", 0, 0, {"1": "+5V", "2": "TERMO_OUT"})            # pull-up da saída (vence o FAN_CTL em zero)
 comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U6_IN", "2": "TERMO_OUT"})
@@ -216,6 +216,7 @@ comp("C85", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 # U8 tem pinos de alimentação: marca +5V (buck U1) e GND (J3) como fontes para o ERC
 comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
 comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
+comp("#FLG03", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+3V3"})
 # pisca: corrente das lâmpadas lida no IS (seta selecionada / lâmpada queimada)
 profet("U7", "BTS7008-1EPP", "ACC", "SETA", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
 comp("R115", "Device:R", "4.7k", 0, 0, {"1": "PISCA_CTL", "2": "U7_IN"})
@@ -225,8 +226,15 @@ comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})     
 comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
 comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})            # DZ2 (datasheet): transientes da bateria
 comp("C21", "Device:C", "100nF", 248.92, 127.0, {"1": "+3V3", "2": "GND"})
-comp("R1", "Device:R", "DEFINIR", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
-comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC", "2": "ADC_NTC"})
+# termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000): R1 alimenta o sensor com ~15 mA
+# e U9 amplifica 16× a tensão entre o sinal e o retorno próprio do sensor (60–110 °C -> 2,5–0,4 V no ADC)
+comp("R1", "Device:R", "220", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
+comp("U9", "Amplifier_Operational:MCP6001-OT", "MCP6001", 0, 0, {"1": "NTC_AMP", "2": "GND", "3": "NTC", "4": "NTC_FB", "5": "+3V3"})
+comp("R124", "Device:R", "15k", 0, 0, {"1": "NTC_AMP", "2": "NTC_FB"})     # ganho = 1 + 15k/1k = 16
+comp("R125", "Device:R", "1k", 0, 0, {"1": "NTC_FB", "2": "NTC_RET"})
+comp("C86", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
+comp("R126", "Device:R", "10k", 0, 0, {"1": "NTC", "2": "NTC_RAW"})       # leitura direta: separa sensor aberto de motor frio
+comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC_AMP", "2": "ADC_NTC"})
 comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "NTC_RET"})
 comp("RV1", "Device:R_Potentiometer_Trim", "10k", 203.2, 182.88, {"1": "+3V3", "2": "SET_W", "3": "GND"})
 comp("R5", "Device:R", "1k", 223.52, 182.88, {"1": "SET_W", "2": "ADC_SET"})
@@ -242,10 +250,10 @@ comp("R73", "Device:R", "0Ω", 0, 0, {"1": "COMB_RET", "2": "GND"})
 comp("R71", "Device:R", "100k", 0, 0, {"1": "ACC", "2": "ADC_VBAT"})
 comp("R72", "Device:R", "22k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
 comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
-comp("SW1", "Switch:SW_Push", "CAL", 213.36, 238.76, {"1": "CAL", "2": "GND"})
+comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 213.36, 238.76, {"1": "CAL", "2": "GND"})
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
-        "GPIO33": "CAL", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
-        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL", "GPIO2": "PISCA_CTL"}
+        "GPIO33": "NTC_RAW", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
+        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL", "GPIO2": "PISCA_CTL", "GPIO0": "CAL"}
 comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6,
      {str(i + 1): _ESP[n] for i, n in enumerate(ESP_ESQ + ESP_DIR)})
 for k in range(8):
@@ -270,11 +278,11 @@ NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bater
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2/F3/F6: mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
             "Farol à prova de falha: U4 fica ligado pelo próprio FAROL_COM; com o motor parado o ESP32 (FAROL_CTL) desliga U4 e liga U5 (posição). "
-            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331, alimentado pelos 5 V) compara o NTC com R120/R121 e força U6 ligado acima de ~100–105 °C; R120/R121 a definir junto com R1, pela curva do NTC. Firmware liga a ventoinha se o NTC sair da faixa. "
+            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331, alimentado pelos 5 V) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~105 °C (desliga ~102 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
             "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: J1 Deutsch DT15-12PA (sinais e cargas), J3 rabicho do DTP04-2P (25 A, BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. R1 depende do sensor NTC: definir após medir.")
+            "Conectores: J1 Deutsch DT15-12PA (sinais e cargas), J3 rabicho do DTP04-2P (25 A, BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. Termômetro: R1 220 Ω + U9 (ganho 16); disparo do U8 em ~105 °C (R120/R121).")
 
 
 # ----------------------------------------------------------- Chicote (dados)

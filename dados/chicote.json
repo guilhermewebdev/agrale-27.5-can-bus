@@ -1448,7 +1448,7 @@
    ],
    "saida": "D",
    "pendencias": [
-    "Medir a resistência do NTC em 2 temperaturas (ambiente e água fervendo) para definir R1, R120 e R121 na PCB."
+    "Ponto de 40 °C fora da curva (medido 12 Ω, esperado ~28 Ω): remedir em ~40 °C e perto de 100 °C, descontando as pontas do multímetro, para a calibração no firmware."
    ]
   },
   {

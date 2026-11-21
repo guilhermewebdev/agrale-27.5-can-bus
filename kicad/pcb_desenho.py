@@ -125,9 +125,9 @@ def desenhar(pcb, globais):
     # NTC
     D.por("R1", "1", 210.82, 83.82)
     E("R1.1", direcao=(0, -1))
+    E("R1.2", direcao=(0, 1))                       # NTC (vai ao U9 e ao R126)
     D.por("R2", "1", 220.98, 93.98, rot=90)
-    D.fio("R1.2", "R2.1", modo="vh")
-    E((210.82, 93.98), rede="NTC", direcao=(0, 1))
+    E("R2.1")                                       # NTC_AMP (saída do U9)
     D.por("C3", "1", 236.22, 99.06)
     D.fio("R2.2", "C3.1", modo="hv")
     E("C3.2")
@@ -154,6 +154,14 @@ def desenhar(pcb, globais):
     E("C20.2")
     E((236.22, 162.56), rede="ADC_COMB", direcao=(1, 0), dist=7.62)
     # Botão CAL
+    # Amplificador do termômetro (U9) e leitura direta (R126)
+    D.por("U9", "1", 297.18, 182.88)
+    for pn in ("3", "4", "1"):
+        E(f"U9.{pn}", 5.08)
+    E("U9.5", direcao=(0, -1)); E("U9.2")
+    for i, rr in enumerate(("R124", "R125", "R126", "C86")):
+        D.por(rr, "1", 279.4 + 10.16 * i, 203.2)
+        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     D.por("SW1", "1", 210.82, 195.58)
     E("SW1.1", direcao=(-1, 0)); E("SW1.2")
     # Tensão da bateria (divisor no ACC)
@@ -276,7 +284,7 @@ def desenhar(pcb, globais):
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
     E((xc - 12.7, 55.88 + 3 * 50.8 - 2.54), rede="U6_IN", direcao=(0, -1))   # entrada de U6 (recebe também o comparador)
-    for i, fl in enumerate(("#FLG01", "#FLG02")):
+    for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
         D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
         E(fl + ".1", direcao=(0, 1))
     # Reserva da ventoinha: comparador independente do ESP32
@@ -304,15 +312,15 @@ def desenhar(pcb, globais):
 
 
 PENDENCIAS = [
-    "R1, R120 e R121: definir pela curva do NTC (medir a resistência do sensor em água ambiente e em água fervendo).",
-    "U2: confirmar que GPIO36, GPIO39 e GPIO2 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
+    "Termômetro: remedir em ~40 °C e perto de 100 °C (água fervendo), descontando a resistência das pontas do multímetro, para refinar a calibração no firmware.",
+    "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO2 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
     "J1 (Deutsch DT15-12PA) e J3 (rabicho do DTP04-2P): conferir furação e numeração no desenho do fabricante antes do layout final.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
-          (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
+          (271.78, 71.12, 325.12, 220.98, "ESP32 e amplificador do termômetro"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
 
 
