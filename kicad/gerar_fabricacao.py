@@ -1,0 +1,87 @@
+"""Arquivos para montagem na JLCPCB a partir da tabela PCB e da placa:
+  fabricacao/bom-jlcpcb.csv  — Comment, Designator, Footprint, LCSC Part #, Montagem, Especificação
+  fabricacao/cpl-jlcpcb.csv  — Designator, Mid X, Mid Y, Layer, Rotation (só peças SMD montadas pela JLCPCB)
+
+Código LCSC só onde foi conferido; nas demais a especificação basta para o casamento automático da JLCPCB.
+Peças de furo passante e módulos ficam como "manual" (soldar depois, ou montagem THT opcional da JLCPCB).
+"""
+import csv
+import os
+import subprocess
+from collections import defaultdict
+
+import gerar_kicad as g
+import gerar_pcb as gp
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+SAIDA = os.path.join(AQUI, "fabricacao")
+LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
+MANUAL = {"CP_Radial_D10.0mm_P5.00mm", "Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
+          "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal", "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal",
+          "Modulo_Buck_PROVISORIO", "ESP32-PICO-D4_Placa_PROVISORIO"}
+
+
+def especificacao(c, fp):
+    lib, val = c["lib"].split(":")[1], c["valor"]
+    tam = fp.split("_")[1] if fp.startswith(("R_", "C_", "L_")) else ""
+    if lib == "R":
+        if "0.5W" in val:
+            return f"Resistor {tam} 23,7 Ω 1 % 0,5 W (ou maior)"
+        return f"Resistor {tam} {val} 1 % 0,125 W"
+    if lib == "C":
+        v = {"100nF": "100 nF 50 V X7R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
+        return f"Capacitor cerâmico {tam} {v}"
+    return {
+        "C_Polarized": "Eletrolítico 470 µF 50 V 105 °C baixa ESR, radial 10 mm, passo 5 mm",
+        "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
+        "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
+        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
+        "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
+        "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
+        "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
+        "Conn_01x12": "Borne de parafuso 12 vias 5,08 mm (ex.: 2 × KF301-6P ou 4 × KF301-3P), ≥ 13 A",
+        "Conn_01x02": "Borne de parafuso 2 vias 5,08 mm, ≥ 24 A (ex.: Phoenix MKDS 3/2-5,08)",
+        "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
+        "ESP32-PICO-D4_Placa": "Placa ESP32-PICO-D4 (sua) + barras de pinos fêmea",
+    }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
+
+
+def gerar():
+    os.makedirs(SAIDA, exist_ok=True)
+    grupos = defaultdict(list)
+    for c in g.PCB:
+        if c["ref"].startswith("#"):
+            continue
+        fp = gp.footprint_de(c)
+        grupos[(c["valor"], fp, c["lib"])].append(c)
+    linhas = []
+    for (val, fp, lib), cs in sorted(grupos.items(), key=lambda kv: (kv[0][1] in MANUAL, kv[0][1], kv[0][0])):
+        c = cs[0]
+        refs = ",".join(sorted((x["ref"] for x in cs), key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):] or 0))))
+        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(lib.split(":")[1], ""),
+                       "Montagem": "manual" if fp in MANUAL else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
+    with open(os.path.join(SAIDA, "bom-jlcpcb.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(linhas[0]))
+        w.writeheader(); w.writerows(linhas)
+    # posicionamento (pick and place) a partir da placa
+    tmp = os.path.join(SAIDA, "_pos.csv")
+    subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
+                    "-o", tmp, os.path.join(AQUI, g.PROJETO + ".kicad_pcb")], check=True, capture_output=True)
+    manuais = {c["ref"] for c in g.PCB if gp.footprint_de(c) in MANUAL}
+    with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
+        w = csv.writer(o)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        n = 0
+        for r in csv.DictReader(f):
+            if r["Ref"] in manuais:
+                continue
+            w.writerow([r["Ref"], f'{float(r["PosX"]):.3f}mm', f'{float(r["PosY"]):.3f}mm',
+                        "Top" if r["Side"] == "top" else "Bottom", f'{float(r["Rot"]):.0f}'])
+            n += 1
+    os.remove(tmp)
+    smt = sum(len(x["Designator"].split(",")) for x in linhas if x["Montagem"].startswith("SMT"))
+    print(f"Fabricação: {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")
+
+
+if __name__ == "__main__":
+    gerar()
