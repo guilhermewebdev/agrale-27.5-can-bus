@@ -108,7 +108,8 @@ def simbolo_profet(nome):
                [["name", q(nomep), FONTE], ["number", q(num), FONTE]]
     pinos = [pino("2", "IN", -10.16, 2.54, "0"), pino("3", "DEN", -10.16, 0, "0"), pino("4", "IS", -10.16, -2.54, "0"),
              pino("15", "VS", 10.16, 2.54, "180"), pino("1", "GND", 0, -10.16, "90")]
-    pinos += [pino(n, "OUT", 10.16, -2.54, "180", oculto=(n != "8")) for n in ("8", "9", "10", "12", "13", "14")]
+    # pino 11 é n.c. (não ligado internamente): fica junto da saída para a barra de cobre sobre os pinos 8–14
+    pinos += [pino(n, "OUT", 10.16, -2.54, "180", oculto=(n != "8")) for n in ("8", "9", "10", "11", "12", "13", "14")]
     return ["symbol", q("Agrale:" + nome), ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"],
             ["property", '"Reference"', '"U"', ["at", "0", "8.89", "0"], FONTE],
             ["property", '"Value"', q(nome), ["at", "0", "6.35", "0"], FONTE],
@@ -177,7 +178,7 @@ comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_I
 comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
 comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
 # ---------------- chaves automotivas (PROFET+2): substituem os relés K1, K2, K4 e os MOSFETs do pisca
-OUTP = ("8", "9", "10", "12", "13", "14")
+OUTP = ("8", "9", "10", "11", "12", "13", "14")
 
 
 def profet(ref, parte, vs, out, inn, den, is_, rgnd, cvs, valor=None):

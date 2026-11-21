@@ -6,6 +6,8 @@ Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) 
 (módulo buck, placa ESP32), que devem ser conferidos com as peças reais.
 """
 import os
+import re
+import subprocess
 import urllib.request
 
 import pcbnew
@@ -57,12 +59,20 @@ def preparar_biblioteca():
         "Modulo_Buck_PROVISORIO": ("Módulo buck 5 V (ex.: LM2596HV) — PROVISÓRIO: medir o módulo real (1 IN+, 2 IN-, 3 OUT+, 4 OUT-)",
                                    44, 21, [("1", -20, -8), ("2", -20, 8), ("3", 20, -8), ("4", 20, 8)]),
         "ESP32-PICO-D4_Placa_PROVISORIO": ("Placa ESP32-PICO-D4 com pinos — PROVISÓRIO: posição real dos pinos da placa usada",
-                                           52, 26, [(str(i + 1), -20.32 + 2.54 * i, -11.43) for i in range(len(g.ESP_ESQ))] +
-                                           [(str(len(g.ESP_ESQ) + i + 1), -20.32 + 2.54 * i, 11.43) for i in range(len(g.ESP_DIR))]),
+                                           52, 26, [(str(i + 1), -20.32 + 2.54 * i, -11.43, 1.7, 1.0) for i in range(len(g.ESP_ESQ))] +
+                                           [(str(len(g.ESP_ESQ) + i + 1), -20.32 + 2.54 * i, 11.43, 1.7, 1.0) for i in range(len(g.ESP_DIR))]),
     }
     for nome, (descr, w, h, pads) in prov.items():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_provisorio(nome, descr, w, h, pads))
+    # variante das chaves PROFET: pads 8–14 (saída; o 11 é n.c.) alargados até se tocarem -> barra única de saída
+    orig = open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
+    var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_SaidaUnida"', 1)
+    for n in ("8", "9", "10", "11", "12", "13", "14"):
+        var = re.sub(r'(\(pad "%s" smd rect\s*\(at [^)]*\)\s*)\(size 1\.31 0\.45\)' % n, r'\1(size 1.31 0.66)', var)
+    assert var.count("(size 1.31 0.66)") == 7, "variante do TSDSO: pads de saída não encontrados"
+    with open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22_SaidaUnida.kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(var)
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
 
@@ -80,7 +90,7 @@ def footprint_de(c):
     if ref == "U2":
         return "ESP32-PICO-D4_Placa_PROVISORIO"
     if lib.startswith("Agrale:BTS"):
-        return "Infineon_PG-TSDSO-14-22"
+        return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
@@ -119,21 +129,57 @@ def blocos():
     return [(4, esquerda), (112, direita)]
 
 
+def plano_gnd(board, net):
+    """Plano de GND no lado de baixo, ocupando a placa toda (pads de furo passante ligados direto, sem raios térmicos)."""
+    bb = board.GetBoardEdgesBoundingBox()
+    m = pcbnew.FromMM(0.5)
+    z = pcbnew.ZONE(board)
+    z.SetLayer(pcbnew.B_Cu)
+    z.SetNet(net)
+    z.SetMinThickness(pcbnew.FromMM(0.25))
+    z.SetLocalClearance(pcbnew.FromMM(0.4))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    ol = z.Outline()
+    ol.NewOutline()
+    for px, py in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
+                   (bb.GetRight() - m, bb.GetBottom() - m), (bb.GetLeft() + m, bb.GetBottom() - m)):
+        ol.Append(px, py)
+    board.Add(z)
+
+
+def preencher(caminho):
+    """Preenche o plano de GND. Precisa da placa recarregada do arquivo e da conectividade montada
+    (com a placa recém-criada em memória o preenchimento trava)."""
+    b = pcbnew.LoadBoard(caminho)
+    b.BuildListOfNets(); b.BuildConnectivity()
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    b.Save(caminho)
+
+
 def gerar():
     preparar_biblioteca()
     for c in g.PCB:
         c["fp"] = ("Agrale:" + footprint_de(c)) if not c["ref"].startswith("#") else ""
     raiz, f_pcb = g.U("raiz"), g.U("folha-pcb")
+    # nomes dos circuitos exatamente como o KiCad os nomeia no esquema (para "Atualizar PCB" sem conflitos)
+    import re, tempfile
+    tmp = os.path.join(tempfile.mkdtemp(), "n.net")
+    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", tmp, os.path.join(AQUI, g.PROJETO + ".kicad_sch")],
+                   check=True, capture_output=True)
+    nome_kicad = {}
+    for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\(net |\Z)', open(tmp).read(), re.S):
+        for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"', m.group(2)):
+            nome_kicad[(ref, pin)] = m.group(1)
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
     ds = board.GetDesignSettings()
     nets = {}
-    for c in g.PCB:
-        for rede in c["pinos"].values():
-            if rede and rede not in nets:
-                ni = pcbnew.NETINFO_ITEM(board, rede)
-                board.Add(ni)
-                nets[rede] = ni
+    def net_de(ref, pin, rede):
+        nome = nome_kicad.get((ref, pin), rede)
+        if nome not in nets:
+            nets[nome] = pcbnew.NETINFO_ITEM(board, nome)
+            board.Add(nets[nome])
+        return nets[nome]
     por_ref = {c["ref"]: c for c in g.PCB if not c["ref"].startswith("#")}
     fps = {}
     for ref, c in por_ref.items():
@@ -145,8 +191,8 @@ def gerar():
         fp.SetPath(pcbnew.KIID_PATH(f"/{f_pcb}/{g.U('sym', f_pcb, ref)}"))
         for pad in fp.Pads():
             rede = c["pinos"].get(pad.GetNumber())
-            if rede:
-                pad.SetNet(nets[rede])
+            if rede or (ref, pad.GetNumber()) in nome_kicad:
+                pad.SetNet(net_de(ref, pad.GetNumber(), rede))
         board.Add(fp)
         fps[ref] = fp
     # disposição: dentro do bloco, prateleiras; blocos em linhas, cada linha logo abaixo da anterior
@@ -209,20 +255,10 @@ def gerar():
     r.SetLayer(pcbnew.Edge_Cuts)
     r.SetWidth(pcbnew.FromMM(0.1))
     board.Add(r)
-    # plano de terra no lado de baixo
-    z = pcbnew.ZONE(board)
-    z.SetLayer(pcbnew.B_Cu)
-    z.SetNet(nets["GND"])
-    z.SetMinThickness(pcbnew.FromMM(0.25))
-    z.SetLocalClearance(pcbnew.FromMM(0.4))
-    ol = z.Outline()
-    ol.NewOutline()
-    for px, py in ((x0 + 0.5, y0 + 0.5), (x1 - 0.5, y0 + 0.5), (x1 - 0.5, y1 - 0.5), (x0 + 0.5, y1 - 0.5)):
-        ol.Append(pcbnew.FromMM(px), pcbnew.FromMM(py))
-    board.Add(z)
-    # (o preenchimento do plano é feito pelo KiCad ao abrir — tecla B; a API sem interface trava ao preencher)
+    plano_gnd(board, net_de("J3", "2", "GND"))
     caminho = os.path.join(AQUI, g.PROJETO + ".kicad_pcb")
     board.Save(caminho)
+    preencher(caminho)
     print(f"Placa: {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: U1, U2)")
 
 

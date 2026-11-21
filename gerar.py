@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenera tudo a partir das fontes:
   1. KiCad (kicad/agrale.kicad_sch + folhas Chicote e Caixa de dispositivos) e verificação elétrica (ERC)
-  2. Placa (kicad/agrale.kicad_pcb): footprints, ligações e disposição inicial por blocos (sem trilhas)
+  2. Placa (kicad/agrale.kicad_pcb): footprints, disposição por blocos e trilhas (Freerouting via Docker)
   3. Lista de peças e posicionamento para a JLCPCB (kicad/fabricacao/)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
 """
@@ -20,6 +20,11 @@ gerar_kicad.gerar()
 r = subprocess.run(["kicad-cli", "sch", "erc", "--severity-error", "--exit-code-violations", "-o", "/tmp/agrale-erc.rpt",
                     os.path.join(RAIZ, "kicad", "agrale.kicad_sch")], capture_output=True, text=True)
 print("ERC:", "sem erros" if r.returncode == 0 else "HÁ ERROS — ver /tmp/agrale-erc.rpt")
-gerar_pcb.gerar()
+try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
+    import rotear_pcb  # noqa: E402
+    rotear_pcb.rotear()
+except Exception as e:  # sem Docker: placa só com a disposição
+    print("Trilhas: não roteadas —", e)
+    gerar_pcb.gerar()
 gerar_fabricacao.gerar()
 gerar_montagem.gerar()

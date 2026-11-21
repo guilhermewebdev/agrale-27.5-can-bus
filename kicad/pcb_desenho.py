@@ -235,7 +235,7 @@ def desenhar(pcb, globais):
         E(f"{qp}.{pa}", direcao=(0, -1))
         E(f"{qp}.{ps}", direcao=(0, 1), dist=5.08)
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
-    OUTP = ("8", "9", "10", "12", "13", "14")
+    OUTP = ("8", "9", "10", "11", "12", "13", "14")
 
     def chave(u, xc, yc, rin, rpd, rden, rg, cv):
         D.por(u, "2", xc - 10.16, yc - 2.54)             # origem do símbolo em (xc, yc)
