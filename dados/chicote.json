@@ -2,6 +2,7 @@
  "_leia": [
   "Fonte única do chicote. Gera a folha Chicote do KiCad e o documento de montagem (WireViz): python3 gerar.py",
   "blocos: o que fica atrás de cada conector (componentes e a que pino/rede cada terminal se liga); \"=REDE\" = ligação direta sem conector",
+  "blocos.pos: posição do bloco na folha (mesmas coordenadas da aba Refatoração do draw.io); blocos.saida: lado por onde os fios do chicote saem do conector (D = direita, E = esquerda; PCB = plugues da caixa)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
   "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo)"
@@ -751,7 +752,12 @@
       "1": "X_FAROL_POS.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    -837,
+    691
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -768,7 +774,12 @@
       "1": "X_SETA_DE.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    -785,
+    1411
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -785,7 +796,12 @@
       "1": "X_SETA_DD.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    -792,
+    1529
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -830,7 +846,12 @@
       "2": "X_PUNHO_E2.6"
      }
     }
-   ]
+   ],
+   "pos": [
+    -842,
+    1030
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -857,7 +878,12 @@
       "2": "X_PUNHO_D.3"
      }
     }
-   ]
+   ],
+   "pos": [
+    -160,
+    30
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -875,7 +901,12 @@
       "2": "X_BUZINA.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    -682,
+    1700
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -949,7 +980,12 @@
       "1": "X_PAINEL2.3"
      }
     }
-   ]
+   ],
+   "pos": [
+    -920,
+    110
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -971,7 +1007,12 @@
       "3": "X_MOSTRADOR.3"
      }
     }
-   ]
+   ],
+   "pos": [
+    -910,
+    -285
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Centro",
@@ -980,7 +1021,12 @@
     "J1",
     "J2"
    ],
-   "componentes": []
+   "componentes": [],
+   "pos": [
+    750,
+    -330
+   ],
+   "saida": "PCB"
   },
   {
    "regiao": "Centro",
@@ -1007,7 +1053,12 @@
       "2": "X_IGNICAO.3"
      }
     }
-   ]
+   ],
+   "pos": [
+    80,
+    40
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Centro",
@@ -1033,7 +1084,12 @@
       "5": "X_PRESENCA.5"
      }
     }
-   ]
+   ],
+   "pos": [
+    1654,
+    100
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1057,7 +1113,12 @@
       "4": "X_CDI.4"
      }
     }
-   ]
+   ],
+   "pos": [
+    1960,
+    932
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Motor",
@@ -1074,7 +1135,12 @@
       "2": "=GND"
      }
     }
-   ]
+   ],
+   "pos": [
+    1824,
+    1470
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Motor",
@@ -1105,7 +1171,12 @@
       "1": "=VELA"
      }
     }
-   ]
+   ],
+   "pos": [
+    1950,
+    620
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Motor",
@@ -1125,7 +1196,12 @@
       "3": "=ESTATOR_B"
      }
     }
-   ]
+   ],
+   "pos": [
+    1710,
+    1630
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Motor",
@@ -1151,7 +1227,12 @@
       "5": "X_REGULADOR.5"
      }
     }
-   ]
+   ],
+   "pos": [
+    1480,
+    1632
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1166,7 +1247,12 @@
       "2": "=GND"
      }
     }
-   ]
+   ],
+   "pos": [
+    2090,
+    1602
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Motor",
@@ -1183,7 +1269,12 @@
       "2": "X_COOLER.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    360,
+    110
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1200,7 +1291,12 @@
       "2": "X_TEMP.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    580,
+    100
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1218,7 +1314,12 @@
       "2": "X_OLEO.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    -139,
+    1592
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1236,7 +1337,12 @@
       "2": "=GND"
      }
     }
-   ]
+   ],
+   "pos": [
+    -319,
+    18
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Motor",
@@ -1253,7 +1359,12 @@
       "2": "X_COMBUST.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    -399,
+    1718
+   ],
+   "saida": "D"
   },
   {
    "regiao": "Traseira",
@@ -1278,7 +1389,12 @@
       "1": "X_LANTERNA.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    930,
+    1549
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Traseira",
@@ -1295,7 +1411,12 @@
       "1": "X_PLACA1.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    500,
+    1642
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Traseira",
@@ -1312,7 +1433,12 @@
       "1": "X_PLACA2.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    703,
+    1646
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Traseira",
@@ -1329,7 +1455,12 @@
       "1": "X_SETA_TE.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    1240,
+    1402
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Traseira",
@@ -1346,7 +1477,12 @@
       "1": "X_SETA_TD.1"
      }
     }
-   ]
+   ],
+   "pos": [
+    1240,
+    1564
+   ],
+   "saida": "E"
   },
   {
    "regiao": "Traseira",
@@ -1364,7 +1500,12 @@
       "2": "X_FREIO_T.2"
      }
     }
-   ]
+   ],
+   "pos": [
+    152,
+    1621
+   ],
+   "saida": "D"
   }
  ]
 }

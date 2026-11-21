@@ -24,11 +24,11 @@ def transformar(px, py, ang, rot, espelho):
     """Pino do símbolo (y para cima) -> deslocamento na folha (y para baixo) e direção para fora."""
     vx, vy = px, -py
     ox, oy = -math.cos(math.radians(ang)), math.sin(math.radians(ang))
-    if espelho:
-        vx, ox = -vx, -ox
     for _ in range((rot // 90) % 4):
         vx, vy = vy, -vx
         ox, oy = oy, -ox
+    if espelho:  # o KiCad espelha depois de girar
+        vx, ox = -vx, -ox
     return vx, vy, round(ox), round(oy)
 
 
@@ -51,142 +51,406 @@ def caixa(nomes, valor):
     return "Agrale:" + nome
 
 
+ESCALA = 0.10  # células da grade (2,54 mm) por pixel da aba Refatoração do draw.io
+FOLGA = 5  # células livres mínimas entre blocos (corredor para os fios)
+
+
+def _pontos_graficos(no, out):
+    if not isinstance(no, list) or not no:
+        return
+    if no[0] in ("pin", "property", "text"):
+        return
+    if no[0] in ("start", "end", "xy", "mid") and len(no) >= 3:
+        out.append((float(no[1]), float(no[2])))
+    if no[0] == "circle":
+        c = next(x for x in no if isinstance(x, list) and x[0] == "center")
+        r = float(next(x for x in no if isinstance(x, list) and x[0] == "radius")[1])
+        out += [(float(c[1]) - r, float(c[2]) - r), (float(c[1]) + r, float(c[2]) + r)]
+    for x in no[1:]:
+        _pontos_graficos(x, out)
+
+
+def modelo(lib, rot, esp):
+    """Pinos (células relativas à origem), direção de saída, células ocupadas pelo corpo e ajuste para cair na grade."""
+    defn = g.definicao(lib)
+    pins = g.pinos_de(defn)
+    tr = {n: transformar(px, py, a, rot, esp) for n, (px, py, a) in pins.items()}
+    v0 = next(iter(tr.values()))
+    off = tuple(round(((-v) % G) / 1.27) * 1.27 % G for v in v0[:2])
+    pc = {}
+    for n, (vx, vy, ox, oy) in tr.items():
+        cx, cy = (vx + off[0]) / G, (vy + off[1]) / G
+        assert abs(cx - round(cx)) < 1e-3 and abs(cy - round(cy)) < 1e-3, f"pinos fora da grade em {lib}"
+        pc[n] = (round(cx), round(cy), ox, oy)
+    pts = []
+    _pontos_graficos(defn, pts)
+    gp = [transformar(x, y, 0, rot, esp)[:2] for x, y in pts]
+    x0 = min(p[0] for p in gp) + off[0]; x1 = max(p[0] for p in gp) + off[0]
+    y0 = min(p[1] for p in gp) + off[1]; y1 = max(p[1] for p in gp) + off[1]
+    corpo = {(x, y) for x in range(math.floor(x0 / G - 0.05), math.ceil(x1 / G + 0.05) + 1)
+             for y in range(math.floor(y0 / G - 0.05), math.ceil(y1 / G + 0.05) + 1)
+             if x0 - 0.3 <= x * G <= x1 + 0.3 and y0 - 0.3 <= y * G <= y1 + 0.3}
+    linhas = {}  # trecho do pino entre a ponta e o corpo
+    for n, (px, py, ox, oy) in pc.items():
+        k = 1
+        while (px - ox * k, py - oy * k) not in corpo and k < 4:
+            linhas[(px - ox * k, py - oy * k)] = n; k += 1
+    for n, (px, py, _, _) in pc.items():
+        corpo.discard((px, py))
+    todos = list(corpo) + [(p[0], p[1]) for p in pc.values()]
+    caixa_ = (min(c[0] for c in todos), min(c[1] for c in todos), max(c[0] for c in todos), max(c[1] for c in todos))
+    corpo_bb = (min(c[0] for c in corpo), min(c[1] for c in corpo), max(c[0] for c in corpo), max(c[1] for c in corpo))
+    return dict(pinos=pc, corpo=corpo, linhas=linhas, off=off, caixa=caixa_, corpo_bb=corpo_bb)
+
+
+def conector_lib(n):
+    nome = f"Conector_{n:02d}"
+    if nome not in g.CUSTOM:
+        F_ = g.FONTE
+        pins = [["pin", "passive", "line", ["at", "5.08", g.f2(-G * i), "180"], ["length", "2.54"], ["name", '"~"', F_],
+                 ["number", g.q(i + 1), F_]] for i in range(n)]
+        g.CUSTOM[nome] = ["symbol", g.q("Agrale:" + nome), ["pin_names", ["offset", "0"], "hide"], ["exclude_from_sim", "no"],
+                          ["in_bom", "yes"], ["on_board", "yes"],
+                          ["property", '"Reference"', '"X"', ["at", "0", "3.81", "0"], F_],
+                          ["property", '"Value"', g.q(nome), ["at", "0", g.f2(-G * n - 1.27), "0"], F_],
+                          ["property", '"Footprint"', '""', ["at", "0", "0", "0"], F_ + ["hide"]],
+                          ["property", '"Datasheet"', '""', ["at", "0", "0", "0"], F_ + ["hide"]],
+                          ["symbol", g.q(nome + "_0_1"), ["rectangle", ["start", "-2.54", "1.27"], ["end", "2.54", g.f2(-G * (n - 1) - 1.27)],
+                                                          ["stroke", ["width", "0.254"], ["type", "default"]], ["fill", ["type", "none"]]]],
+                          ["symbol", g.q(nome + "_1_1")] + pins]
+    return "Agrale:" + nome
+
+
+def larg_txt(t, tam=1.27):
+    return math.ceil(len(t) * tam * 0.85 / G) + 1
+
+
+class Bloco:
+    """Bloco em coordenadas locais (células). Depois é transladado para a posição final."""
+
+    def __init__(self, nome, bid):
+        self.nome, self.bid = nome, bid
+        self.sims = []  # dict(ref, lib, valor, rot, esp, c, m, ref_at, val_at)
+        self.textos = []  # (x, y, texto, tam, negrito, just) em células (float)
+        self.livres = set()  # células bloqueadas por texto
+        self.pinos_dev = []  # (célula, dir, rede, tipo) tipo: "con", "direta", None
+        self.pinos_con = {}  # (con, pino) -> (ponta, dir, canal)
+        self.rotulos = []  # (rede, célula, ângulo)
+        self.fios_fixos = []  # (rede, [células])
+        self.reg = None  # (x0, y0, x1, y1)
+
+    def caixa(self):
+        xs = [self.reg[0], self.reg[2]] + [p[0][0] for p in self.pinos_con.values()]
+        ys = [self.reg[1], self.reg[3]] + [p[0][1] for p in self.pinos_con.values()]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def mover(self, dx, dy):
+        self.dx, self.dy = dx, dy
+
+
+def _rede_alvo(alvo, rede_de, bloco):
+    if not alvo:
+        return None
+    if alvo.startswith("="):
+        return alvo[1:]
+    c, p = alvo.split(".")
+    return rede_de.get((c, int(p))) or f"_{bloco}_{alvo}"
+
+
+def bloco_dispositivos(b, dados, rede_de, bid):
+    B = Bloco(b["nome"], bid)
+    D = b["saida"] == "D"
+    saida = (1, 0) if D else (-1, 0)
+    devs = []
+    for d in b["componentes"]:
+        lib = d.get("lib") or caixa(d["caixa"], d["valor"])
+        rot, esp = d.get("rot", 0), d.get("espelho", False)
+        if not D:
+            esp = not esp
+        m = modelo(lib, rot, esp)
+        if "rot" not in d and len(m["pinos"]) == 2:
+            # dois terminais: o "vivo" aponta para o conector, o de massa para o outro lado
+            redes = {n: _rede_alvo(d["pinos"].get(n), rede_de, b["nome"]) for n in m["pinos"]}
+            vivo = next((n for n in sorted(m["pinos"], reverse=True) if redes[n] and redes[n] != "GND"), None)
+            if vivo:
+                for r in (0, 90, 180, 270):
+                    mm = modelo(lib, r, esp)
+                    if tuple(mm["pinos"][vivo][2:]) == saida:
+                        rot, m = r, mm
+                        break
+        devs.append((d, lib, rot, esp, m))
+    nfios = sum(1 for d in b["componentes"] for v in d["pinos"].values() if v)
+    vias = nfios + 3
+    txt = {id(d): larg_txt(d["valor"]) for d in b["componentes"]}
+    lx = max([-m["caixa"][0] for *_, m in devs] + [0])
+    rx = max([max(m["caixa"][2], m["corpo_bb"][0] - 1 + txt[id(d)]) for d, *_, m in devs] + [0])
+    if D:
+        xd = 1 + 3 + lx
+        xcon = xd + rx + vias + 1
+    else:
+        xcon = 2
+        xd = xcon + 1 + vias + lx + 1
+    # dispositivos empilhados, nome em cima de cada um
+    y = 4
+    for d, lib, rot, esp, m in devs:
+        cb = m["corpo_bb"]
+        topo = min(m["caixa"][1], cb[1] - 1)
+        cy = y - topo + 1
+        B.sims.append(dict(lib=lib, valor=d["valor"], rot=rot, esp=esp, c=(xd, cy), m=m, ref_at=None))
+        tx, ty = xd + cb[0] - 0.3, cy + cb[1] - 0.6
+        B.textos.append((tx, ty, d["valor"], 1.27, True, "left"))
+        B.livres |= {(x, cy + cb[1] - 1) for x in range(xd + cb[0] - 1, xd + cb[0] + txt[id(d)])}
+        for n, (px, py, ox, oy) in m["pinos"].items():
+            alvo = d["pinos"].get(n)
+            cel = (xd + px, cy + py)
+            rede = _rede_alvo(alvo, rede_de, b["nome"])
+            if not alvo:
+                B.pinos_dev.append((cel, (ox, oy), None, None))
+            elif alvo.startswith("="):
+                B.pinos_dev.append((cel, (ox, oy), rede, "direta"))
+            else:
+                c, p = alvo.split(".")
+                B.pinos_dev.append((cel, (ox, oy), rede, (c, int(p))))
+        y = cy + m["caixa"][3] + 4
+    fundo = y
+    # conectores
+    yc = 5
+    for c in b["conectores"]:
+        n = dados["conectores"][c]["pinos"]
+        alvo_y = [cel[1] - (t[1] - 1) for (cel, _, _, t) in B.pinos_dev if isinstance(t, tuple) and t[0] == c]
+        if alvo_y:
+            yc = max(yc, round(sum(alvo_y) / len(alvo_y)))
+        lib = conector_lib(n)
+        m = modelo(lib, 0, not D)
+        B.sims.append(dict(lib=lib, valor=dados["conectores"][c]["descricao"], rot=0, esp=not D, c=(xcon, yc), m=m,
+                           ref=c, ref_at=(xcon - 1, yc - 1.5, "left"), mostrar_valor=False))
+        B.livres |= {(x, yc - 2) for x in range(xcon - 1, xcon + larg_txt(c))}
+        for p, (px, py, ox, oy) in m["pinos"].items():
+            ponta = (xcon + px, yc + py)
+            canal = [(xcon + x, yc + py) for x in (-1, 0, 1)]
+            B.pinos_con[(c, int(p))] = (ponta, (ox, oy), canal)
+        yc += n + 4
+    fundo = max(fundo, yc - 2)
+    if D:
+        x1 = xcon + 1 if b["conectores"] else xd + rx + 2
+        B.reg = (0, 0, x1, fundo)
+    else:
+        x0 = xcon - 1 if b["conectores"] else xd - lx - 2
+        B.reg = (x0, 0, xd + rx + 3, fundo)
+    B.textos.append((B.reg[0] + 0.3, 1.2, b["nome"], 1.778, True, "left"))
+    B.livres |= {(x, y_) for x in range(B.reg[0], B.reg[0] + larg_txt(b["nome"], 1.778) + 1) for y_ in (0, 1, 2)}
+    return B
+
+
+def bloco_pcb(b, dados, rede_de, globais, bid):
+    B = Bloco(b["nome"], bid)
+    # J2: plugue à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
+    n2 = dados["conectores"]["J2"]["pinos"]; n1 = dados["conectores"]["J1"]["pinos"]
+    lib2 = conector_lib(n2); m2 = modelo(lib2, 0, True)
+    B.sims.append(dict(lib=lib2, valor="", rot=0, esp=True, c=(4, 5), m=m2, ref="P2", ref_at=(3, 3.5, "left"), mostrar_valor=False))
+    for p, (px, py, ox, oy) in m2["pinos"].items():
+        ponta = (4 + px, 5 + py)
+        B.pinos_con[("J2", int(p))] = (ponta, (ox, oy), [])
+        rede = rede_de.get(("J2", int(p)))
+        if rede:
+            B.fios_fixos.append((rede, [ponta, (7, ponta[1])]))
+            B.rotulos.append((rede, (7, ponta[1]), 0))
+    lib1 = conector_lib(n1); m1 = modelo(lib1, 270, False)
+    yb = 5 + n2 + 14
+    B.sims.append(dict(lib=lib1, valor="", rot=270, esp=False, c=(5 + n1, yb), m=m1, ref="P1", ref_at=(6 + n1 + 1, yb + 0.3, "left"), mostrar_valor=False))
+    for p, (px, py, ox, oy) in m1["pinos"].items():
+        ponta = (5 + n1 + px, yb + py)
+        B.pinos_con[("J1", int(p))] = (ponta, (ox, oy), [])
+        rede = rede_de.get(("J1", int(p)))
+        if rede:
+            B.fios_fixos.append((rede, [ponta, (ponta[0], yb - 3)]))
+            B.rotulos.append((rede, (ponta[0], yb - 3), 90))
+    B.reg = (3, 0, 6 + n1 + 1 + larg_txt("P1") + 1, yb + 1)
+    B.textos.append((3.3, 1.2, "Caixa de dispositivos (PCB)", 1.778, True, "left"))
+    B.textos.append((9, 5 + n2 + 2, "P1/P2 = plugues do chicote que\nencaixam em J1/J2 da PCB\n(ver folha Caixa de dispositivos)", 1.27, False, "left"))
+    return B
+
+
 def desenhar(dados, globais):
-    F = Folha()
+    import roteador as rt
     rede_de = {}
     for nome, r in dados["redes"].items():
         for c, p in r["pinos"]:
             rede_de[(c, p)] = nome
     cor_de = {n: r["cor"] for n, r in dados["redes"].items()}
+    blocos = []
+    for i, b in enumerate(dados["blocos"]):
+        blocos.append(bloco_pcb(b, dados, rede_de, globais, i) if b["saida"] == "PCB" else bloco_dispositivos(b, dados, rede_de, i))
+    # posição: coordenadas do draw.io em escala; depois afasta blocos que se sobrepõem
+    px0 = min(b["pos"][0] for b in dados["blocos"]); py0 = min(b["pos"][1] for b in dados["blocos"])
+    pos = [[round((b["pos"][0] - px0) * ESCALA), round((b["pos"][1] - py0) * ESCALA)] for b in dados["blocos"]]
+
+    def cx(i):
+        x0, y0, x1, y1 = blocos[i].caixa()
+        return x0 + pos[i][0] - FOLGA, y0 + pos[i][1] - FOLGA, x1 + pos[i][0] + FOLGA, y1 + pos[i][1] + FOLGA
+    for _ in range(2000):
+        mexeu = False
+        for i in range(len(blocos)):
+            for j in range(i + 1, len(blocos)):
+                a, c = cx(i), cx(j)
+                ox = min(a[2], c[2]) - max(a[0], c[0]); oy = min(a[3], c[3]) - max(a[1], c[1])
+                if ox <= 0 or oy <= 0:
+                    continue
+                mexeu = True
+                if ox < oy:
+                    s = 1 if (c[0] + c[2]) >= (a[0] + a[2]) else -1
+                    pos[j][0] += s * (ox // 2 + 1); pos[i][0] -= s * (ox - ox // 2)
+                else:
+                    s = 1 if (c[1] + c[3]) >= (a[1] + a[3]) else -1
+                    pos[j][1] += s * (oy // 2 + 1); pos[i][1] -= s * (oy - oy // 2)
+        if not mexeu:
+            break
+    assert not mexeu, "não consegui separar os blocos"
+    mx = min(cx(i)[0] for i in range(len(blocos))); my = min(cx(i)[1] for i in range(len(blocos)))
+    MARG = 8
+    for i in range(len(blocos)):
+        pos[i][0] += MARG - mx; pos[i][1] += MARG + 6 - my
+    W = max(cx(i)[2] for i in range(len(blocos))) + MARG
+    H = max(cx(i)[3] for i in range(len(blocos))) + MARG
+    # ---------------------------------------------------------------- grade
+    Gd = rt.Grade(W, H)
+    F = Folha()
+    T = lambda i, c: (c[0] + pos[i][0], c[1] + pos[i][1])
+    pinos_con, pinos_dev = {}, []
     nref = 0
-    gotas = {}  # rede -> [x das descidas]
-    pend_desc = []  # (rede, x, y) descidas a completar até o barramento
-    x0, topo = 25.4, 40.64
-    regioes = []
-    rodape = 0
-    for b in dados["blocos"]:
-        # ---------------- componentes (empilhados)
-        y = topo + 7.62
-        rotas = []  # (y_linha, x_inicio, alvo, rede)
-        wtxt = max([len(d["valor"]) for d in b["componentes"]] + [0]) * 1.2
-        comp_x = r127(x0 + wtxt + 7.62)
-        max_dir = comp_x
-        for d in b["componentes"]:
-            nref += 1
-            lib = d.get("lib") or caixa(d["caixa"], d["valor"])
-            defn = g.definicao(lib)
-            pins = g.pinos_de(defn)
-            rot, esp = d.get("rot", 0), d.get("espelho", False)
-            tr = {n: transformar(px, py, a, rot, esp) for n, (px, py, a) in pins.items()}
-            ys = [v[1] for v in tr.values()]
-            cima = min(ys) - (G if any(v[3] == -1 for v in tr.values()) else 0)
-            baixo = max(ys) + (G if any(v[3] == 1 for v in tr.values()) else 0)
-            sy = r127(y + 2.54 - cima)
-            ref = f"E{nref}"
-            F.simbolos.append(dict(ref=ref, lib=lib, valor=d["valor"], x=comp_x, y=sy, rot=rot, espelho=esp,
-                                   pinos=list(pins), tx=comp_x - 5.08, ty=sy + 0.635, mostrar_ref=False))
-            for n, (dx, dy, ox, oy) in tr.items():
-                tx, ty = r127(comp_x + dx), r127(sy + dy)
-                alvo = d["pinos"].get(n)
-                rede = None
-                if alvo:
-                    rede = alvo[1:] if alvo.startswith("=") else rede_de.get(tuple([alvo.split(".")[0], int(alvo.split(".")[1])]))
-                    rede = rede or f"_{b['nome']}_{alvo}"
-                F.pontas.append((tx, ty, rede))
-                if not alvo:
-                    F.nc.append((tx, ty)); continue
-                assert ox != -1, f"pino para a esquerda em {d['valor']}"
-                sx, sy2 = tx + G * ox, ty + G * oy
-                if (sx, sy2) != (tx, ty):
-                    F.fio(rede, cor_de.get(rede, "BK"), tx, ty, sx, sy2)
-                rotas.append((r127(sy2), r127(sx), alvo, rede))
-                max_dir = max(max_dir, sx)
-            y = sy + baixo + 7.62
-        # ---------------- vias verticais (pinos mais altos à direita)
-        nl = len(rotas)
-        lane0 = r127(max_dir + 5.08)
-        rotas.sort(key=lambda r: r[0])
-        lanes = {}
-        for i, rt in enumerate(rotas):
-            lanes[i] = lane0 + G * (nl - 1 - i)
-        # ---------------- conectores
-        pinos_con = []  # (conector, pino, y)
-        yc = max(y, topo + 7.62) + 2.54
-        con_info = []
-        for c in b["conectores"]:
-            n = dados["conectores"][c]["pinos"]
-            con_info.append((c, n, yc))
-            for p in range(1, n + 1):
-                pinos_con.append((c, p, yc + G * (p - 1)))
-            yc += G * n + 7.62
-        N = len(pinos_con)
-        xj0 = lane0 + G * nl + G * (2 if nl else 0)
-        xj = {(c, p): xj0 + G * i for i, (c, p, _) in enumerate(pinos_con)}
-        xt = xj0 + G * N + G
-        xc = xt + 5.08
-        ylin = {(c, p): yy for c, p, yy in pinos_con}
-        for c, n, yc0 in con_info:
-            ref = {"J1": "P1", "J2": "P2"}.get(c, c)
-            desc = dados["conectores"][c]["descricao"]
-            if c in ("J1", "J2"):
-                desc = f"Plugue do {c} da PCB"
-            # Conn_01xN: pino 1 no topo, passo 2,54
-            lib_c = f"Connector_Generic:Conn_01x{n:02d}"
-            off = g.pinos_de(g.definicao(lib_c))["1"][1]  # y do pino 1 no símbolo (y para cima)
-            F.simbolos.append(dict(ref=ref, lib=lib_c, valor=desc, x=xc, y=r127(yc0 + off),
-                                   rot=0, espelho=False, pinos=[str(p) for p in range(1, n + 1)],
-                                   tx=xc + 3.81, ty=yc0 - 1.27, mostrar_ref=True))
-        # rotas dos componentes
-        for i, (ys, xs, alvo, rede) in enumerate(rotas):
-            lx = lanes[i]
-            cor = cor_de.get(rede, "BK")
-            F.fio(rede, cor, xs, ys, lx, ys)
-            if alvo.startswith("="):
-                pend_desc.append((rede, lx, ys)); gotas.setdefault(rede, []).append(lx)
-            else:
-                c, p = alvo.split(".")
-                key = (c, int(p))
-                F.fio(rede, cor, lx, ys, lx, ylin[key])
-                F.fio(rede, cor, lx, ylin[key], xj[key], ylin[key])
-        # pinos dos conectores: trecho até a ponta + descida ao barramento
-        usados_por_comp = {tuple([a.split(".")[0], int(a.split(".")[1])]) for (_, _, a, _) in rotas if not a.startswith("=")}
-        for c, p, yy in pinos_con:
-            rede = rede_de.get((c, p))
-            if rede is None and (c, p) not in usados_por_comp:
-                F.nc.append((xt, yy)); F.pontas.append((xt, yy, None)); continue
-            if rede is None:
-                rede = next(r for (_, _, a, r) in rotas if a == f"{c}.{p}")
-            F.pontas.append((xt, yy, rede))
-            F.fio(rede, cor_de.get(rede, "BK"), xj[(c, p)], yy, xt, yy)
-            if (c, p) in [(cc, pp) for cc, pp in rede_de if rede_de[(cc, pp)] == rede]:
-                pend_desc.append((rede, xj[(c, p)], yy)); gotas.setdefault(rede, []).append(xj[(c, p)])
-        larg_txt = max([len(dados["conectores"][c]["descricao"]) for c in b["conectores"]] + [len(b["nome"]), 12]) * 1.05
-        fim = xc + 5.08 + larg_txt
-        rodape = max(rodape, yc, y)
-        F.textos.append((x0, topo + 2.54, b["nome"], 1.778, True))
-        regioes.append((b["regiao"], x0 - 2.54, fim))
-        x0 = r127(fim + 7.62)
-    # ---------------- barramento
-    ordem = sorted(gotas, key=lambda r: (r != "GND", r))
-    ybar0 = r127(rodape + 12.7)
-    ybar = {r: ybar0 + 5.08 * i for i, r in enumerate(ordem)}
-    margem = 12.7
-    for rede, x, y in pend_desc:
-        F.fio(rede, cor_de.get(rede, "BK"), x, y, x, ybar[rede])
+    for i, B in enumerate(blocos):
+        x0, y0, x1, y1 = B.reg
+        Gd.bloquear(x0 + pos[i][0], y0 + pos[i][1], x1 + pos[i][0], y1 + pos[i][1], regiao=i)
+        F.retangulos.append(((x0 + pos[i][0] - 0.5) * G, (y0 + pos[i][1] - 0.5) * G, (x1 + pos[i][0] + 0.5) * G, (y1 + pos[i][1] + 0.5) * G))
+        for c in B.livres:
+            Gd.bloq.add(T(i, c))
+        for (tx, ty, t, tam, neg, just) in B.textos:
+            F.textos.append(((tx + pos[i][0]) * G, (ty + pos[i][1]) * G, t, tam, neg, just))
+        for s in B.sims:
+            m = s["m"]
+            ox, oy = T(i, s["c"])
+            for c in m["corpo"]:
+                Gd.bloq.add((ox + c[0], oy + c[1]))
+            for c in m["linhas"]:
+                Gd.bloq.add((ox + c[0], oy + c[1]))
+            if "ref" not in s:
+                nref += 1; s["ref"] = f"E{nref}"
+            ref = {"J1": "P1", "J2": "P2"}.get(s["ref"], s["ref"])
+            ra = s["ref_at"]
+            va = s.get("val_at")
+            F.simbolos.append(dict(ref=ref, lib=s["lib"], valor=s["valor"], x=ox * G + m["off"][0], y=oy * G + m["off"][1], rot=s["rot"],
+                                   espelho=s["esp"], pinos=list(m["pinos"]),
+                                   ref_at=None if ra is None else ((ra[0] + pos[i][0]) * G, (ra[1] + pos[i][1]) * G, ra[2]),
+                                   mostrar_valor=s.get("mostrar_valor", False)))
+        for (cel, d, rede, tipo) in B.pinos_dev:
+            pinos_dev.append((i, T(i, cel), d, rede, tipo))
+        for k, (ponta, d, canal) in B.pinos_con.items():
+            pinos_con[k] = (i, T(i, ponta), d, [T(i, c) for c in canal])
+        for rede, cam in B.fios_fixos:
+            cam = [T(i, c) for c in cam]
+            cel = [cam[0]]
+            dx = (cam[1][0] > cam[0][0]) - (cam[1][0] < cam[0][0]); dy = (cam[1][1] > cam[0][1]) - (cam[1][1] < cam[0][1])
+            while cel[-1] != cam[1]:
+                cel.append((cel[-1][0] + dx, cel[-1][1] + dy))
+            for c in cel:
+                Gd.bloq.discard(c)
+            Gd.marcar(cel, rede)
+            F.fio(rede, cor_de.get(rede, "BK"), cam[0][0] * G, cam[0][1] * G, cam[1][0] * G, cam[1][1] * G)
+        for rede, c, ang in B.rotulos:
+            c = T(i, c)
+            F.rotulos.append((rede, c[0] * G, c[1] * G, rede in globais, ang))
+    # canais dos conectores e pontas
+    usados = {}
+    for (i, cel, d, rede, tipo) in pinos_dev:
+        if tipo not in (None, "direta"):
+            usados.setdefault(tipo, rede)
+    for k, (i, ponta, d, canal) in pinos_con.items():
+        rede = rede_de.get(k) or usados.get(k)
+        for c in canal:
+            Gd.canal[c] = (rede, "h" if d[0] else "v")
+        if rede:
+            Gd.no[ponta] = rede
+        F.pontas.append((ponta[0] * G, ponta[1] * G, rede))
+        if rede is None:
+            F.nc.append((ponta[0] * G, ponta[1] * G))
+    for (i, cel, d, rede, tipo) in pinos_dev:
+        F.pontas.append((cel[0] * G, cel[1] * G, rede))
+        if rede is None:
+            F.nc.append((cel[0] * G, cel[1] * G))
+        else:
+            Gd.no[cel] = rede
+    Gd.preparar()
+    caminhos = []
+
+    def guardar(rede, cam):
+        Gd.marcar(cam, rede)
+        caminhos.append((rede, cam))
+    # ---------------------------------------------------------------- fase 1: dentro dos blocos
+    import random
+    grupos = {}
+    for (i, cel, d, rede, tipo) in pinos_dev:
+        if tipo not in (None, "direta"):
+            grupos.setdefault(tipo, []).append((cel, d))
+    por_bloco = {}
+    for k in grupos:
+        por_bloco.setdefault(pinos_con[k][0], []).append(k)
+    for i, ks in sorted(por_bloco.items()):
+        est = Gd.salvar()
+        ordens = [sorted(ks, key=lambda k: (pinos_con[k][1][1], k)), sorted(ks, key=lambda k: (-pinos_con[k][1][1], k))]
+        rnd = random.Random(i)
+        for _ in range(60):
+            o = list(ks); rnd.shuffle(o); ordens.append(o)
+        for o in ordens:
+            Gd.restaurar(est)
+            novos = []
+            try:
+                for k in o:
+                    _, ponta, d, canal = pinos_con[k]
+                    rede = rede_de.get(k) or usados[k]
+                    alvos = {ponta: d}
+                    for cel, dd in sorted(grupos[k], key=lambda t: abs(t[0][0] - ponta[0]) + abs(t[0][1] - ponta[1])):
+                        cam = Gd.rotear(rede, cel, dd, alvos, {i})
+                        Gd.marcar(cam, rede); novos.append((rede, cam))
+                        for c in cam[1:-1]:
+                            alvos.setdefault(c, None)
+                break
+            except rt.SemRota:
+                continue
+        else:
+            raise rt.SemRota(f"bloco {blocos[i].nome}: não consegui ligar os componentes ao conector")
+        caminhos.extend(novos)
+    # ---------------------------------------------------------------- fase 2: chicote entre blocos
+    terms = {}
+    for k, (i, ponta, d, canal) in pinos_con.items():
+        if k in rede_de:
+            terms.setdefault(rede_de[k], []).append((ponta, d, None, k[0] in ("J1", "J2")))
+    for (i, cel, d, rede, tipo) in pinos_dev:
+        if tipo == "direta":
+            terms.setdefault(rede, []).append((cel, d, i, False))
+    ordem = sorted(terms, key=lambda r: -len(terms[r]))
     for rede in ordem:
-        xs = gotas[rede]
-        F.fio(rede, cor_de.get(rede, "BK"), margem, ybar[rede], max(xs), ybar[rede])
-        F.rotulos.append((rede, margem, ybar[rede], rede in globais))
-    largura = x0 + 10
-    altura = ybar0 + 5.08 * len(ordem) + 90
-    # molduras por região
-    for reg in dict.fromkeys(r for r, _, _ in regioes):
-        xs = [(a, b2) for r, a, b2 in regioes if r == reg]
-        x1, x2 = min(a for a, _ in xs), max(b2 for _, b2 in xs)
-        F.retangulos.append((x1, topo - 5.08, x2, rodape + 5.08))
-        F.textos.append((x1 + 1.27, topo - 6.35, reg.upper(), 2.54, True))
-    F.textos.append((margem, ybar0 - 6.35, "Canal de barramentos (cada linha é um circuito do chicote)", 1.778, True))
-    return F, ybar0 + 5.08 * len(ordem), largura, altura
+        ts = terms[rede]
+        if len(ts) < 2:
+            continue
+        ok = {None} | {t[2] for t in ts if t[2] is not None}
+        ts = sorted(ts, key=lambda t: not t[3])
+        alvos = {ts[0][0]: (-ts[0][1][0], -ts[0][1][1])}
+        resto = ts[1:]
+        while resto:
+            resto.sort(key=lambda t: min(abs(t[0][0] - a[0]) + abs(t[0][1] - a[1]) for a in alvos))
+            t = resto.pop(0)
+            cam = Gd.rotear(rede, t[0], t[1], alvos, ok)
+            guardar(rede, cam)
+            alvos[t[0]] = (-t[1][0], -t[1][1])
+            for c in cam[1:-1]:
+                alvos.setdefault(c, None)
+    for rede, cam in caminhos:
+        ini = cam[0]
+        for a, b, c in zip(cam, cam[1:], cam[2:] + [None]):
+            if c is None or (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1]):
+                F.fio(rede, cor_de.get(rede, "BK"), ini[0] * G, ini[1] * G, b[0] * G, b[1] * G)
+                ini = b
+    return F, H * G, W * G, H * G + 75
 
 
 def validar(F):
@@ -271,11 +535,11 @@ def emitir(F, raiz, folha_uuid, largura, altura, extras):
     dividir_em_T(F)
     for s in F.simbolos:
         defn = g.definicao(s["lib"]); usados[s["lib"]] = defn
-        props = [["property", '"Reference"', q(s["ref"]), ["at", f2(s["tx"]), f2(s["ty"] - 2.54), "0"],
-                  FONTE + [["justify", "left"]] + ([] if s["mostrar_ref"] else ["hide"])],
-                 ["property", '"Value"', q(s["valor"]), ["at", f2(s["tx"]), f2(s["ty"]), "0"],
-                  ["effects", ["font", ["size", "1.27", "1.27"], "bold"] if not s["mostrar_ref"] else ["font", ["size", "1.27", "1.27"]],
-                   ["justify", "left" if s["mostrar_ref"] else "right"]]],
+        ra = s.get("ref_at")
+        rx, ry, rj = ra if ra else (s["x"], s["y"], "left")
+        props = [["property", '"Reference"', q(s["ref"]), ["at", f2(rx), f2(ry), "90" if s["rot"] in (90, 270) else "0"],
+                  ["effects", ["font", ["size", "1.27", "1.27"], "bold"], ["justify", rj]] + ([] if ra else ["hide"])],
+                 ["property", '"Value"', q(s["valor"]), ["at", f2(s["x"]), f2(s["y"]), "0"], FONTE + ["hide"]],
                  ["property", '"Footprint"', '""', ["at", f2(s["x"]), f2(s["y"]), "0"], FONTE + ["hide"]],
                  ["property", '"Datasheet"', '""', ["at", f2(s["x"]), f2(s["y"]), "0"], FONTE + ["hide"]]]
         sim = ["symbol", ["lib_id", q(s["lib"])], ["at", f2(s["x"]), f2(s["y"]), str(s["rot"])]]
@@ -288,25 +552,30 @@ def emitir(F, raiz, folha_uuid, largura, altura, extras):
     for i, (rede, cor, x1, y1, x2, y2) in enumerate(F.segs):
         r, gg, bb = COR_RGB.get(cor, (0, 0, 0))
         corpo.append(["wire", ["pts", ["xy", f2(x1), f2(y1)], ["xy", f2(x2), f2(y2)]],
-                      ["stroke", ["width", "0.3"], ["type", "default"], ["color", str(r), str(gg), str(bb), "1"]], ["uuid", U("chw", i)]])
+                      ["stroke", ["width", "0.3"], ["type", "dash" if rede == "GND" else "default"], ["color", str(r), str(gg), str(bb), "1"]], ["uuid", U("chw", i)]])
     for i, (x, y) in enumerate(juncoes(F)):
         corpo.append(["junction", ["at", f2(x), f2(y)], ["diameter", "0"], ["color", "0", "0", "0", "0"], ["uuid", U("chj", i)]])
     for i, (x, y) in enumerate(F.nc):
         corpo.append(["no_connect", ["at", f2(x), f2(y)], ["uuid", U("chn", i)]])
-    for i, (rede, x, y, glob) in enumerate(F.rotulos):
+    for i, rot in enumerate(F.rotulos):
+        rede, x, y, glob = rot[:4]
+        ang = rot[4] if len(rot) > 4 else 180
+        just = "left" if ang in (0, 90) else "right"
         if glob:
-            corpo.append(["global_label", q(rede), ["shape", "passive"], ["at", f2(x), f2(y), "180"], ["fields_autoplaced", "yes"],
-                          FONTE + [["justify", "right"]], ["uuid", U("chg", rede)],
-                          ["property", '"Intersheetrefs"', '"${INTERSHEET_REFS}"', ["at", f2(x), f2(y), "0"], FONTE + [["justify", "right"], "hide"]]])
+            corpo.append(["global_label", q(rede), ["shape", "passive"], ["at", f2(x), f2(y), str(ang)], ["fields_autoplaced", "yes"],
+                          FONTE + [["justify", just]], ["uuid", U("chg", rede, i)],
+                          ["property", '"Intersheetrefs"', '"${INTERSHEET_REFS}"', ["at", f2(x), f2(y), "0"], FONTE + [["justify", just], "hide"]]])
         else:
-            corpo.append(["label", q(rede), ["at", f2(x), f2(y), "180"], ["fields_autoplaced", "yes"],
-                          FONTE + [["justify", "right", "bottom"]], ["uuid", U("chl", rede)]])
+            corpo.append(["label", q(rede), ["at", f2(x), f2(y), str(ang)], ["fields_autoplaced", "yes"],
+                          FONTE + [["justify", just, "bottom"]], ["uuid", U("chl", rede, i)]])
     for i, (x1, y1, x2, y2) in enumerate(F.retangulos):
         corpo.append(["rectangle", ["start", f2(x1), f2(y1)], ["end", f2(x2), f2(y2)],
                       ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("chr", i)]])
-    for i, (x, y, t, tam, neg) in enumerate(F.textos + extras):
+    for i, tx in enumerate(F.textos + extras):
+        x, y, t, tam, neg = tx[:5]
+        just = tx[5] if len(tx) > 5 else "left"
         corpo.append(["text", q(t), ["exclude_from_sim", "no"], ["at", f2(x), f2(y), "0"],
-                      ["effects", ["font", ["size", f2(tam), f2(tam)]] + (["bold"] if neg else []), ["justify", "left", "top" if "\n" in t else "bottom"]],
+                      ["effects", ["font", ["size", f2(tam), f2(tam)]] + (["bold"] if neg else []), ["justify", just, "top" if "\n" in t else "bottom"]],
                       ["uuid", U("cht", i, t[:30])]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"User"', f2(largura), f2(altura)],
