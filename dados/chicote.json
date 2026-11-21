@@ -757,6 +757,10 @@
     [
      "X_FAROL_POS",
      2
+    ],
+    [
+     "X_PAINEL1",
+     5
     ]
    ],
    "bitola": 0.5
@@ -803,6 +807,10 @@
     [
      "X_SETA_TD",
      2
+    ],
+    [
+     "X_PUNHO_E2",
+     3
     ]
    ],
    "bitola": 0.75
@@ -959,7 +967,7 @@
      "pinos": {
       "1": "X_PUNHO_E1.2",
       "2": "X_PUNHO_E2.4",
-      "3": null
+      "3": "X_PUNHO_E2.3"
      }
     },
     {
@@ -976,10 +984,7 @@
     -842,
     1030
    ],
-   "saida": "D",
-   "pendencias": [
-    "Comando de seta: contato DIR sem fio. Ligar ao X_PUNHO_E2.3 (livre) e à seta direita (SETA_D), senão a seta direita nunca acende."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Frente",
@@ -1113,10 +1118,7 @@
     -920,
     110
    ],
-   "saida": "D",
-   "pendencias": [
-    "Ind. luz de posição sem sinal (X_PAINEL1.5 livre). Ligar à saída da luz de posição (POSICAO)."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Frente",
