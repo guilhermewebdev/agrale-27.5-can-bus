@@ -22,8 +22,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
-    "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -48,6 +47,30 @@ def _provisorio(nome, descr, w, h, pads):
     return "".join(linhas) + ")\n"
 
 
+def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
+    """Fios soldados direto na placa: para cada fio, um furo metalizado (pad) e, mais perto da borda (x negativo),
+    um furo de ancoragem sem cobre por onde o fio passa antes de ser soldado (alívio de esforço)."""
+    h = passo * (n - 1)
+    linhas = [f'(footprint "{nome}"\n\t(version 20241229)\n\t(generator "agrale")\n\t(layer "F.Cu")\n\t(descr "{descr}")\n',
+              f'\t(property "Reference" "REF**" (at 0 -{passo:.2f} 0) (layer "F.SilkS") (uuid "{g.U("ref", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n',
+              f'\t(property "Value" "{nome}" (at 0 {h + passo:.2f} 0) (layer "F.Fab") (uuid "{g.U("val", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n', '\t(attr through_hole)\n']
+    x0, x1 = -dx - ancora / 2 - 0.5, pad / 2 + 0.5
+    for camada, larg in (("F.CrtYd", 0.05), ("F.Fab", 0.1)):
+        linhas.append(f'\t(fp_rect (start {x0:.2f} {-passo / 2:.2f}) (end {x1:.2f} {h + passo / 2:.2f}) '
+                      f'(stroke (width {larg}) (type solid)) (fill none) (layer "{camada}") (uuid "{g.U("r", nome, camada)}"))\n')
+    for i in range(n):
+        y = passo * i
+        linhas.append(f'\t(pad "{i + 1}" thru_hole circle (at 0 {y:.2f}) (size {pad} {pad}) (drill {furo}) '
+                      f'(layers "*.Cu" "*.Mask") (uuid "{g.U("pad", nome, i)}"))\n')
+        linhas.append(f'\t(pad "" np_thru_hole circle (at {-dx:.2f} {y:.2f}) (size {ancora} {ancora}) (drill {ancora}) '
+                      f'(layers "*.Cu" "*.Mask") (uuid "{g.U("anc", nome, i)}"))\n')
+        linhas.append(f'\t(fp_line (start {-dx + ancora / 2 + 0.3:.2f} {y:.2f}) (end {-pad / 2 - 0.3:.2f} {y:.2f}) '
+                      f'(stroke (width 0.12) (type solid)) (layer "F.SilkS") (uuid "{g.U("l", nome, i)}"))\n')
+    return "".join(linhas) + ")\n"
+
+
 def preparar_biblioteca():
     os.makedirs(LIB, exist_ok=True)
     for nome, pasta in OFICIAIS.items():
@@ -62,6 +85,15 @@ def preparar_biblioteca():
                                            52, 26, [(str(i + 1), -20.32 + 2.54 * i, -11.43, 1.7, 1.0) for i in range(len(g.ESP_ESQ))] +
                                            [(str(len(g.ESP_ESQ) + i + 1), -20.32 + 2.54 * i, 11.43, 1.7, 1.0) for i in range(len(g.ESP_DIR))]),
     }
+    fiacao = {
+        "Fios_Soldados_12x1.5mm2": ("12 fios de 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-12PA da caixa)",
+                                    12, 5.08, 1.8, 3.0, 3.2, 4.0),
+        "Fios_Soldados_2x2.5mm2": ("2 fios de 2,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DTP04-2P da caixa)",
+                                   2, 7.62, 2.4, 4.0, 3.8, 4.6),
+    }
+    for nome, args in fiacao.items():
+        with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
+            f.write(_fiacao(nome, *args))
     for nome, (descr, w, h, pads) in prov.items():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_provisorio(nome, descr, w, h, pads))
@@ -82,9 +114,9 @@ def footprint_de(c):
     if ref.startswith("#"):
         return ""
     if ref == "J1":
-        return "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal"
+        return "Fios_Soldados_12x1.5mm2"
     if ref == "J3":
-        return "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal"
+        return "Fios_Soldados_2x2.5mm2"
     if ref == "U1":
         return "Modulo_Buck_PROVISORIO"
     if ref == "U2":
@@ -111,10 +143,10 @@ def footprint_de(c):
 # blocos da placa em duas colunas; cada coluna tem linhas de blocos (título, largura mm, refs). As alturas saem do conteúdo.
 def blocos():
     """Colunas da esquerda para a direita, cada uma com linhas de blocos (título, largura mm, refs).
-    Uma ref pode vir como (ref, ângulo): os bornes ficam em pé com a entrada dos fios voltada para a borda esquerda."""
+    Uma ref pode vir como (ref, ângulo). Os fios do chicote são soldados na borda esquerda, com furo de ancoragem."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, [("J3", 270), ("J1", 270)])],
+        [("CHICOTE (fios soldados)", 16, ["J3", "J1"])],
     ]
     potencia = [
         [("FUSÍVEIS (tampa vedada)", 62, ["F2", "F3", "F6", "D9"])],

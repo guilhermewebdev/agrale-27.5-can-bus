@@ -62,7 +62,9 @@ A estratégia de cada emenda está em `emendas.tsv` e no campo de cada emenda na
 
 - Malha expansível de poliéster no chicote em geral.
 - Conduíte corrugado bipartido de poliamida (~125 °C) perto do motor e onde houver atrito.
-- Rabichos da caixa (J1, J3): ponteiras nas pontas que vão aos bornes de parafuso.
+- Rabichos da caixa (J1, J3): fio GXL soldado direto na placa. Cada fio passa pelo furo de ancoragem ao lado do pad
+  (desce pelo furo, volta por baixo e sobe para o pad), é soldado e depois preso de novo na caixa por prensa-cabo ou
+  abraçadeira, antes do conector Deutsch da parede. Nenhum esforço chega à solda. Verniz protetor na placa depois de soldar.
 
 ## Ferramentas e material
 

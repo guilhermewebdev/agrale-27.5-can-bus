@@ -16,8 +16,8 @@ import gerar_pcb as gp
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SAIDA = os.path.join(AQUI, "fabricacao")
 LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
+FIACAO = {"Fios_Soldados_12x1.5mm2", "Fios_Soldados_2x2.5mm2"}   # não são peças: só pontos de solda na placa
 MANUAL = {"CP_Radial_D10.0mm_P5.00mm", "Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal", "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal",
           "Modulo_Buck_PROVISORIO", "ESP32-PICO-D4_Placa_PROVISORIO"}
 
 
@@ -39,8 +39,8 @@ def especificacao(c, fp):
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
         "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
-        "Conn_01x12": "Borne de parafuso 12 vias 5,08 mm (ex.: 2 × KF301-6P ou 4 × KF301-3P), ≥ 13 A",
-        "Conn_01x02": "Borne de parafuso 2 vias 5,08 mm, ≥ 24 A (ex.: Phoenix MKDS 3/2-5,08)",
+        "Conn_01x12": "(sem peça) 12 fios GXL 1,5 mm² soldados, com furo de ancoragem",
+        "Conn_01x02": "(sem peça) 2 fios GXL 2,5 mm² soldados, com furo de ancoragem",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
         "ESP32-PICO-D4_Placa": "Placa ESP32-PICO-D4 (sua) + barras de pinos fêmea",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
@@ -53,6 +53,8 @@ def gerar():
         if c["ref"].startswith("#"):
             continue
         fp = gp.footprint_de(c)
+        if fp in FIACAO:
+            continue
         grupos[(c["valor"], fp, c["lib"])].append(c)
     linhas = []
     for (val, fp, lib), cs in sorted(grupos.items(), key=lambda kv: (kv[0][1] in MANUAL, kv[0][1], kv[0][0])):
@@ -67,7 +69,7 @@ def gerar():
     tmp = os.path.join(SAIDA, "_pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", tmp, os.path.join(AQUI, g.PROJETO + ".kicad_pcb")], check=True, capture_output=True)
-    manuais = {c["ref"] for c in g.PCB if gp.footprint_de(c) in MANUAL}
+    manuais = {c["ref"] for c in g.PCB if gp.footprint_de(c) in MANUAL | FIACAO}
     with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
         w = csv.writer(o)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
