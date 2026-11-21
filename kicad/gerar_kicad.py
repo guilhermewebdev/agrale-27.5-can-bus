@@ -159,10 +159,10 @@ def comp(ref, lib_id, valor, x, y, pinos, fp=""):
     PCB.append(dict(ref=ref, lib=lib_id, valor=valor, x=x, y=y, pinos=pinos, fp=fp, placa=True))
 
 
-comp("J1", "Connector_Generic:Conn_01x12", "Deutsch DT15-12PA", 40.64, 81.28, {
+comp("J1", "Connector_Generic:Conn_01x12", "Borne 12 vias 5,08 mm (rabicho do DT04-12PA da caixa)", 40.64, 81.28, {
     "1": "NTC_RET", "2": "NTC", "3": "MOST_SIG", "4": "RESERVA", "5": "FAROL", "6": "ACC",
     "7": "POSICAO", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA", "12": "COOLER"})
-comp("J3", "Connector_Generic:Conn_01x02", "Borne 2 vias (rabicho do DTP04-2P, 25 A)", 0, 0, {"1": "BAT+", "2": "GND"})
+comp("J3", "Connector_Generic:Conn_01x02", "Borne 2 vias 24 A (rabicho do DTP04-2P da caixa)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
         ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
         ("F6", "10A", "BAT+", "FAN_F")]):
@@ -286,7 +286,7 @@ NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bater
             "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
             "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: J1 Deutsch DT15-12PA (sinais e cargas), J3 rabicho do DTP04-2P (25 A, BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. Termômetro: R1 220 Ω + U9 (ganho 16); disparo do U8 em ~105 °C (R120/R121).")
+            "Conectores: Deutsch DT04-12PA e DTP04-2P com flange na parede da caixa; rabichos até os bornes J1 (12 vias, sinais e cargas) e J3 (BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. Termômetro: R1 220 Ω + U9 (ganho 16); disparo do U8 em ~105 °C (R120/R121).")
 
 
 # ----------------------------------------------------------- Chicote (dados)

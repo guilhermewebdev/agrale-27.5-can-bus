@@ -320,7 +320,7 @@ def desenhar(pcb, globais):
 PENDENCIAS = [
     "Termômetro: remedir em ~40 °C e perto de 100 °C (água fervendo), descontando a resistência das pontas do multímetro, para refinar a calibração no firmware.",
     "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO2 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
-    "J1 (Deutsch DT15-12PA) e J3 (rabicho do DTP04-2P): conferir furação e numeração no desenho do fabricante antes do layout final.",
+    "J1/J3: bornes na placa; os conectores Deutsch (DT04-12PA e DTP04-2P com flange) ficam na parede da caixa, ligados por rabichos com terminais tubulares.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
     "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]

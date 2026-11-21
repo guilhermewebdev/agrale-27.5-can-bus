@@ -3,7 +3,7 @@ disposição inicial por blocos (fusíveis na borda, chaves automotivas, aliment
 
 As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as ligações a fazer (ratsnest).
 Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) + provisórios do projeto
-(conector Deutsch, módulo buck, placa ESP32), que devem ser conferidos com as peças reais.
+(módulo buck, placa ESP32), que devem ser conferidos com as peças reais.
 """
 import os
 import urllib.request
@@ -20,7 +20,8 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -52,12 +53,7 @@ def preparar_biblioteca():
         if not os.path.exists(destino):
             url = f"https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/{TAG}/{pasta}.pretty/{urllib.request.quote(nome)}.kicad_mod"
             urllib.request.urlretrieve(url, destino)
-    # Deutsch DT15-12PA: 2 fileiras de 6, passo 4,44 mm (conferir no desenho do fabricante)
-    p = 4.44
-    pads = [(str(i + 1), (i - 2.5) * p, -p / 2) for i in range(6)] + [(str(12 - i), (i - 2.5) * p, p / 2) for i in range(6)]
     prov = {
-        "Deutsch_DT15-12PA_PROVISORIO": ("Deutsch DT15-12PA, 12 pinos retos — PROVISÓRIO: conferir furação e numeração", 34, 16,
-                                        [(n, x, y, 2.6, 1.7) for n, x, y in pads]),
         "Modulo_Buck_PROVISORIO": ("Módulo buck 5 V (ex.: LM2596HV) — PROVISÓRIO: medir o módulo real (1 IN+, 2 IN-, 3 OUT+, 4 OUT-)",
                                    44, 21, [("1", -20, -8), ("2", -20, 8), ("3", 20, -8), ("4", 20, 8)]),
         "ESP32-PICO-D4_Placa_PROVISORIO": ("Placa ESP32-PICO-D4 com pinos — PROVISÓRIO: posição real dos pinos da placa usada",
@@ -76,9 +72,9 @@ def footprint_de(c):
     if ref.startswith("#"):
         return ""
     if ref == "J1":
-        return "Deutsch_DT15-12PA_PROVISORIO"
+        return "TerminalBlock_Phoenix_MKDS-1,5-12-5.08_1x12_P5.08mm_Horizontal"
     if ref == "J3":
-        return "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+        return "TerminalBlock_Phoenix_MKDS-3-2-5.08_1x02_P5.08mm_Horizontal"
     if ref == "U1":
         return "Modulo_Buck_PROVISORIO"
     if ref == "U2":
@@ -114,11 +110,11 @@ def blocos():
         [("ALIMENTAÇÃO 5 V", 104, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
     direita = [
-        [("ESP32 E ENTRADAS", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
+        [("ESP32 E ENTRADAS", 66, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR (escada 0–190 Ω)", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
+        [("MOSTRADOR (escada 0–190 Ω)", 66, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
           [f"R{60 + k}" for k in range(8)])],
-        [("CONECTOR J1 (chicote)", 60, ["J1"])],
+        [("BORNE J1 (rabicho do conector Deutsch da caixa)", 66, ["J1"])],
     ]
     return [(4, esquerda), (112, direita)]
 
@@ -227,7 +223,7 @@ def gerar():
     # (o preenchimento do plano é feito pelo KiCad ao abrir — tecla B; a API sem interface trava ao preencher)
     caminho = os.path.join(AQUI, g.PROJETO + ".kicad_pcb")
     board.Save(caminho)
-    print(f"Placa: {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: J1, U1, U2)")
+    print(f"Placa: {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: U1, U2)")
 
 
 if __name__ == "__main__":

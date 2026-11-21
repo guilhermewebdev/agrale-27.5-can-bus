@@ -14,7 +14,7 @@
   "J1": {
    "descricao": "Caixa de dispositivos (PCB) — conector principal",
    "pinos": 12,
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB"
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho de 1,0–1,5 mm² com terminais tubulares até o borne J1 da PCB"
   },
   "X_MOSTRADOR": {
    "descricao": "Mostrador de combustível",
@@ -199,7 +199,7 @@
   "J3": {
    "descricao": "Caixa de dispositivos (PCB) — alimentação",
    "pinos": 2,
-   "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com rabicho curto até a PCB"
+   "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com flange na caixa; rabicho de 2,5 mm² até o borne J3 da PCB"
   },
   "MASSA_MOTOR": {
    "descricao": "Parafuso de massa no motor",
