@@ -160,14 +160,12 @@ def comp(ref, lib_id, valor, x, y, pinos, fp=""):
 
 
 comp("J1", "Connector_Generic:Conn_01x12", "Deutsch DT15-12PA", 40.64, 81.28, {
-    "1": "NTC_RET", "2": "NTC", "3": None, "4": "GND", "5": "FAROL", "6": "ACC",
-    "7": "POSICAO", "8": "CHAVE", "9": "AUX", "10": "BAT_F", "11": "SETA", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x06", "Deutsch DT15-6P", 40.64, 142.24, {
-    "1": "MOST_12V", "2": "MOST_SIG", "3": "GND", "4": "RESERVA", "5": "COMB_SENS", "6": "COMB_RET"})
+    "1": "NTC_RET", "2": "NTC", "3": "MOST_SIG", "4": "RESERVA", "5": "FAROL", "6": "ACC",
+    "7": "POSICAO", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA", "12": "COOLER"})
 comp("J3", "Connector_Generic:Conn_01x02", "Borne 2 vias (rabicho do DTP04-2P, 25 A)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
-        ("F1", "3A", "BAT+", "BAT_F"), ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
-        ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
+        ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
+        ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
     comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
@@ -254,16 +252,14 @@ for k in range(8):
     topo = "MOST_SIG" if k == 0 else f"T{k}"
     base = "GND" if k == 7 else f"T{k + 1}"
     comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 381.0, y, {"1": topo, "2": base})
-    comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 406.4, y, {"1": f"G{k}", "2": "GND", "3": topo})
-    comp(f"R{50 + k}", "Device:R", "100", 431.8, y, {"1": f"Q{k}", "2": f"G{k}"})
-    comp(f"R{60 + k}", "Device:R", "100k", 452.12, y, {"1": f"G{k}", "2": "GND"})
+    comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 406.4, y, {"1": f"Q{k}", "2": "GND", "3": topo})
+    comp(f"R{60 + k}", "Device:R", "100k", 452.12, y, {"1": f"Q{k}", "2": "GND"})   # mantém desligado no boot do ESP32
 comp("R41", "Device:R", "1k", 497.84, 142.24, {"1": "RES_CTL", "2": "RES_G"})
 comp("R45", "Device:R", "100k", 518.16, 142.24, {"1": "RES_G", "2": "GND"})
 comp("Q41", "Transistor_FET:2N7002", "2N7002", 497.84, 167.64, {"1": "RES_G", "2": "GND", "3": "RES_B"})
 comp("R44", "Device:R", "2k2", 518.16, 167.64, {"1": "RES_B", "2": "Q42_B"})
 comp("R42", "Device:R", "10k", 538.48, 167.64, {"1": "Q42_B", "2": "+12F"})
 comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 518.16, 193.04, {"1": "Q42_B", "2": "+12F", "3": "RESERVA"})
-comp("F20", "Device:Polyfuse", "PTC 0.5A", 518.16, 228.6, {"1": "+12F", "2": "MOST_12V"})
 TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), (198.12, 25.4, "Alimentação e entradas"),
               (292.1, 25.4, "ESP32"), (375.92, 25.4, "Mostrador de combustível (sensor virtual 0–190Ω)"),
               (492.76, 25.4, "Acionamentos")]
@@ -276,7 +272,7 @@ NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bater
             "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
             "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: J1 Deutsch DT15-12PA, J2 DT15-6P, J3 rabicho do DTP04-2P (25 A). R1 depende do sensor NTC: definir após medir.")
+            "Conectores: J1 Deutsch DT15-12PA (sinais e cargas), J3 rabicho do DTP04-2P (25 A, BAT+ e GND). Sensor de presença e botão de ignição: fusível AUX em linha junto da bateria (fora da caixa); mostrador alimentado pelo ACC do painel. R1 depende do sensor NTC: definir após medir.")
 
 
 # ----------------------------------------------------------- Chicote (dados)

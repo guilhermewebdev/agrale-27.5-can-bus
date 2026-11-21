@@ -89,9 +89,8 @@ def desenhar(pcb, globais):
     E = D.etiqueta
     # ======================= Conectores (etiquetas em todos os pinos)
     D.por("J1", "1", 45.72, 60.96)
-    D.por("J2", "1", 45.72, 104.14)
-    D.por("J3", "1", 45.72, 127.0)
-    for ref, n in (("J1", 12), ("J2", 6), ("J3", 2)):
+    D.por("J3", "1", 45.72, 104.14)
+    for ref, n in (("J1", 12), ("J3", 2)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -99,11 +98,9 @@ def desenhar(pcb, globais):
                 D.nc(f"{ref}.{p}")
     # ======================= Fusíveis
     # BAT+ -> F1 (botão de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
-    D.por("F1", "1", 96.52, 50.8)
-    D.por("F4", "1", 106.68, 50.8)
     D.por("F6", "1", 167.64, 50.8)
     D.por("F7", "1", 177.8, 50.8)            # BAT+ -> F7 -> chave principal U3
-    for f in ("F1", "F4", "F6", "F7"):
+    for f in ("F6", "F7"):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
     D.por("F3", "1", 142.24, 50.8)
@@ -190,14 +187,12 @@ def desenhar(pcb, globais):
             E("R30.1", direcao=(0, -1))
         else:
             D.fio(f"R{29 + k}.2", f"R{30 + k}.1")
-        q, rg, rp = f"Q{20 + k}", f"R{50 + k}", f"R{60 + k}"
+        q, rp = f"Q{20 + k}", f"R{60 + k}"
         D.por(q, "3", 370.84, yk, my=True)  # dreno no nó, gate à direita
         D.fio(f"R{30 + k}.1", f"{q}.3")
         E(f"{q}.2")
         xg, yg, *_ = D.ponta(f"{q}.1")
-        D.por(rg, "2", xg + 10.16, yg, rot=270)   # pino 2 (gate) à esquerda, pino 1 (GPIO) à direita
-        D.fio(f"{q}.1", f"{rg}.2")
-        E(f"{rg}.1")
+        E(f"{q}.1", 10.16)                         # GPIO direto no gate (sinal lento: sem resistor de porta)
         D.por(rp, "1", xg + 2.54, yg + 5.08)
         D.fio((xg + 2.54, yg), f"{rp}.1", rede=D.c[q]["pinos"]["1"])
         E(f"{rp}.2")
@@ -299,8 +294,6 @@ def desenhar(pcb, globais):
     D.por("D9", "1", 541.02, 284.48, rot=270)
     E("D9.1", direcao=(0, -1)); E("D9.2", direcao=(0, 1))
     # alimentação do mostrador
-    D.por("F20", "1", 167.64, 160.02)
-    E("F20.1", direcao=(0, -1)); E("F20.2")
     # todos os pinos devem estar ligados
     faltam = [f"{c['ref']}.{p}" for c in pcb for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
     assert not faltam, f"pinos sem ligação no desenho da PCB: {faltam}"
@@ -312,9 +305,9 @@ def desenhar(pcb, globais):
 
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Fusíveis"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
-          (83.82, 88.9, 190.5, 172.72, "Luz de reserva e alimentação do mostrador"),
+          (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 139.7, "Conectores")]
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2) — substituem os relés"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
 
 
 def emitir(D, raiz, folha_uuid, nota):

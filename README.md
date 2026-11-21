@@ -15,7 +15,7 @@ python3 gerar.py
 
 Os arquivos `.kicad_sch` e `chicote.yml` são gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
-No KiCad, os conectores J1/J2 da PCB encaixam nos plugues P1/P2 do chicote; as redes que passam por eles e o GND são rótulos globais. Os componentes do chicote estão marcados como "fora da placa" e não entram na PCB.
+No KiCad, os conectores J1 (sinais) e J3 (potência) da PCB encaixam nos plugues P1/P3 do chicote; as redes que passam por eles e o GND são rótulos globais. Os componentes do chicote estão marcados como "fora da placa" e não entram na PCB.
 
 Visualização no navegador (túnel SSH das portas 3000 e 3333): http://localhost:3000/agrale.html
 

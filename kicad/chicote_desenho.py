@@ -244,9 +244,9 @@ def bloco_dispositivos(b, dados, rede_de, bid):
 
 def bloco_pcb(b, dados, rede_de, globais, bid):
     B = Bloco(b["nome"], bid)
-    # J2 e J3: plugues à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
+    # J2/J3: plugues à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
     y = 5
-    for j in ("J2", "J3"):
+    for j in [x for x in ("J2", "J3") if x in dados["conectores"]]:
         n = dados["conectores"][j]["pinos"]
         lib = conector_lib(n); m = modelo(lib, 0, True)
         pref = "P" + j[1:]
@@ -272,7 +272,7 @@ def bloco_pcb(b, dados, rede_de, globais, bid):
             B.rotulos.append((rede, (ponta[0], yb - 3), 90))
     B.reg = (3, 0, 6 + n1 + 1 + larg_txt("P1") + 1, yb + 1)
     B.textos.append((3.3, 1.2, "Caixa de dispositivos (PCB)", 1.778, True, "left"))
-    B.textos.append((3.3, y - 1, "P1/P2/P3 = plugues do chicote que encaixam\nem J1/J2/J3 da PCB (folha Caixa de dispositivos)", 1.27, False, "left"))
+    B.textos.append((3.3, y - 1, "P1/P3 = plugues do chicote que encaixam\nem J1/J3 da PCB (folha Caixa de dispositivos)", 1.27, False, "left"))
     return B
 
 

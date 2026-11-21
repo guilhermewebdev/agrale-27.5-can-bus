@@ -14,15 +14,7 @@
   "J1": {
    "descricao": "Caixa de dispositivos (PCB) — conector principal",
    "pinos": 12,
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB",
-   "livres": [
-    3
-   ]
-  },
-  "J2": {
-   "descricao": "Caixa de dispositivos (PCB) — J2 combustível",
-   "pinos": 6,
-   "modelo": "Deutsch DT06-6S no chicote ↔ DT15-6P (pinos retos) na PCB"
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB"
   },
   "X_MOSTRADOR": {
    "descricao": "Mostrador de combustível",
@@ -214,6 +206,12 @@
    "pinos": 2,
    "modelo": "Terminais olhal no mesmo parafuso",
    "regiao": "Motor"
+  },
+  "FUS_AUX": {
+   "descricao": "Fusível AUX 5A em linha (junto da bateria): sensor de presença e botão de ignição",
+   "pinos": 2,
+   "modelo": "Porta-fusível de lâmina em linha vedado (ATO/ATC)",
+   "regiao": "Motor"
   }
  },
  "redes": {
@@ -255,6 +253,10 @@
     [
      "X_PUNHO_E2",
      5
+    ],
+    [
+     "X_MOSTRADOR",
+     1
     ]
    ],
    "bitola": 0.75,
@@ -267,11 +269,15 @@
    "cor": "GN",
    "pinos": [
     [
-     "J1",
-     9
+     "FUS_AUX",
+     2
     ],
     [
      "X_PRESENCA",
+     2
+    ],
+    [
+     "X_IGNICAO",
      2
     ]
    ],
@@ -291,6 +297,10 @@
     [
      "X_REGULADOR",
      3
+    ],
+    [
+     "FUS_AUX",
+     1
     ]
    ],
    "bitola": 2.5
@@ -308,20 +318,6 @@
     ]
    ],
    "bitola": 2.5
-  },
-  "BAT_F": {
-   "cor": "YERD",
-   "pinos": [
-    [
-     "J1",
-     10
-    ],
-    [
-     "X_IGNICAO",
-     2
-    ]
-   ],
-   "bitola": 0.5
   },
   "BOB_FAISCA": {
    "cor": "BKYE",
@@ -419,8 +415,8 @@
    "cor": "BNBK",
    "pinos": [
     [
-     "J2",
-     6
+     "J1",
+     10
     ],
     [
      "X_COMBUST",
@@ -433,8 +429,8 @@
    "cor": "BNYE",
    "pinos": [
     [
-     "J2",
-     5
+     "J1",
+     9
     ],
     [
      "X_COMBUST",
@@ -541,14 +537,6 @@
     [
      "BAT",
      2
-    ],
-    [
-     "J1",
-     4
-    ],
-    [
-     "J2",
-     3
     ],
     [
      "X_BUZINA",
@@ -717,26 +705,12 @@
    ],
    "bitola": 0.75
   },
-  "MOST_12V": {
-   "cor": "RDWH",
-   "pinos": [
-    [
-     "J2",
-     1
-    ],
-    [
-     "X_MOSTRADOR",
-     1
-    ]
-   ],
-   "bitola": 0.35
-  },
   "MOST_SIG": {
    "cor": "BNWH",
    "pinos": [
     [
-     "J2",
-     2
+     "J1",
+     3
     ],
     [
      "X_MOSTRADOR",
@@ -791,7 +765,7 @@
    "cor": "GNRD",
    "pinos": [
     [
-     "J2",
+     "J1",
      4
     ],
     [
@@ -1170,7 +1144,6 @@
    "nome": "PCB — Caixa de dispositivos",
    "conectores": [
     "J1",
-    "J2",
     "J3"
    ],
    "componentes": [],
@@ -1405,6 +1378,14 @@
      "pinos": {
       "1": "=BAT_DIR",
       "2": "=BAT+"
+     }
+    },
+    {
+     "lib": "Device:Fuse",
+     "valor": "Fusível AUX 5A",
+     "pinos": {
+      "1": "=BAT+",
+      "2": "=AUX"
      }
     }
    ],
