@@ -3,6 +3,8 @@
   "Fonte única do chicote. Gera a folha Chicote do KiCad e o documento de montagem (WireViz): python3 gerar.py",
   "blocos: o que fica atrás de cada conector (componentes e a que pino/rede cada terminal se liga); \"=REDE\" = ligação direta sem conector",
   "blocos.pos: posição do bloco na folha (mesmas coordenadas da aba Refatoração do draw.io); blocos.saida: lado por onde os fios do chicote saem do conector (D = direita, E = esquerda; PCB = plugues da caixa)",
+  "conectores.modelo: conector sugerido (Deutsch DT/DTP, vedado). Se o componente já vier com conector próprio, manter o original e usar o par compatível no chicote",
+  "cores: código WireViz; 4 letras = cor base + listra (ex.: GNWH = verde com listra branca). Preto só em terra (GND, GND_MOTOR) e nos fios ligados ao CDI (preto com listra)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
   "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo); pino 1 do regulador sem ligação (confirmar função: saída/sensor de bateria?); sensor do óleo chaveando no positivo (confirmar tipo)"
@@ -10,152 +12,202 @@
  "conectores": {
   "J1": {
    "descricao": "Caixa de dispositivos (PCB) — conector principal",
-   "pinos": 12
+   "pinos": 12,
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT15-12PA (pinos retos) na PCB"
   },
   "J2": {
    "descricao": "Caixa de dispositivos (PCB) — J2 combustível",
-   "pinos": 6
+   "pinos": 6,
+   "modelo": "Deutsch DT06-6S no chicote ↔ DT15-6P (pinos retos) na PCB"
   },
   "X_MOSTRADOR": {
    "descricao": "Mostrador de combustível",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_BUZINA": {
    "descricao": "Buzina",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_PUNHO_E1": {
    "descricao": "Punho esquerdo — setas",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_PUNHO_E2": {
    "descricao": "Punho esquerdo — farol e buzina",
    "pinos": 6,
    "livres": [
     3
-   ]
+   ],
+   "modelo": "Deutsch DT06-6S / DT04-6P"
   },
   "X_SETA_DE": {
    "descricao": "Seta dianteira esquerda",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_SETA_DD": {
    "descricao": "Seta dianteira direita",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_FAROL_POS": {
    "descricao": "Farol — luz de posição",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_FAROL": {
    "descricao": "Farol — alto/baixo",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_PAINEL1": {
    "descricao": "Painel — indicadores",
    "pinos": 6,
    "livres": [
     5
-   ]
+   ],
+   "modelo": "Deutsch DT06-6S / DT04-6P"
   },
   "X_PAINEL2": {
    "descricao": "Painel — massa e iluminação",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_NEUTRO": {
    "descricao": "Sensor de neutro",
-   "pinos": 1
+   "pinos": 1,
+   "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
   },
   "X_COMBUST": {
    "descricao": "Sensor de combustível 0–190Ω",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_PUNHO_D": {
    "descricao": "Punho direito",
-   "pinos": 4
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S / DT04-4P"
   },
   "X_OLEO": {
    "descricao": "Sensor do óleo",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_IGNICAO": {
    "descricao": "Chave de ignição",
-   "pinos": 4
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S / DT04-4P"
   },
   "X_FREIO_T": {
    "descricao": "Sensor do freio traseiro",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_COOLER": {
    "descricao": "Ventoinha do radiador",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_PLACA1": {
    "descricao": "Luz de placa 1",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_TEMP": {
    "descricao": "Sensor de temperatura da água (NTC)",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_PLACA2": {
    "descricao": "Luz de placa 2",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_LANTERNA": {
    "descricao": "Lanterna e luz de freio",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_SETA_TD": {
    "descricao": "Seta traseira direita",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_SETA_TE": {
    "descricao": "Seta traseira esquerda",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   },
   "X_PRESENCA": {
    "descricao": "Sensor de presença",
-   "pinos": 5
+   "pinos": 5,
+   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
   },
   "X_REGULADOR": {
    "descricao": "Regulador/retificador",
    "pinos": 5,
    "livres": [
     1
-   ]
+   ],
+   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
   },
   "X_BOB_FORCA": {
    "descricao": "Bobina de força",
-   "pinos": 1
+   "pinos": 1,
+   "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
   },
   "X_CDI": {
    "descricao": "CDI",
-   "pinos": 4
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S / DT04-4P"
   },
   "BAT": {
    "descricao": "Bateria (1 = +, 2 = −)",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Terminais olhal nos bornes da bateria"
   },
   "ESTATOR": {
    "descricao": "Estator",
-   "pinos": 3
+   "pinos": 3,
+   "modelo": "Fios do próprio componente"
   },
   "BOB_FAISCA": {
    "descricao": "Bobina de faísca",
-   "pinos": 4
+   "pinos": 4,
+   "modelo": "Fios do próprio componente"
   },
   "BOB_FORCA_M": {
    "descricao": "Bobina de força — massa",
-   "pinos": 1
+   "pinos": 1,
+   "modelo": "Fios do próprio componente"
   },
   "VELA": {
    "descricao": "Vela",
-   "pinos": 1
+   "pinos": 1,
+   "modelo": "Fios do próprio componente"
   },
   "FUS_PRINC": {
    "descricao": "Fusível principal 25A (porta-fusível a menos de 15 cm do borne + da bateria)",
-   "pinos": 2
+   "pinos": 2,
+   "modelo": "Porta-fusível de lâmina vedado (ATO/ATC)"
+  },
+  "J3": {
+   "descricao": "Caixa de dispositivos (PCB) — alimentação",
+   "pinos": 2,
+   "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com rabicho curto até a PCB"
+  },
+  "X_TERMO": {
+   "descricao": "Interruptor térmico da ventoinha (reserva)",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "MASSA_MOTOR": {
+   "descricao": "Parafuso de massa no motor",
+   "pinos": 2,
+   "modelo": "Terminais olhal no mesmo parafuso"
   }
  },
  "redes": {
@@ -221,8 +273,8 @@
      2
     ],
     [
-     "J1",
-     3
+     "J3",
+     1
     ],
     [
      "X_REGULADOR",
@@ -244,7 +296,7 @@
    ]
   },
   "BAT_F": {
-   "cor": "YE",
+   "cor": "YERD",
    "pinos": [
     [
      "J1",
@@ -257,7 +309,7 @@
    ]
   },
   "BOB_FAISCA": {
-   "cor": "BK",
+   "cor": "BKYE",
    "pinos": [
     [
      "BOB_FAISCA",
@@ -270,7 +322,7 @@
    ]
   },
   "BOB_FORCA": {
-   "cor": "BK",
+   "cor": "BKBU",
    "pinos": [
     [
      "X_BOB_FORCA",
@@ -283,7 +335,7 @@
    ]
   },
   "BUZINA": {
-   "cor": "BK",
+   "cor": "WHGN",
    "pinos": [
     [
      "X_BUZINA",
@@ -296,7 +348,7 @@
    ]
   },
   "CDI_CORTE": {
-   "cor": "BK",
+   "cor": "BKWH",
    "pinos": [
     [
      "X_CDI",
@@ -313,7 +365,7 @@
    ]
   },
   "CDI_PRESENCA": {
-   "cor": "BK",
+   "cor": "BKRD",
    "pinos": [
     [
      "X_CDI",
@@ -325,8 +377,25 @@
     ]
    ]
   },
+  "CHAVE": {
+   "cor": "PK",
+   "pinos": [
+    [
+     "J1",
+     8
+    ],
+    [
+     "X_IGNICAO",
+     1
+    ],
+    [
+     "X_PRESENCA",
+     5
+    ]
+   ]
+  },
   "COMB_RET": {
-   "cor": "WH",
+   "cor": "BNBK",
    "pinos": [
     [
      "J2",
@@ -339,7 +408,7 @@
    ]
   },
   "COMB_SENS": {
-   "cor": "OG",
+   "cor": "BNYE",
    "pinos": [
     [
      "J2",
@@ -360,6 +429,10 @@
     ],
     [
      "X_COOLER",
+     2
+    ],
+    [
+     "X_TERMO",
      2
     ]
    ]
@@ -390,6 +463,19 @@
     ]
    ]
   },
+  "FAN_F": {
+   "cor": "OGRD",
+   "pinos": [
+    [
+     "J1",
+     3
+    ],
+    [
+     "X_TERMO",
+     1
+    ]
+   ]
+  },
   "FAROL": {
    "cor": "BN",
    "pinos": [
@@ -408,7 +494,7 @@
    ]
   },
   "FAROL_ALTO": {
-   "cor": "BK",
+   "cor": "BUWH",
    "pinos": [
     [
      "X_FAROL",
@@ -425,7 +511,7 @@
    ]
   },
   "FAROL_BAIXO": {
-   "cor": "BK",
+   "cor": "WH",
    "pinos": [
     [
      "X_FAROL",
@@ -445,22 +531,6 @@
      2
     ],
     [
-     "BOB_FAISCA",
-     1
-    ],
-    [
-     "BOB_FAISCA",
-     3
-    ],
-    [
-     "BOB_FORCA_M",
-     1
-    ],
-    [
-     "ESTATOR",
-     1
-    ],
-    [
      "J1",
      4
     ],
@@ -471,10 +541,6 @@
     [
      "X_BUZINA",
      2
-    ],
-    [
-     "X_CDI",
-     4
     ],
     [
      "X_COOLER",
@@ -539,28 +605,48 @@
     [
      "X_SETA_TE",
      1
+    ],
+    [
+     "J3",
+     2
+    ],
+    [
+     "MASSA_MOTOR",
+     1
     ]
    ]
   },
-  "IGN": {
-   "cor": "PK",
+  "GND_MOTOR": {
+   "cor": "BK",
    "pinos": [
     [
-     "J1",
-     8
+     "MASSA_MOTOR",
+     2
     ],
     [
-     "X_IGNICAO",
+     "X_CDI",
+     4
+    ],
+    [
+     "BOB_FAISCA",
      1
     ],
     [
-     "X_PRESENCA",
-     5
+     "BOB_FAISCA",
+     3
+    ],
+    [
+     "BOB_FORCA_M",
+     1
+    ],
+    [
+     "ESTATOR",
+     1
     ]
    ]
   },
   "IND_NEUTRO": {
-   "cor": "BK",
+   "cor": "WHBU",
    "pinos": [
     [
      "X_NEUTRO",
@@ -573,7 +659,7 @@
    ]
   },
   "IND_OLEO": {
-   "cor": "BK",
+   "cor": "WHRD",
    "pinos": [
     [
      "X_OLEO",
@@ -586,7 +672,7 @@
    ]
   },
   "LUZ_FREIO": {
-   "cor": "BK",
+   "cor": "GNYE",
    "pinos": [
     [
      "X_FREIO_T",
@@ -603,7 +689,7 @@
    ]
   },
   "MOST_12V": {
-   "cor": "RD",
+   "cor": "RDWH",
    "pinos": [
     [
      "J2",
@@ -616,7 +702,7 @@
    ]
   },
   "MOST_SIG": {
-   "cor": "BN",
+   "cor": "BNWH",
    "pinos": [
     [
      "J2",
@@ -642,7 +728,7 @@
    ]
   },
   "NTC_RET": {
-   "cor": "GY",
+   "cor": "VTBK",
    "pinos": [
     [
      "J1",
@@ -668,7 +754,7 @@
    ]
   },
   "RESERVA": {
-   "cor": "GN",
+   "cor": "GNRD",
    "pinos": [
     [
      "J2",
@@ -681,7 +767,7 @@
    ]
   },
   "SETA": {
-   "cor": "GN",
+   "cor": "GNWH",
    "pinos": [
     [
      "J1",
@@ -694,7 +780,7 @@
    ]
   },
   "SETA_D": {
-   "cor": "BK",
+   "cor": "GYWH",
    "pinos": [
     [
      "X_PAINEL1",
@@ -711,7 +797,7 @@
    ]
   },
   "SETA_E": {
-   "cor": "BK",
+   "cor": "GY",
    "pinos": [
     [
      "X_PAINEL1",
@@ -1158,7 +1244,7 @@
      "valor": "Bobina de força",
      "pinos": {
       "1": "X_BOB_FORCA.1",
-      "2": "=GND"
+      "2": "=GND_MOTOR"
      }
     }
    ],
@@ -1183,9 +1269,9 @@
      "valor": "Bobina de faísca",
      "pinos": {
       "1": "=BOB_FAISCA",
-      "2": "=GND",
+      "2": "=GND_MOTOR",
       "3": "=VELA",
-      "4": "=GND"
+      "4": "=GND_MOTOR"
      }
     },
     {
@@ -1217,7 +1303,7 @@
      ],
      "valor": "Estator",
      "pinos": {
-      "1": "=GND",
+      "1": "=GND_MOTOR",
       "2": "=ESTATOR_A",
       "3": "=ESTATOR_B"
      }
@@ -1538,6 +1624,48 @@
    "pos": [
     152,
     1621
+   ],
+   "saida": "D"
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Massa do motor",
+   "conectores": [],
+   "componentes": [
+    {
+     "lib": "Device:NetTie_2",
+     "valor": "Parafuso de massa no motor",
+     "pinos": {
+      "1": "=GND",
+      "2": "=GND_MOTOR"
+     }
+    }
+   ],
+   "pos": [
+    1700,
+    1180
+   ],
+   "saida": "E"
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Interruptor térmico (reserva)",
+   "conectores": [
+    "X_TERMO"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Interruptor térmico ~95 °C",
+     "pinos": {
+      "1": "X_TERMO.1",
+      "2": "X_TERMO.2"
+     }
+    }
+   ],
+   "pos": [
+    380,
+    330
    ],
    "saida": "D"
   }

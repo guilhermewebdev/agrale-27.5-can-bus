@@ -100,12 +100,11 @@ def simbolo_custom(nome, ref, largura, esquerda, direita):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
-ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36"]
-ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14"]
+ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36", "GPIO39"]
+ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO2"]
 CUSTOM = {
     "ESP32-PICO-D4_Placa": simbolo_custom("ESP32-PICO-D4_Placa", "U", 20.32, ESP_ESQ, ESP_DIR),
-    "Buck_MP1584": simbolo_custom("Buck_MP1584", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
-    "Rele_Pisca": simbolo_custom("Rele_Pisca", "K", 12.7, ["B"], ["L"]),
+    "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
 }
 
 
@@ -139,24 +138,27 @@ def comp(ref, lib_id, valor, x, y, pinos, fp=""):
     PCB.append(dict(ref=ref, lib=lib_id, valor=valor, x=x, y=y, pinos=pinos, fp=fp, placa=True))
 
 
-comp("J1", "Connector_Generic:Conn_01x12", "Conector principal (chicote)", 40.64, 81.28, {
-    "1": "NTC_RET", "2": "NTC", "3": "BAT+", "4": "GND", "5": "FAROL", "6": "ACC",
-    "7": "POSICAO", "8": "IGN", "9": "AUX", "10": "BAT_F", "11": "SETA", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x06", "J2 combustível", 40.64, 142.24, {
+comp("J1", "Connector_Generic:Conn_01x12", "Deutsch DT15-12PA", 40.64, 81.28, {
+    "1": "NTC_RET", "2": "NTC", "3": "FAN_F", "4": "GND", "5": "FAROL", "6": "ACC",
+    "7": "POSICAO", "8": "CHAVE", "9": "AUX", "10": "BAT_F", "11": "SETA", "12": "COOLER"})
+comp("J2", "Connector_Generic:Conn_01x06", "Deutsch DT15-6P", 40.64, 142.24, {
     "1": "MOST_12V", "2": "MOST_SIG", "3": "GND", "4": "RESERVA", "5": "COMB_SENS", "6": "COMB_RET"})
+comp("J3", "Connector_Generic:Conn_01x02", "Borne 2 vias (rabicho do DTP04-2P, 25 A)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
-        ("F1", "15A", "BAT+", "BAT_F"), ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
-        ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F")]):
+        ("F1", "3A", "BAT+", "BAT_F"), ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
+        ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
     comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("K1", "Relay:Relay_SPDT", "Relé do farol", 106.68, 147.32,
      {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "POSICAO", "14": "FAROL"})
 comp("K2", "Relay:Relay_SPDT", "Relé cooler", 147.32, 147.32,
      {"A1": "FAN_DRV", "A2": "GND", "11": "FAN_F", "12": None, "14": "COOLER"})
-comp("K3", "Agrale:Rele_Pisca", "Relé de seta (pisca)", 106.68, 182.88, {"1": "ACC", "2": "SETA"})
+# relé principal: a chave de ignição só aciona a bobina (corrente da moto não passa mais pela chave)
+comp("K4", "Relay:Relay_SPDT", "Relé principal 30A", 0, 0, {"A1": "CHAVE", "A2": "GND", "11": "IGN_F", "12": None, "14": "IGN"})
+comp("D5", "Device:D", "1N4007", 0, 0, {"1": "CHAVE", "2": "GND"})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
-comp("C1", "Device:C_Polarized", "470µF 25V", 248.92, 76.2, {"1": "+12F", "2": "GND"})
-comp("U1", "Agrale:Buck_MP1584", "Módulo buck MP1584 → 5V", 233.68, 101.6, {"1": "+12F", "2": "GND", "3": "+5V"})
+comp("C1", "Device:C_Polarized", "470µF 50V", 248.92, 76.2, {"1": "+12F", "2": "GND"})
+comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 233.68, 101.6, {"1": "+12F", "2": "GND", "3": "+5V"})
 comp("C21", "Device:C", "100nF", 248.92, 127.0, {"1": "+3V3", "2": "GND"})
 comp("R1", "Device:R", "DEFINIR", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
 comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC", "2": "ADC_NTC"})
@@ -182,8 +184,8 @@ comp("Q43", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAROL_G", "2": "GND"
 comp("D4", "Device:D", "1N4148", 0, 0, {"1": "+12F", "2": "K1_DRV"})
 comp("SW1", "Switch:SW_Push", "CAL", 213.36, 238.76, {"1": "CAL", "2": "GND"})
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
-        "GPIO33": "CAL", "GPIO36": "ADC_VBAT", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
-        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL"}
+        "GPIO33": "CAL", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
+        "GPIO22": "Q5", "GPIO23": "Q6", "GPIO25": "Q7", "GPIO26": "FAN_CTL", "GPIO27": "RES_CTL", "GPIO14": "FAROL_CTL", "GPIO2": "PISCA_CTL"}
 comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6,
      {str(i + 1): _ESP[n] for i, n in enumerate(ESP_ESQ + ESP_DIR)})
 for k in range(8):
@@ -206,15 +208,29 @@ comp("R45", "Device:R", "100k", 518.16, 142.24, {"1": "RES_G", "2": "GND"})
 comp("Q41", "Transistor_FET:2N7002", "2N7002", 497.84, 167.64, {"1": "RES_G", "2": "GND", "3": "RES_B"})
 comp("R44", "Device:R", "2k2", 518.16, 167.64, {"1": "RES_B", "2": "Q42_B"})
 comp("R42", "Device:R", "10k", 538.48, 167.64, {"1": "Q42_B", "2": "+12F"})
-comp("Q42", "Transistor_BJT:BC327", "BC327", 518.16, 193.04, {"1": "RESERVA", "2": "Q42_B", "3": "+12F"})
+comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 518.16, 193.04, {"1": "Q42_B", "2": "+12F", "3": "RESERVA"})
+# pisca eletrônico: ESP32 liga e desliga o SETA (lâmpadas incandescentes; serve também para LED)
+comp("R87", "Device:R", "1k", 0, 0, {"1": "PISCA_CTL", "2": "PISCA_G"})
+comp("R88", "Device:R", "100k", 0, 0, {"1": "PISCA_G", "2": "GND"})
+comp("Q47", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_G", "2": "GND", "3": "PISCA_B"})
+comp("R89", "Device:R", "1k", 0, 0, {"1": "PISCA_B", "2": "Q46_G"})
+comp("R90", "Device:R", "10k", 0, 0, {"1": "Q46_G", "2": "ACC"})
+comp("Q46", "Transistor_FET:IRF4905", "IRF4905", 0, 0, {"1": "Q46_G", "2": "SETA", "3": "ACC"})
+# leitura do comando de seta (punho em E/D puxa o SETA para o terra pelas lâmpadas)
+comp("R86", "Device:R", "10k", 0, 0, {"1": "+12F", "2": "SETA"})
+comp("R84", "Device:R", "47k", 0, 0, {"1": "SETA", "2": "SETA_SENSE"})
+comp("R85", "Device:R", "10k", 0, 0, {"1": "SETA_SENSE", "2": "GND"})
 comp("F20", "Device:Polyfuse", "PTC 0.5A", 518.16, 228.6, {"1": "+12F", "2": "MOST_12V"})
 TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), (198.12, 25.4, "Alimentação e entradas"),
               (292.1, 25.4, "ESP32"), (375.92, 25.4, "Mostrador de combustível (sensor virtual 0–190Ω)"),
               (492.76, 25.4, "Acionamentos")]
-NOTA_PCB = ("ESP32 alimentado pela ignição (ACC, fusível F2) para não descarregar a bateria com a moto desligada. "
-            "Farol: o ESP32 mede a bateria (ADC_VBAT) e aciona K1 quando o motor está carregando (> ~13,3 V); abaixo disso fica a luz de posição. "
-            "Ventoinha com fusível próprio (F6), separado do sensor de presença (F4). "
+NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
+            "Relé principal K4: a chave de ignição só aciona a bobina (F1 3A); a corrente da moto passa por F7 15A e pelo contato de K4. "
+            "Farol: o ESP32 mede a bateria (ADC_VBAT) e aciona K1 com o motor carregando (> ~13,3 V); abaixo disso, luz de posição. "
+            "Ventoinha: fusível próprio F6; interruptor térmico de reserva no chicote em paralelo com K2; firmware liga a ventoinha se o NTC sair da faixa. "
+            "Pisca: Q46 comandado pelo ESP32 (~1,5 Hz); SETA_SENSE indica seta selecionada no punho (pisca rápido se uma lâmpada queimar). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73 (junto do ESP32). "
+            "Conectores: J1 Deutsch DT15-12PA, J2 DT15-6P, J3 rabicho do DTP04-2P (25 A). "
             "R1 depende do sensor NTC: definir após medir. Firmware e mapa de pinos: draw.io, página Central ESP32.")
 
 
@@ -227,15 +243,15 @@ def chicote():
             pino_rede[(c, p)] = nome
     comps, x, y, larg = [], 45.72, 45.72, 76.2
     # J1/J2 da PCB aparecem no chicote como os plugues que encaixam neles (P1/P2)
-    ordem = sorted(dados["conectores"], key=lambda k: (k not in ("J1", "J2"), k.startswith(("BAT", "ESTATOR", "BOB", "VELA")), k))
+    ordem = sorted(dados["conectores"], key=lambda k: (k not in ("J1", "J2", "J3"), k.startswith(("BAT", "ESTATOR", "BOB", "VELA")), k))
     for k in ordem:
         c = dados["conectores"][k]
         n = c["pinos"]
         h = n * 2.54 + 17.78
         if y + h > 380:
             x += larg; y = 45.72
-        ref = {"J1": "P1", "J2": "P2"}.get(k, k)
-        desc = c["descricao"] if k not in ("J1", "J2") else f"Plugue do {k} — " + c["descricao"]
+        ref = {"J1": "P1", "J2": "P2", "J3": "P3"}.get(k, k)
+        desc = c["descricao"] if k not in ("J1", "J2", "J3") else f"Plugue do {k} — " + c["descricao"]
         cy = y + math.ceil((n - 1) / 2) * 2.54
         comps.append(dict(ref=ref, lib=f"Connector_Generic:Conn_01x{n:02d}", valor=desc, x=x, y=round(cy / 2.54) * 2.54,
                           pinos={str(p): pino_rede.get((k, p)) for p in range(1, n + 1)}, fp="", placa=False))

@@ -244,19 +244,24 @@ def bloco_dispositivos(b, dados, rede_de, bid):
 
 def bloco_pcb(b, dados, rede_de, globais, bid):
     B = Bloco(b["nome"], bid)
-    # J2: plugue à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
-    n2 = dados["conectores"]["J2"]["pinos"]; n1 = dados["conectores"]["J1"]["pinos"]
-    lib2 = conector_lib(n2); m2 = modelo(lib2, 0, True)
-    B.sims.append(dict(lib=lib2, valor="", rot=0, esp=True, c=(4, 5), m=m2, ref="P2", ref_at=(3, 3.5, "left"), mostrar_valor=False))
-    for p, (px, py, ox, oy) in m2["pinos"].items():
-        ponta = (4 + px, 5 + py)
-        B.pinos_con[("J2", int(p))] = (ponta, (ox, oy), [])
-        rede = rede_de.get(("J2", int(p)))
-        if rede:
-            B.fios_fixos.append((rede, [ponta, (7, ponta[1])]))
-            B.rotulos.append((rede, (7, ponta[1]), 0))
+    # J2 e J3: plugues à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
+    y = 5
+    for j in ("J2", "J3"):
+        n = dados["conectores"][j]["pinos"]
+        lib = conector_lib(n); m = modelo(lib, 0, True)
+        pref = "P" + j[1:]
+        B.sims.append(dict(lib=lib, valor="", rot=0, esp=True, c=(4, y), m=m, ref=pref, ref_at=(3, y - 1.5, "left"), mostrar_valor=False))
+        for p, (px, py, ox, oy) in m["pinos"].items():
+            ponta = (4 + px, y + py)
+            B.pinos_con[(j, int(p))] = (ponta, (ox, oy), [])
+            rede = rede_de.get((j, int(p)))
+            if rede:
+                B.fios_fixos.append((rede, [ponta, (7, ponta[1])]))
+                B.rotulos.append((rede, (7, ponta[1]), 0))
+        y += n + 4
+    n1 = dados["conectores"]["J1"]["pinos"]
     lib1 = conector_lib(n1); m1 = modelo(lib1, 270, False)
-    yb = 5 + n2 + 14
+    yb = y + 12
     B.sims.append(dict(lib=lib1, valor="", rot=270, esp=False, c=(5 + n1, yb), m=m1, ref="P1", ref_at=(6 + n1 + 1, yb + 0.3, "left"), mostrar_valor=False))
     for p, (px, py, ox, oy) in m1["pinos"].items():
         ponta = (5 + n1 + px, yb + py)
@@ -267,7 +272,7 @@ def bloco_pcb(b, dados, rede_de, globais, bid):
             B.rotulos.append((rede, (ponta[0], yb - 3), 90))
     B.reg = (3, 0, 6 + n1 + 1 + larg_txt("P1") + 1, yb + 1)
     B.textos.append((3.3, 1.2, "Caixa de dispositivos (PCB)", 1.778, True, "left"))
-    B.textos.append((9, 5 + n2 + 2, "P1/P2 = plugues do chicote que\nencaixam em J1/J2 da PCB\n(ver folha Caixa de dispositivos)", 1.27, False, "left"))
+    B.textos.append((3.3, y - 1, "P1/P2/P3 = plugues do chicote que encaixam\nem J1/J2/J3 da PCB (folha Caixa de dispositivos)", 1.27, False, "left"))
     return B
 
 
@@ -335,7 +340,7 @@ def desenhar(dados, globais):
                 Gd.bloq.add((ox + c[0], oy + c[1]))
             if "ref" not in s:
                 nref += 1; s["ref"] = f"E{nref}"
-            ref = {"J1": "P1", "J2": "P2"}.get(s["ref"], s["ref"])
+            ref = {"J1": "P1", "J2": "P2", "J3": "P3"}.get(s["ref"], s["ref"])
             ra = s["ref_at"]
             va = s.get("val_at")
             F.simbolos.append(dict(ref=ref, lib=s["lib"], valor=s["valor"], x=ox * G + m["off"][0], y=oy * G + m["off"][1], rot=s["rot"],
@@ -423,7 +428,7 @@ def desenhar(dados, globais):
     terms = {}
     for k, (i, ponta, d, canal) in pinos_con.items():
         if k in rede_de:
-            terms.setdefault(rede_de[k], []).append((ponta, d, None, k[0] in ("J1", "J2")))
+            terms.setdefault(rede_de[k], []).append((ponta, d, None, k[0] in ("J1", "J2", "J3")))
     for (i, cel, d, rede, tipo) in pinos_dev:
         if tipo == "direta":
             terms.setdefault(rede, []).append((cel, d, i, False))
@@ -550,7 +555,7 @@ def emitir(F, raiz, folha_uuid, largura, altura, extras):
                [["instances", ["project", q(g.PROJETO), ["path", q(caminho), ["reference", q(s["ref"])], ["unit", "1"]]]]]
         corpo.append(sim)
     for i, (rede, cor, x1, y1, x2, y2) in enumerate(F.segs):
-        r, gg, bb = COR_RGB.get(cor, (0, 0, 0))
+        r, gg, bb = COR_RGB.get(cor[:2], (0, 0, 0))  # cor base (a listra fica na tabela de fios)
         corpo.append(["wire", ["pts", ["xy", f2(x1), f2(y1)], ["xy", f2(x2), f2(y2)]],
                       ["stroke", ["width", "0.3"], ["type", "dash" if rede == "GND" else "default"], ["color", str(r), str(gg), str(bb), "1"]], ["uuid", U("chw", i)]])
     for i, (x, y) in enumerate(juncoes(F)):

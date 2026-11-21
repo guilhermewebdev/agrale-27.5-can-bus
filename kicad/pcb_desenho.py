@@ -90,7 +90,8 @@ def desenhar(pcb, globais):
     # ======================= Conectores (etiquetas em todos os pinos)
     D.por("J1", "1", 45.72, 60.96)
     D.por("J2", "1", 45.72, 104.14)
-    for ref, n in (("J1", 12), ("J2", 6)):
+    D.por("J3", "1", 45.72, 127.0)
+    for ref, n in (("J1", 12), ("J2", 6), ("J3", 2)):
         for p in range(1, n + 1):
             E(f"{ref}.{p}", 5.08)
     # ======================= Fusíveis
@@ -98,7 +99,8 @@ def desenhar(pcb, globais):
     D.por("F1", "1", 96.52, 50.8)
     D.por("F4", "1", 106.68, 50.8)
     D.por("F6", "1", 167.64, 50.8)
-    for f in ("F1", "F4", "F6"):
+    D.por("F7", "1", 177.8, 50.8)            # BAT+ -> F7 -> contato do relé principal
+    for f in ("F1", "F4", "F6", "F7"):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
     D.por("F3", "1", 142.24, 50.8)
@@ -115,8 +117,12 @@ def desenhar(pcb, globais):
     D.por("K2", "A1", 129.54, 137.16)
     E("K2.A1"); E("K2.A2"); E("K2.11"); E("K2.14")
     D.nc("K2.12")
-    D.por("K3", "1", 109.22, 172.72)
-    E("K3.1"); E("K3.2")
+    # Relé principal (a chave de ignição só aciona a bobina)
+    D.por("K4", "A1", 109.22, 160.02)
+    E("K4.A1", direcao=(0, -1)); E("K4.A2"); E("K4.11"); E("K4.14")
+    D.nc("K4.12")
+    D.por("D5", "1", 160.02, 162.56, rot=270)   # roda-livre da bobina: catodo na CHAVE
+    E("D5.1", direcao=(0, -1)); E("D5.2", direcao=(0, 1))
     # ======================= Alimentação
     D.por("D1", "2", 213.36, 50.8, my=True)        # ACC -> D1 -> +12F
     E("D1.2")
@@ -194,7 +200,7 @@ def desenhar(pcb, globais):
     E("D4.1", direcao=(0, -1)); E("D4.2", direcao=(0, 1))
     # ======================= ESP32
     D.por("U2", "1", 289.56, 96.52)
-    for p in range(1, 20):
+    for p in range(1, len(g.ESP_ESQ) + len(g.ESP_DIR) + 1):
         E(f"U2.{p}", 5.08)
     D.por("C21", "1", 289.56, 152.4)
     E("C21.1", direcao=(0, -1)); E("C21.2")
@@ -220,9 +226,13 @@ def desenhar(pcb, globais):
         E(f"{rp}.2")
         if k == 7:
             E("R37.2")
-    # ======================= Acionamentos (ventoinha e luz de reserva)
-    for (ctl, rg, rpd, qn, rb, re_, qp, dd, y0) in (("R40", "R40", "R43", "Q40", "R9", "R10", "Q1", "D2", 55.88),
-                                                     ("R41", "R41", "R45", "Q41", "R44", "R42", "Q42", None, 132.08)):
+    # ======================= Acionamentos (ventoinha, luz de reserva e pisca)
+    # (resistor do GPIO, pull-down, N-FET, resistor da porta/base, pull-up, chave do lado positivo, diodo, y,
+    #  pinos da chave do lado positivo: (controle, alimentação, saída))
+    for (rg, rpd, qn, rb, re_, qp, dd, y0, (pc, pa, ps)) in (
+            ("R40", "R43", "Q40", "R9", "R10", "Q1", "D2", 55.88, ("2", "3", "1")),      # BC327 -> bobina de K2
+            ("R41", "R45", "Q41", "R44", "R42", "Q42", None, 132.08, ("1", "2", "3")),   # DMP3099L -> lâmpada de reserva
+            ("R87", "R88", "Q47", "R89", "R90", "Q46", None, 208.28, ("1", "3", "2"))):  # IRF4905 -> setas
         D.por(rg, "1", 452.12, y0 + 20.32, rot=90)
         E(f"{rg}.1")
         D.por(qn, "1", 474.98, y0 + 20.32)
@@ -232,25 +242,35 @@ def desenhar(pcb, globais):
         E(f"{rpd}.2")
         E(f"{qn}.2")
         xd, yd, *_ = D.ponta(f"{qn}.3")
-        D.por(rb, "1", xd, yd - 2.54, rot=180)          # pino 1 no dreno, pino 2 na base
+        D.por(rb, "1", xd, yd - 2.54, rot=180)          # pino 1 no dreno, pino 2 no controle
         D.fio(f"{qn}.3", f"{rb}.1")
         xb, yb, *_ = D.ponta(f"{rb}.2")
-        D.por(qp, "2", xb + 12.7, yb - 5.08, mx=True)   # PNP: emissor em cima
-        D.fio(f"{rb}.2", f"{qp}.2", modo="vh")
-        D.por(re_, "2", xb + 7.62, yb - 15.24, rot=180)  # pino 2 no +12F (em cima), pino 1 na base
-        D.fio(f"{re_}.1", (xb + 7.62, yb - 5.08), rede=D.c[qp]["pinos"]["2"])
+        D.por(qp, pc, xb + 12.7, yb - 5.08, mx=True)    # alimentação em cima, saída embaixo
+        D.fio(f"{rb}.2", f"{qp}.{pc}", modo="vh")
+        D.por(re_, "2", xb + 7.62, yb - 15.24, rot=180)  # pino 2 na alimentação (em cima), pino 1 no controle
+        D.fio(f"{re_}.1", (xb + 7.62, yb - 5.08), rede=D.c[qp]["pinos"][pc])
         E(f"{re_}.2", direcao=(0, -1))
-        E(f"{qp}.3", direcao=(0, -1))
-        xc, yc, *_ = D.ponta(f"{qp}.1")
+        E(f"{qp}.{pa}", direcao=(0, -1))
+        xc, yc, *_ = D.ponta(f"{qp}.{ps}")
         if dd:
             D.por(dd, "1", xc + 10.16, yc + 5.08, rot=270)   # roda-livre: catodo em cima
-            D.fio(f"{qp}.1", f"{dd}.1", via=[(xc, yc + 2.54), (xc + 10.16, yc + 2.54)])
+            D.fio(f"{qp}.{ps}", f"{dd}.1", via=[(xc, yc + 2.54), (xc + 10.16, yc + 2.54)])
             E(f"{dd}.2")
-            E((xc, yc + 2.54), rede=D.c[qp]["pinos"]["1"], direcao=(0, 1), dist=7.62)
+            E((xc, yc + 2.54), rede=D.c[qp]["pinos"][ps], direcao=(0, 1), dist=7.62)
         else:
-            E(f"{qp}.1", direcao=(0, 1), dist=5.08)
+            E(f"{qp}.{ps}", direcao=(0, 1), dist=5.08)
+    # leitura do comando de seta (pull-up e divisor para o ADC)
+    D.por("R86", "1", 525.78, 228.6)
+    D.por("R84", "1", 525.78, 243.84)
+    D.fio("R86.2", "R84.1")
+    E("R86.1", direcao=(0, -1))
+    E((525.78, 240.03), rede="SETA", direcao=(-1, 0), dist=5.08)
+    D.por("R85", "1", 525.78, 259.08)
+    D.fio("R84.2", "R85.1")
+    E((525.78, 255.27), rede="SETA_SENSE", direcao=(1, 0), dist=5.08)
+    E("R85.2")
     # alimentação do mostrador
-    D.por("F20", "1", 459.74, 208.28)
+    D.por("F20", "1", 528.32, 50.8)
     E("F20.1", direcao=(0, -1)); E("F20.2")
     # todos os pinos devem estar ligados
     faltam = [f"{c['ref']}.{p}" for c in pcb for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
@@ -262,10 +282,10 @@ def desenhar(pcb, globais):
     return D
 
 
-BLOCOS = [(83.82, 30.48, 185.42, 185.42, "Fusíveis e relés"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
+BLOCOS = [(83.82, 30.48, 190.5, 185.42, "Fusíveis e relés"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 203.2, 185.42, 251.46, "Relé do farol — acionamento (motor ligado)"),
           (271.78, 71.12, 325.12, 165.1, "ESP32"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
-          (431.8, 30.48, 541.02, 220.98, "Acionamentos"), (25.4, 30.48, 76.2, 132.08, "Conectores")]
+          (431.8, 30.48, 556.26, 287.02, "Acionamentos"), (25.4, 30.48, 76.2, 139.7, "Conectores")]
 
 
 def emitir(D, raiz, folha_uuid, nota):
@@ -313,7 +333,9 @@ def emitir(D, raiz, folha_uuid, nota):
                       ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("pr", i)]])
         corpo.append(["text", q(t), ["exclude_from_sim", "no"], ["at", f2(x1 + 1.27), f2(y1 - 1.27), "0"],
                       ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", t)]])
-    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "264", "0"],
+    import textwrap
+    nota = "\n".join(textwrap.wrap(nota, 190))
+    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "300", "0"],
                   ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota")]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
             ["uuid", folha_uuid], ["paper", '"A2"'],

@@ -16,8 +16,10 @@ def gerar():
     dados = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
     con, cab, lig = [], [], []
     for k, c in dados["conectores"].items():
-        desc = c["descricao"] + (" (na PCB)" if k in ("J1", "J2") else "")
+        desc = c["descricao"] + (" (na PCB)" if k in ("J1", "J2", "J3") else "")
         con.append(f"  {k}:\n    type: {json.dumps(desc, ensure_ascii=False)}\n    pincount: {c['pinos']}\n")
+        if c.get("modelo"):
+            con.append(f"    subtype: {json.dumps(c['modelo'], ensure_ascii=False)}\n")
         if c.get("livres"):
             con.append(f"    notes: {json.dumps('Sem ligação: pino ' + ', '.join(map(str, c['livres'])), ensure_ascii=False)}\n")
     w = 0
