@@ -1,6 +1,7 @@
 {
  "_leia": [
   "Fonte única do chicote. Gera a folha Chicote do KiCad e o documento de montagem (WireViz): python3 gerar.py",
+  "blocos: o que fica atrás de cada conector (componentes e a que pino/rede cada terminal se liga); \"=REDE\" = ligação direta sem conector",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
   "Pendências para revisar: seta direita sem fio vindo do punho; punho esquerdo pino 1 ligado ao farol pino 3 (baixo)"
@@ -716,5 +717,654 @@
     ]
    ]
   }
- }
+ },
+ "blocos": [
+  {
+   "regiao": "Frente",
+   "nome": "Farol",
+   "conectores": [
+    "X_FAROL",
+    "X_FAROL_POS"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Farol alto",
+     "pinos": {
+      "2": "X_FAROL.1",
+      "1": "X_FAROL.2"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Farol baixo",
+     "pinos": {
+      "2": "X_FAROL.3",
+      "1": "X_FAROL.2"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Luz de posição",
+     "pinos": {
+      "2": "X_FAROL_POS.2",
+      "1": "X_FAROL_POS.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Seta dianteira esquerda",
+   "conectores": [
+    "X_SETA_DE"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Seta dianteira esquerda",
+     "pinos": {
+      "2": "X_SETA_DE.1",
+      "1": "X_SETA_DE.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Seta dianteira direita",
+   "conectores": [
+    "X_SETA_DD"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Seta dianteira direita",
+     "pinos": {
+      "2": "X_SETA_DD.1",
+      "1": "X_SETA_DD.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Punho esquerdo",
+   "conectores": [
+    "X_PUNHO_E1",
+    "X_PUNHO_E2"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "COM",
+      "ALTO",
+      "BAIXO"
+     ],
+     "valor": "Seletor de farol",
+     "pinos": {
+      "1": "X_PUNHO_E1.1",
+      "2": "X_PUNHO_E2.2",
+      "3": "X_PUNHO_E2.1"
+     }
+    },
+    {
+     "caixa": [
+      "COM",
+      "ESQ",
+      "DIR"
+     ],
+     "valor": "Comando de seta",
+     "pinos": {
+      "1": "X_PUNHO_E1.2",
+      "2": "X_PUNHO_E2.4",
+      "3": null
+     }
+    },
+    {
+     "lib": "Switch:SW_Push",
+     "valor": "Botão da buzina",
+     "rot": 90,
+     "pinos": {
+      "1": "X_PUNHO_E2.5",
+      "2": "X_PUNHO_E2.6"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Punho direito",
+   "conectores": [
+    "X_PUNHO_D"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Interruptor do freio dianteiro",
+     "rot": 90,
+     "pinos": {
+      "1": "X_PUNHO_D.1",
+      "2": "X_PUNHO_D.2"
+     }
+    },
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Corta-corrente",
+     "rot": 90,
+     "pinos": {
+      "1": "X_PUNHO_D.4",
+      "2": "X_PUNHO_D.3"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Buzina",
+   "conectores": [
+    "X_BUZINA"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Buzzer",
+     "valor": "Buzina",
+     "espelho": true,
+     "pinos": {
+      "1": "X_BUZINA.1",
+      "2": "X_BUZINA.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Painel",
+   "conectores": [
+    "X_PAINEL1",
+    "X_PAINEL2"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. reserva",
+     "pinos": {
+      "2": "X_PAINEL1.1",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. óleo",
+     "pinos": {
+      "2": "X_PAINEL1.2",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. farol alto",
+     "pinos": {
+      "2": "X_PAINEL1.3",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. seta direita",
+     "pinos": {
+      "2": "X_PAINEL1.4",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. luz de posição",
+     "pinos": {
+      "2": "X_PAINEL1.5",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. seta esquerda",
+     "pinos": {
+      "2": "X_PAINEL1.6",
+      "1": "X_PAINEL2.3"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Ind. neutro",
+     "pinos": {
+      "2": "X_PAINEL2.2",
+      "1": "X_PAINEL2.1"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Iluminação do painel",
+     "pinos": {
+      "2": "X_PAINEL2.2",
+      "1": "X_PAINEL2.3"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Mostrador de combustível",
+   "conectores": [
+    "X_MOSTRADOR"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "+12V",
+      "SINAL",
+      "GND"
+     ],
+     "valor": "Mostrador de combustível",
+     "pinos": {
+      "1": "X_MOSTRADOR.1",
+      "2": "X_MOSTRADOR.2",
+      "3": "X_MOSTRADOR.3"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Centro",
+   "nome": "PCB — Caixa de dispositivos",
+   "conectores": [
+    "J1",
+    "J2"
+   ],
+   "componentes": []
+  },
+  {
+   "regiao": "Centro",
+   "nome": "Chave de ignição",
+   "conectores": [
+    "X_IGNICAO"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Ignição — alimentação",
+     "rot": 90,
+     "pinos": {
+      "1": "X_IGNICAO.2",
+      "2": "X_IGNICAO.1"
+     }
+    },
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Ignição — corte do CDI",
+     "rot": 90,
+     "pinos": {
+      "1": "X_IGNICAO.4",
+      "2": "X_IGNICAO.3"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Centro",
+   "nome": "Sensor de presença",
+   "conectores": [
+    "X_PRESENCA"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "GND",
+      "AUX",
+      "BOB. FORÇA",
+      "CDI",
+      "IGN"
+     ],
+     "valor": "Sensor de presença",
+     "pinos": {
+      "1": "X_PRESENCA.1",
+      "2": "X_PRESENCA.2",
+      "3": "X_PRESENCA.3",
+      "4": "X_PRESENCA.4",
+      "5": "X_PRESENCA.5"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "CDI",
+   "conectores": [
+    "X_CDI"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "BOBINA",
+      "PRESENÇA",
+      "CORTE",
+      "GND"
+     ],
+     "valor": "CDI",
+     "pinos": {
+      "1": "X_CDI.1",
+      "2": "X_CDI.2",
+      "3": "X_CDI.3",
+      "4": "X_CDI.4"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Bobina de força",
+   "conectores": [
+    "X_BOB_FORCA"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:L",
+     "valor": "Bobina de força",
+     "pinos": {
+      "1": "X_BOB_FORCA.1",
+      "2": "=GND"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Bobina de faísca e vela",
+   "conectores": [],
+   "componentes": [
+    {
+     "caixa": [
+      "PRIMÁRIO",
+      "MASSA",
+      "SECUNDÁRIO",
+      "MASSA"
+     ],
+     "valor": "Bobina de faísca",
+     "pinos": {
+      "1": "=BOB_FAISCA",
+      "2": "=GND",
+      "3": "=VELA",
+      "4": "=GND"
+     }
+    },
+    {
+     "caixa": [
+      "CENTRAL"
+     ],
+     "valor": "Vela",
+     "pinos": {
+      "1": "=VELA"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Estator",
+   "conectores": [],
+   "componentes": [
+    {
+     "caixa": [
+      "MASSA",
+      "FASE A",
+      "FASE B"
+     ],
+     "valor": "Estator",
+     "pinos": {
+      "1": "=GND",
+      "2": "=ESTATOR_A",
+      "3": "=ESTATOR_B"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Regulador/retificador",
+   "conectores": [
+    "X_REGULADOR"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "—",
+      "GND",
+      "SAÍDA +12",
+      "FASE A",
+      "FASE B"
+     ],
+     "valor": "Regulador/retificador",
+     "pinos": {
+      "1": null,
+      "2": "X_REGULADOR.2",
+      "3": "X_REGULADOR.3",
+      "4": "X_REGULADOR.4",
+      "5": "X_REGULADOR.5"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Bateria",
+   "conectores": [],
+   "componentes": [
+    {
+     "lib": "Device:Battery",
+     "valor": "Bateria",
+     "pinos": {
+      "1": "=BAT+",
+      "2": "=GND"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Ventoinha",
+   "conectores": [
+    "X_COOLER"
+   ],
+   "componentes": [
+    {
+     "lib": "Motor:Fan",
+     "valor": "Ventoinha do radiador",
+     "pinos": {
+      "1": "X_COOLER.2",
+      "2": "X_COOLER.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Sensor de temperatura",
+   "conectores": [
+    "X_TEMP"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Thermistor_NTC",
+     "valor": "Sensor de temperatura (NTC)",
+     "pinos": {
+      "1": "X_TEMP.2",
+      "2": "X_TEMP.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Sensor do óleo",
+   "conectores": [
+    "X_OLEO"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Sensor do óleo",
+     "rot": 90,
+     "pinos": {
+      "1": "X_OLEO.2",
+      "2": "X_OLEO.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Sensor de neutro",
+   "conectores": [
+    "X_NEUTRO"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Sensor de neutro",
+     "rot": 90,
+     "pinos": {
+      "1": "X_NEUTRO.1",
+      "2": "=GND"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Motor",
+   "nome": "Sensor de combustível",
+   "conectores": [
+    "X_COMBUST"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:R_Variable",
+     "valor": "Sensor de combustível 0–190Ω",
+     "pinos": {
+      "1": "X_COMBUST.2",
+      "2": "X_COMBUST.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Lanterna e luz de freio",
+   "conectores": [
+    "X_LANTERNA"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Lanterna",
+     "pinos": {
+      "2": "X_LANTERNA.1",
+      "1": "X_LANTERNA.2"
+     }
+    },
+    {
+     "lib": "Device:Lamp",
+     "valor": "Luz de freio",
+     "pinos": {
+      "2": "X_LANTERNA.3",
+      "1": "X_LANTERNA.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Luz de placa 1",
+   "conectores": [
+    "X_PLACA1"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Luz de placa 1",
+     "pinos": {
+      "2": "X_PLACA1.1",
+      "1": "X_PLACA1.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Luz de placa 2",
+   "conectores": [
+    "X_PLACA2"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Luz de placa 2",
+     "pinos": {
+      "2": "X_PLACA2.1",
+      "1": "X_PLACA2.2"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Seta traseira esquerda",
+   "conectores": [
+    "X_SETA_TE"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Seta traseira esquerda",
+     "pinos": {
+      "2": "X_SETA_TE.2",
+      "1": "X_SETA_TE.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Seta traseira direita",
+   "conectores": [
+    "X_SETA_TD"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:Lamp",
+     "valor": "Seta traseira direita",
+     "pinos": {
+      "2": "X_SETA_TD.2",
+      "1": "X_SETA_TD.1"
+     }
+    }
+   ]
+  },
+  {
+   "regiao": "Traseira",
+   "nome": "Sensor do freio traseiro",
+   "conectores": [
+    "X_FREIO_T"
+   ],
+   "componentes": [
+    {
+     "lib": "Switch:SW_SPST",
+     "valor": "Interruptor do freio traseiro",
+     "rot": 90,
+     "pinos": {
+      "1": "X_FREIO_T.1",
+      "2": "X_FREIO_T.2"
+     }
+    }
+   ]
+  }
+ ]
 }

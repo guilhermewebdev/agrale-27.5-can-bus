@@ -296,17 +296,19 @@ def gerar():
     redes_pcb = {r for c in PCB for r in c["pinos"].values() if r}
     redes_ch = {r for c in ch_comps for r in c["pinos"].values() if r}
     globais = (redes_pcb & redes_ch) | {"GND"}
-    # tabela de fios em colunas, abaixo dos conectores
-    col, txt = [], []
+    # folha do chicote com fios contínuos (ver chicote_desenho.py)
+    import chicote_desenho as cd
+    dados = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
+    Fch, ybar_fim, larg, alt = cd.desenhar(dados, globais)
+    erros = cd.validar(Fch)
+    assert not erros, f"curto no desenho do chicote: {erros[:5]}"
     por_col = -(-len(linhas) // 3)
+    extras = [(12.7, ybar_fim + 15, "Fios (rede, cor do fio, ligações)", 1.778, True)]
     for i in range(0, len(linhas), por_col):
-        txt.append((20.32 + 260 * (i // por_col), 400, "\n".join(linhas[i:i + por_col]), "1.27"))
-    gravar("chicote.kicad_sch", folha(
-        ch_comps, globais, raiz, f_ch, "Chicote — visão completa", "A1",
-        [(20.32, 25.4, "Chicote: conectores de cada componente e terminais diretos (bateria, estator, ignição)"),
-         (20.32, 392, "Fios (rede, cor, ligações)")],
-        txt + [(20.32, 540, "\n".join(pend + ["P1/P2 encaixam nos conectores J1/J2 da PCB (folha Caixa de dispositivos).",
-                                              "Documento de montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), "1.524")]))
+        extras.append((12.7 + (larg / 3) * (i // por_col), ybar_fim + 22, "\n".join(linhas[i:i + por_col]), 1.27, False))
+    extras.append((12.7, 25.4, "\n".join(pend + ["P1/P2 encaixam nos conectores J1/J2 da PCB (folha Caixa de dispositivos). "
+                                               "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
+    gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
     gravar("caixa-dispositivos.kicad_sch", folha(
         PCB, globais, raiz, f_pcb, "Caixa de dispositivos — PCB", "A2", TEXTOS_PCB, [(20.32, 375, NOTA_PCB, "1.778")]))
     folhas = []
