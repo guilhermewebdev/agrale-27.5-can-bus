@@ -100,11 +100,32 @@ def simbolo_custom(nome, ref, largura, esquerda, direita):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
+def simbolo_profet(nome):
+    """PROFET+2 12V de 1 canal (BTS7004-1EPP / BTS7008-1EPP, PG-TSDSO-14): pinagem conforme datasheet Infineon
+    (1 GND, 2 IN, 3 DEN, 4 IS, 5-7/11 n.c., 8-10/12-14 OUT, ilha térmica = VS). Pinos OUT empilhados (só o 8 aparece)."""
+    def pino(num, nomep, x, y, ang, oculto=False):
+        return ["pin", "passive", "line", ["at", f2(x), f2(y), ang], ["length", "2.54"]] + (["hide"] if oculto else []) + \
+               [["name", q(nomep), FONTE], ["number", q(num), FONTE]]
+    pinos = [pino("2", "IN", -10.16, 2.54, "0"), pino("3", "DEN", -10.16, 0, "0"), pino("4", "IS", -10.16, -2.54, "0"),
+             pino("15", "VS", 10.16, 2.54, "180"), pino("1", "GND", 0, -10.16, "90")]
+    pinos += [pino(n, "OUT", 10.16, -2.54, "180", oculto=(n != "8")) for n in ("8", "9", "10", "12", "13", "14")]
+    return ["symbol", q("Agrale:" + nome), ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"],
+            ["property", '"Reference"', '"U"', ["at", "0", "8.89", "0"], FONTE],
+            ["property", '"Value"', q(nome), ["at", "0", "6.35", "0"], FONTE],
+            ["property", '"Footprint"', '""', ["at", "0", "0", "0"], FONTE + ["hide"]],
+            ["property", '"Datasheet"', '""', ["at", "0", "0", "0"], FONTE + ["hide"]],
+            ["symbol", q(f"{nome}_0_1"), ["rectangle", ["start", "-7.62", "5.08"], ["end", "7.62", "-7.62"],
+                                         ["stroke", ["width", "0.254"], ["type", "default"]], ["fill", ["type", "background"]]]],
+            ["symbol", q(f"{nome}_1_1")] + pinos]
+
+
 ESP_ESQ = ["5V", "3V3", "GND", "GPIO34", "GPIO35", "GPIO32", "GPIO33", "GPIO36", "GPIO39"]
 ESP_DIR = ["GPIO4", "GPIO13", "GPIO18", "GPIO19", "GPIO21", "GPIO22", "GPIO23", "GPIO25", "GPIO26", "GPIO27", "GPIO14", "GPIO2"]
 CUSTOM = {
     "ESP32-PICO-D4_Placa": simbolo_custom("ESP32-PICO-D4_Placa", "U", 20.32, ESP_ESQ, ESP_DIR),
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
+    "BTS7004-1EPP": simbolo_profet("BTS7004-1EPP"),
+    "BTS7008-1EPP": simbolo_profet("BTS7008-1EPP"),
 }
 
 
@@ -148,17 +169,51 @@ for i, (ref, val, a, b) in enumerate([
         ("F1", "3A", "BAT+", "BAT_F"), ("F2", "10A", "IGN", "ACC"), ("F3", "5A", "IGN", "FAROL_COM"),
         ("F4", "5A", "BAT+", "AUX"), ("F6", "10A", "BAT+", "FAN_F"), ("F7", "15A", "BAT+", "IGN_F")]):
     comp(ref, "Device:Fuse", val, 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
-comp("K1", "Relay:Relay_SPDT", "Relé do farol", 106.68, 147.32,
-     {"A1": "+12F", "A2": "K1_DRV", "11": "FAROL_COM", "12": "FAROL", "14": "POSICAO"})
-comp("K2", "Relay:Relay_SPDT", "Relé cooler", 147.32, 147.32,
-     {"A1": "FAN_DRV", "A2": "GND", "11": "FAN_F", "12": None, "14": "COOLER"})
-# relé principal: a botão de ignição só aciona a bobina (corrente da moto não passa mais pela chave)
-comp("K4", "Relay:Relay_SPDT", "Relé principal 30A", 0, 0, {"A1": "CHAVE", "A2": "GND", "11": "IGN_F", "12": None, "14": "IGN"})
-comp("D5", "Device:D", "1N4007", 0, 0, {"1": "CHAVE", "2": "GND"})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
 comp("C1", "Device:C_Polarized", "470µF 50V", 248.92, 76.2, {"1": "+12F", "2": "GND"})
 comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 233.68, 101.6, {"1": "+12F", "2": "GND", "3": "+5V"})
+# ---------------- chaves automotivas (PROFET+2): substituem os relés K1, K2, K4 e os MOSFETs do pisca
+OUTP = ("8", "9", "10", "12", "13", "14")
+
+
+def profet(ref, parte, vs, out, inn, den, is_, rgnd, cvs, valor=None):
+    pinos = {"15": vs, "1": f"{ref}_GND", "2": inn, "3": den, "4": is_}
+    pinos.update({n: out for n in OUTP})
+    comp(ref, "Agrale:" + parte, valor or parte, 0, 0, pinos)  # encapsulamento PG-TSDSO-14 (definir footprint no layout)
+    comp(rgnd, "Device:R", "47", 0, 0, {"1": f"{ref}_GND", "2": "GND"})       # RGND (datasheet)
+    comp(cvs, "Device:C", "100nF", 0, 0, {"1": vs, "2": "GND"})              # CVS (datasheet)
+
+
+# principal: o botão de ignição liga direto (divisor 10k/4,7k: entrada ≤ 5 V); desarma em curto e rearma desligando o botão
+profet("U3", "BTS7004-1EPP", "IGN_F", "IGN", "U3_IN", "U3_DEN", None, "R100", "C80")
+comp("R105", "Device:R", "10k", 0, 0, {"1": "CHAVE", "2": "U3_IN"})
+comp("R106", "Device:R", "4.7k", 0, 0, {"1": "U3_IN", "2": "GND"})
+comp("R110", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U3_DEN"})
+# farol à prova de falha: entrada puxada para ligado pelo próprio FAROL_COM; o ESP32 (Q43) desliga para a luz de posição
+profet("U4", "BTS7008-1EPP", "FAROL_COM", "FAROL", "FAROL_IN", "U4_DEN", None, "R101", "C81")
+comp("R107", "Device:R", "10k", 0, 0, {"1": "FAROL_COM", "2": "FAROL_IN"})
+comp("R108", "Device:R", "4.7k", 0, 0, {"1": "FAROL_IN", "2": "GND"})
+comp("R111", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U4_DEN"})
+comp("R46", "Device:R", "1k", 0, 0, {"1": "FAROL_CTL", "2": "FAROL_G"})
+comp("R47", "Device:R", "100k", 0, 0, {"1": "FAROL_G", "2": "GND"})
+comp("Q43", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAROL_G", "2": "GND", "3": "FAROL_IN"})
+# luz de posição: ligada pelo ESP32 junto com o desligamento do farol (motor parado)
+profet("U5", "BTS7008-1EPP", "FAROL_COM", "POSICAO", "U5_IN", "U5_DEN", None, "R102", "C82")
+comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FAROL_CTL", "2": "U5_IN"})
+comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
+# ventoinha (PWM do ESP32); interruptor térmico de reserva continua em paralelo pelo chicote
+profet("U6", "BTS7008-1EPP", "FAN_F", "COOLER", "U6_IN", "U6_DEN", None, "R103", "C83")
+comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
+comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
+# pisca: corrente das lâmpadas lida no IS (seta selecionada / lâmpada queimada)
+profet("U7", "BTS7008-1EPP", "ACC", "SETA", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
+comp("R115", "Device:R", "4.7k", 0, 0, {"1": "PISCA_CTL", "2": "U7_IN"})
+comp("R116", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "U7_DEN"})
+comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
+comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
+comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
+comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})            # DZ2 (datasheet): transientes da bateria
 comp("C21", "Device:C", "100nF", 248.92, 127.0, {"1": "+3V3", "2": "GND"})
 comp("R1", "Device:R", "DEFINIR", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
 comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC", "2": "ADC_NTC"})
@@ -177,11 +232,6 @@ comp("R73", "Device:R", "0Ω", 0, 0, {"1": "COMB_RET", "2": "GND"})
 comp("R71", "Device:R", "100k", 0, 0, {"1": "ACC", "2": "ADC_VBAT"})
 comp("R72", "Device:R", "22k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
 comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
-# relé do farol comandado pelo ESP32 (motor ligado = bateria carregando)
-comp("R46", "Device:R", "1k", 0, 0, {"1": "FAROL_CTL", "2": "FAROL_G"})
-comp("R47", "Device:R", "100k", 0, 0, {"1": "FAROL_G", "2": "GND"})
-comp("Q43", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAROL_G", "2": "GND", "3": "K1_DRV"})
-comp("D4", "Device:D", "1N4148", 0, 0, {"1": "+12F", "2": "K1_DRV"})
 comp("SW1", "Switch:SW_Push", "CAL", 213.36, 238.76, {"1": "CAL", "2": "GND"})
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
         "GPIO33": "CAL", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "Q0", "GPIO13": "Q1", "GPIO18": "Q2", "GPIO19": "Q3", "GPIO21": "Q4",
@@ -196,43 +246,26 @@ for k in range(8):
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 406.4, y, {"1": f"G{k}", "2": "GND", "3": topo})
     comp(f"R{50 + k}", "Device:R", "100", 431.8, y, {"1": f"Q{k}", "2": f"G{k}"})
     comp(f"R{60 + k}", "Device:R", "100k", 452.12, y, {"1": f"G{k}", "2": "GND"})
-comp("R40", "Device:R", "1k", 497.84, 50.8, {"1": "FAN_CTL", "2": "FAN_G"})
-comp("R43", "Device:R", "100k", 518.16, 50.8, {"1": "FAN_G", "2": "GND"})
-comp("Q40", "Transistor_FET:2N7002", "2N7002", 497.84, 76.2, {"1": "FAN_G", "2": "GND", "3": "FAN_B"})
-comp("R9", "Device:R", "2k2", 518.16, 76.2, {"1": "FAN_B", "2": "Q1_B"})
-comp("R10", "Device:R", "10k", 538.48, 76.2, {"1": "Q1_B", "2": "+12F"})
-comp("Q1", "Transistor_BJT:BC327", "BC327", 518.16, 101.6, {"1": "FAN_DRV", "2": "Q1_B", "3": "+12F"})
-comp("D2", "Device:D", "1N4148", 538.48, 101.6, {"1": "FAN_DRV", "2": "GND"})
 comp("R41", "Device:R", "1k", 497.84, 142.24, {"1": "RES_CTL", "2": "RES_G"})
 comp("R45", "Device:R", "100k", 518.16, 142.24, {"1": "RES_G", "2": "GND"})
 comp("Q41", "Transistor_FET:2N7002", "2N7002", 497.84, 167.64, {"1": "RES_G", "2": "GND", "3": "RES_B"})
 comp("R44", "Device:R", "2k2", 518.16, 167.64, {"1": "RES_B", "2": "Q42_B"})
 comp("R42", "Device:R", "10k", 538.48, 167.64, {"1": "Q42_B", "2": "+12F"})
 comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 518.16, 193.04, {"1": "Q42_B", "2": "+12F", "3": "RESERVA"})
-# pisca eletrônico: ESP32 liga e desliga o SETA (lâmpadas incandescentes; serve também para LED)
-comp("R87", "Device:R", "1k", 0, 0, {"1": "PISCA_CTL", "2": "PISCA_G"})
-comp("R88", "Device:R", "100k", 0, 0, {"1": "PISCA_G", "2": "GND"})
-comp("Q47", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_G", "2": "GND", "3": "PISCA_B"})
-comp("R89", "Device:R", "1k", 0, 0, {"1": "PISCA_B", "2": "Q46_G"})
-comp("R90", "Device:R", "10k", 0, 0, {"1": "Q46_G", "2": "ACC"})
-comp("Q46", "Transistor_FET:IRF4905", "IRF4905", 0, 0, {"1": "Q46_G", "2": "SETA", "3": "ACC"})
-# leitura do comando de seta (punho em E/D puxa o SETA para o terra pelas lâmpadas)
-comp("R86", "Device:R", "10k", 0, 0, {"1": "+12F", "2": "SETA"})
-comp("R84", "Device:R", "47k", 0, 0, {"1": "SETA", "2": "SETA_SENSE"})
-comp("R85", "Device:R", "10k", 0, 0, {"1": "SETA_SENSE", "2": "GND"})
 comp("F20", "Device:Polyfuse", "PTC 0.5A", 518.16, 228.6, {"1": "+12F", "2": "MOST_12V"})
 TEXTOS_PCB = [(20.32, 25.4, "Conectores"), (93.98, 25.4, "Fusíveis e relés"), (198.12, 25.4, "Alimentação e entradas"),
               (292.1, 25.4, "ESP32"), (375.92, 25.4, "Mostrador de combustível (sensor virtual 0–190Ω)"),
               (492.76, 25.4, "Acionamentos")]
 NOTA_PCB = ("ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
-            "Relé principal K4: a botão de ignição só aciona a bobina (F1 3A); a corrente da moto passa por F7 15A e pelo contato de K4. "
-            "Farol à prova de falha: K1 em repouso acende o FAROL; o ESP32 aciona K1 (luz de posição) só com a chave ligada e o motor parado "
-            "(bateria < ~13,3 V). ESP32 sem energia ou travado = farol aceso. "
-            "Ventoinha: fusível próprio F6; interruptor térmico de reserva no chicote em paralelo com K2; firmware liga a ventoinha se o NTC sair da faixa. "
-            "Pisca: Q46 comandado pelo ESP32 (~1,5 Hz); SETA_SENSE indica seta selecionada no punho (pisca rápido se uma lâmpada queimar). "
-            "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73 (junto do ESP32). "
-            "Conectores: J1 Deutsch DT15-12PA, J2 DT15-6P, J3 rabicho do DTP04-2P (25 A). "
-            "R1 depende do sensor NTC: definir após medir. Firmware e mapa de pinos: draw.io, página Central ESP32.")
+            "Sem relés: chaves automotivas Infineon PROFET+2 (U3 BTS7004-1EPP principal; U4–U7 BTS7008-1EPP farol, posição, ventoinha, pisca), "
+            "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
+            "U3: o botão de ignição liga direto (corrente da moto por F7 15A); rearmar = desligar e ligar o botão. "
+            "Farol à prova de falha: U4 fica ligado pelo próprio FAROL_COM; com o motor parado o ESP32 (FAROL_CTL) desliga U4 e liga U5 (posição). "
+            "Ventoinha: U6 por PWM (FAN_CTL); interruptor térmico de reserva no chicote em paralelo. "
+            "Pisca: U7 (PISCA_CTL); IS -> SETA_SENSE mede a corrente das lâmpadas (nenhuma seta = 0, lâmpada queimada = metade). "
+            "Ilha térmica de cada chave em ~4–6 cm² de cobre com vias; cobre 2 oz. "
+            "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
+            "Conectores: J1 Deutsch DT15-12PA, J2 DT15-6P, J3 rabicho do DTP04-2P (25 A). R1 depende do sensor NTC: definir após medir.")
 
 
 # ----------------------------------------------------------- Chicote (dados)
