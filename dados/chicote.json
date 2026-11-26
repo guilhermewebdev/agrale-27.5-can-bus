@@ -30,16 +30,6 @@
    "pinos": 2,
    "modelo": "Deutsch DT06-2S / DT04-2P"
   },
-  "X_SETA_DE": {
-   "descricao": "Seta dianteira esquerda",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_SETA_DD": {
-   "descricao": "Seta dianteira direita",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
   "X_PAINEL1": {
    "descricao": "Painel — indicadores",
    "pinos": 6,
@@ -188,23 +178,19 @@
    "regiao": "Centro"
   },
   "J2": {
-   "descricao": "Caixa traseira — alimentação da caixa da frente (fusível F3 15 A)",
-   "pinos": 2,
+   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador e buzina",
+   "pinos": 4,
    "caixa": "traseira",
    "livres": [
-    2
+    4
    ],
-   "modelo": "Deutsch DT06-2S no chicote ↔ DT04-2P com flange na parede da caixa; rabicho GXL 1,5 mm² soldado na placa (furo de ancoragem)"
+   "modelo": "Deutsch DT06-4S no chicote ↔ DT04-4P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
   },
   "J4": {
-   "descricao": "Caixa da frente — chicote da frente: setas dianteiras, painel, mostrador e buzina",
-   "pinos": 12,
+   "descricao": "Caixa da frente — chicote do painel (indicadores e iluminação)",
+   "pinos": 8,
    "caixa": "frente",
-   "livres": [
-    11,
-    12
-   ],
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
+   "modelo": "Deutsch DT06-08SA no chicote ↔ DT04-08PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
   },
   "J5": {
    "descricao": "Caixa da frente — tronco para o centro: alimentação, terra e corta-corrente",
@@ -267,6 +253,20 @@
     2
    ],
    "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR"
+  },
+  "J13": {
+   "descricao": "Caixa da frente — seta dianteira esquerda",
+   "pinos": 2,
+   "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "caixa": "frente",
+   "direto": true
+  },
+  "J14": {
+   "descricao": "Caixa da frente — seta dianteira direita",
+   "pinos": 2,
+   "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "caixa": "frente",
+   "direto": true
   }
  },
  "redes": {
@@ -291,6 +291,10 @@
     ],
     [
      "X_PLACA2",
+     1
+    ],
+    [
+     "X_MOSTRADOR",
      1
     ]
    ],
@@ -388,16 +392,12 @@
    "cor": "WHGN",
    "pinos": [
     [
+     "J2",
+     3
+    ],
+    [
      "X_BUZINA",
      1
-    ],
-    [
-     "J10",
-     6
-    ],
-    [
-     "J4",
-     10
     ]
    ],
    "bitola": 0.75
@@ -539,7 +539,7 @@
     ],
     [
      "J4",
-     8
+     7
     ]
    ],
    "bitola": 1.0
@@ -614,11 +614,11 @@
      2
     ],
     [
-     "X_SETA_DD",
+     "J14",
      2
     ],
     [
-     "X_SETA_DE",
+     "J13",
      2
     ],
     [
@@ -740,12 +740,12 @@
    "cor": "BNWH",
    "pinos": [
     [
-     "X_MOSTRADOR",
+     "J2",
      2
     ],
     [
-     "J4",
-     7
+     "X_MOSTRADOR",
+     2
     ]
    ],
    "bitola": 0.5
@@ -791,7 +791,7 @@
     ],
     [
      "J4",
-     9
+     8
     ]
    ],
    "bitola": 0.5
@@ -818,7 +818,7 @@
      4
     ],
     [
-     "X_SETA_DD",
+     "J14",
      1
     ],
     [
@@ -836,7 +836,7 @@
      6
     ],
     [
-     "X_SETA_DE",
+     "J13",
      1
     ],
     [
@@ -886,10 +886,6 @@
     [
      "X_PAINEL2",
      2
-    ],
-    [
-     "X_MOSTRADOR",
-     1
     ],
     [
      "J4",
@@ -1070,6 +1066,16 @@
    ],
    "bitola": "malha",
    "cabo": "CAN"
+  },
+  "SW_BUZINA": {
+   "cor": "WHYE",
+   "pinos": [
+    [
+     "J10",
+     6
+    ]
+   ],
+   "bitola": 0.5
   }
  },
  "blocos": [
@@ -1116,15 +1122,15 @@
    "regiao": "Frente",
    "nome": "Seta dianteira esquerda",
    "conectores": [
-    "X_SETA_DE"
+    "J13"
    ],
    "componentes": [
     {
      "lib": "Device:Lamp",
      "valor": "Seta dianteira esquerda",
      "pinos": {
-      "2": "X_SETA_DE.1",
-      "1": "X_SETA_DE.2"
+      "2": "J13.1",
+      "1": "J13.2"
      }
     }
    ],
@@ -1138,15 +1144,15 @@
    "regiao": "Frente",
    "nome": "Seta dianteira direita",
    "conectores": [
-    "X_SETA_DD"
+    "J14"
    ],
    "componentes": [
     {
      "lib": "Device:Lamp",
      "valor": "Seta dianteira direita",
      "pinos": {
-      "2": "X_SETA_DD.1",
-      "1": "X_SETA_DD.2"
+      "2": "J14.1",
+      "1": "J14.2"
      }
     }
    ],
@@ -1239,7 +1245,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Frente",
+   "regiao": "Centro",
    "nome": "Buzina",
    "conectores": [
     "X_BUZINA"
@@ -1341,7 +1347,7 @@
    "saida": "D"
   },
   {
-   "regiao": "Frente",
+   "regiao": "Centro",
    "nome": "Mostrador de combustível",
    "conectores": [
     "X_MOSTRADOR"

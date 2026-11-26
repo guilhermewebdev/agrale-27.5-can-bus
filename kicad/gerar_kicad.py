@@ -199,7 +199,8 @@ comp, profet = PCB.comp, PCB.profet
 comp("J1", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA)", 40.64, 81.28, {
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (rabicho do DT04-2P)", 0, 0, {"1": "FRENTE_12V", "2": None})
+comp("J2", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (rabicho do DT04-4P)", 0, 0,
+     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": None})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
 comp("J6", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel)", 0, 0,
@@ -291,12 +292,32 @@ comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 213.36, 238.76, {"1": "CAL", "
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
+# buzina (no quadro, junto do mostrador): o botão do punho chega pela rede; chave automotiva no ACC
+profet("U14", "BTS7008-1EPP", "ACC", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
+comp("R191", "Device:R", "4.7k", 0, 0, {"1": "BUZ_CTL", "2": "U14_IN"})
+comp("R192", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U14_DEN"})
+# mostrador de combustível (na aba do tanque): sensor virtual 0–190 Ω, escada de 8 degraus; dois 74HC595 em cadeia (3 pinos):
+# U12 comanda a escada, U13 a buzina (saídas livres para o futuro)
+for u, ser, qh2 in (("U12", "SR_DADOS", "SR_CADEIA"), ("U13", "SR_CADEIA", None)):
+    comp(u, "74xx:74HC595", "74HC595", 0, 0, {"16": "+3V3", "8": "GND", "14": ser, "11": "SR_CLK", "12": "SR_LATCH",
+                                             "13": "GND", "10": "+3V3", "9": qh2,
+                                             **({"15": "ESC0", "1": "ESC1", "2": "ESC2", "3": "ESC3", "4": "ESC4", "5": "ESC5",
+                                                 "6": "ESC6", "7": "ESC7"} if u == "U12" else
+                                                {"15": "BUZ_CTL", "1": None, "2": None, "3": None, "4": None, "5": None, "6": None, "7": None})})
+comp("C93", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
+comp("C94", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
+comp("R193", "Device:R", "100k", 0, 0, {"1": "BUZ_CTL", "2": "GND"})
+for k in range(8):
+    topo = "MOST_SIG" if k == 0 else f"T{k}"
+    base = "GND" if k == 7 else f"T{k + 1}"
+    comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 0, 0, {"1": topo, "2": base})
+    comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
 # rede CAN até a caixa da frente
 PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
         "GPIO33": "NTC_RAW", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "SETA_TE_CTL", "GPIO13": "SETA_TD_CTL",
-        "GPIO18": "ENT_NEUTRO", "GPIO19": "ENT_OLEO", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": None, "GPIO25": None,
-        "GPIO26": "FAN_CTL", "GPIO27": None, "GPIO14": "FREIO_CTL", "GPIO0": "CAL", "GPIO15": "TEMP_CAIXA"}
+        "GPIO18": "ENT_NEUTRO", "GPIO19": "ENT_OLEO", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS", "GPIO25": "SR_CLK",
+        "GPIO26": "FAN_CTL", "GPIO27": "SR_LATCH", "GPIO14": "FREIO_CTL", "GPIO0": "CAL", "GPIO15": "TEMP_CAIXA"}
 comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 312.42, 101.6,
      {str(i + 1): _ESP[n] for i, n in enumerate(ESP_ESQ + ESP_DIR)})
 NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
@@ -304,13 +325,14 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A) e F6 (ventoinha 10 A): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3). "
+            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque). "
+            "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
             "Sensores de neutro e óleo: entradas do ESP32 (Q50/Q51), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~105 °C (desliga ~102 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Deutsch DT04-12PA (J1), DT04-2P (J2), DTP04-2P (J3, cabo da bateria) e M12 de painel (J6, CAN) na parede da caixa; rabichos de fio GXL soldados na placa em J1, J2, J3 e J6, cada um passando por um furo de ancoragem; os fios são presos de novo na caixa, antes do conector. Placa com verniz protetor. "
+            "Conectores: Deutsch DT04-12PA (J1), DT04-4P (J2), DTP04-2P (J3, cabo da bateria) e M12 de painel (J6, CAN) na parede da caixa; rabichos de fio GXL soldados na placa em J1, J2, J3 e J6, cada um passando por um furo de ancoragem; os fios são presos de novo na caixa, antes do conector. Placa com verniz protetor. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO15; aviso pela rede (o painel fica na frente).")
 
 

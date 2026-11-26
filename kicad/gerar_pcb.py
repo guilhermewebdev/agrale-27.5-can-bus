@@ -89,7 +89,7 @@ def preparar_biblioteca():
         "Fios_Soldados_12x1.5mm2": ("12 fios de 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-12PA da caixa)",
                                     12, 5.08, 1.8, 3.0, 3.2, 4.0),
         **{f"Fios_Soldados_{n}x1.5mm2": (f"{n} fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o conector da parede da caixa)",
-                                         n, 5.08, 1.8, 3.0, 3.2, 4.0) for n in (2, 3, 4, 5, 6)},
+                                         n, 5.08, 1.8, 3.0, 3.2, 4.0) for n in (2, 3, 4, 5, 6, 8)},
         "Fios_Soldados_2x2.5mm2": ("2 fios de 2,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DTP04-2P da caixa)",
                                    2, 7.62, 2.4, 4.0, 3.8, 4.6),
     }
@@ -119,8 +119,8 @@ def preparar_biblioteca():
 
 
 # rabichos do chicote soldados na placa (furo de ancoragem), por conector
-FIOS = {"J1": 12, "J2": 2, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
-        "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5}
+FIOS = {"J1": 12, "J2": 4, "J3": "Fios_Soldados_2x2.5mm2", "J4": 8, "J5": 3, "J6": 5,
+        "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
 FIOS = {k: v if isinstance(v, str) else f"Fios_Soldados_{v}x1.5mm2" for k, v in FIOS.items()}
 
 
@@ -169,10 +169,12 @@ def blocos():
          ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
         [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
+        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
+        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
          ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51"])],
         [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
@@ -221,7 +223,7 @@ class Placa:
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F"],
+                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)")
 
 

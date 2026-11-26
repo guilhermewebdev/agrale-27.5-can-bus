@@ -161,8 +161,8 @@ def desenhar(pcb, globais):
     D.por("J1", "1", 45.72, 60.96)
     D.por("J3", "1", 45.72, 104.14)
     D.por("J2", "1", 45.72, 114.3)
-    D.por("J6", "1", 45.72, 124.46)
-    for ref, n in (("J1", 12), ("J3", 2), ("J2", 2), ("J6", 5)):
+    D.por("J6", "1", 45.72, 129.54)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 4), ("J6", 5)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -274,6 +274,26 @@ def desenhar(pcb, globais):
     can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
     em_linha(D, ("R180", "R181"), 167.64, 116.84)
     entradas(D, [("R140", "R141", "R142", "R143", "Q50"), ("R144", "R145", "R146", "R147", "Q51")], 101.6, 134.62)
+    # ======================= Mostrador (escada de 8 degraus) e buzina
+    xr = 360.68
+    for k in range(8):
+        yk = 45.72 + 25.4 * k
+        D.por(f"R{30 + k}", "1", xr, yk)
+        if k == 0:
+            E("R30.1", direcao=(0, -1))
+        else:
+            D.fio(f"R{29 + k}.2", f"R{30 + k}.1")
+        q = f"Q{20 + k}"
+        D.por(q, "3", 370.84, yk, my=True)
+        D.fio(f"R{30 + k}.1", f"{q}.3")
+        E(f"{q}.2")
+        E(f"{q}.1", 10.16)
+        if k == 7:
+            E("R37.2")
+    ci(D, "U12", "14", 213.36, 271.78)
+    ci(D, "U13", "14", 289.56, 271.78)
+    em_linha(D, ("C93", "C94", "R193"), 203.2, 320.04)
+    chave(D, "U14", 386.08, 279.4, "R191", None, "R192", "R190", "C190")
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
     xc = 497.84
     for k, args in enumerate((("U3", "R105", "R106", "R110", "R100", "C80"),
@@ -329,7 +349,9 @@ PENDENCIAS = [
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 142.24, "Conectores")]
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 147.32, "Conectores"),
+          (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
+          (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
 
 
 def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — PCB", blocos=None, pendencias=None,
