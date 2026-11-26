@@ -131,9 +131,9 @@ def footprint_de(c):
         return ""
     if ref in FIOS:
         return FIOS[ref]
-    if ref == "U1":
+    if lib == "Agrale:Buck_5V":
         return "Modulo_Buck_PROVISORIO"
-    if ref == "U2":
+    if lib == "Agrale:ESP32-PICO-D4_Placa":
         return "ESP32-PICO-D4_Placa_PROVISORIO"
     if lib.startswith("Agrale:BTS"):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
@@ -211,12 +211,12 @@ def preencher(caminho):
 class Placa:
     """Uma placa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivo de saída."""
 
-    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome):
+    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None):
         self.nome, self.pasta, self.tabela, self.raiz, self.folha = nome, pasta, tabela, raiz, folha
         self.blocos, self.gnd, self.titulo = blocos, gnd, titulo
         self.principal, self.potencia = principal, potencia        # redes de trilha larga (1,5 mm e 1,0 mm)
         self.prefixo = f"/{folha_nome}/"                           # redes locais da folha da placa
-        self.sch = os.path.join(pasta, nome + ".kicad_sch")
+        self.sch = sch or os.path.join(pasta, nome + ".kicad_sch")   # esquema do projeto (nomes das redes)
         self.pcb = os.path.join(pasta, nome + ".kicad_pcb")
 
 
@@ -251,6 +251,7 @@ def gerar(P=TRASEIRA):
             board.Add(nets[nome])
         return nets[nome]
     por_ref = {c["ref"]: c for c in P.tabela if not c["ref"].startswith("#")}
+    esps = {r for r, c in por_ref.items() if c["lib"] == "Agrale:ESP32-PICO-D4_Placa"}   # placa ESP32 em barras de pinos
     fps = {}
     for ref, c in por_ref.items():
         fp = pcbnew.FootprintLoad(LIB, c["fp"].split(":")[1])
@@ -307,12 +308,13 @@ def gerar(P=TRASEIRA):
 
     def bloco_esp(titulo, rs):
         """Placa ESP32 sobre barras de pinos fêmea: componentes SMD baixos ficam embaixo dela, entre as fileiras."""
-        w2, h2, cx2, cy2 = medir("U2")
-        baixos = [r for r in rs if r != "U2" and footprint_de(por_ref[r]).startswith(("R_", "C_", "SOT-23", "D_SOD"))]
-        outros = [r for r in rs if r != "U2" and r not in baixos]
+        esp = next(r for r in rs if r in esps)
+        w2, h2, cx2, cy2 = medir(esp)
+        baixos = [r for r in rs if r != esp and footprint_de(por_ref[r]).startswith(("R_", "C_", "SOT-23", "D_SOD"))]
+        outros = [r for r in rs if r != esp and r not in baixos]
         dentro, _, _, sobra = prateleiras(baixos, w2 - 4, hmax=h2 - 2 * 3.4)
         fora, wf, hf, _ = prateleiras(outros + sobra, w2)
-        itens = [("U2", 0, 1 + cx2, TITULO + cy2)]
+        itens = [(esp, 0, 1 + cx2, TITULO + cy2)]
         itens += [(r, a, 1 + 2 + x, TITULO + 3.4 + y) for r, a, x, y in dentro]
         itens += [(r, a, 1 + x, TITULO + h2 + GAP + y) for r, a, x, y in fora]
         return dict(titulo=titulo, w=w2 + 2, h=TITULO + h2 + GAP + hf + 1, itens=itens)
@@ -359,7 +361,7 @@ def gerar(P=TRASEIRA):
             for t, _, rs in linha:
                 if t in ("CHICOTE", "FUSÍVEIS"):
                     continue
-                resto.append(bloco_esp(t, rs) if "U2" in [r if not isinstance(r, tuple) else r[0] for r in rs] else bloco(t, rs))
+                resto.append(bloco_esp(t, rs) if esps & {r if not isinstance(r, tuple) else r[0] for r in rs} else bloco(t, rs))
     resto.sort(key=lambda b: -b["h"])
     melhor = None
     for W in [max(b["w"] for b in fusiveis + resto) + 2 * k for k in range(80)]:
@@ -458,7 +460,7 @@ def gerar(P=TRASEIRA):
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)
-    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: U1, U2)")
+    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: fonte 5 V e placa ESP32)")
 
 
 if __name__ == "__main__":

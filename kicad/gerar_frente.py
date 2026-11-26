@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Gera o projeto KiCad da caixa da frente (kicad/frente): folha raiz + folha Caixa da frente (PCB).
+"""Gera a folha Caixa da frente (PCB) do projeto KiCad "agrale" (junto com as folhas Chicote e Caixa traseira).
+A placa da frente fica em kicad/frente/frente.kicad_pcb.
 
 Versão com rede CAN (ver REDE-CAN.md): a caixa da frente fica atrás do farol e cuida do farol, posição,
 setas dianteiras, painel, mostrador de combustível e da leitura dos punhos; conversa com a caixa traseira pela rede CAN.
@@ -7,18 +8,30 @@ Os conectores J4/J5 levam exatamente as redes de dados/chicote.json (conferido a
 """
 import json
 import os
+import re
 
 import gerar_kicad as g
 import pcb_desenho as pd
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-PASTA = os.path.join(AQUI, "frente")
-PROJETO = "frente"
+PASTA = os.path.join(AQUI, "frente")          # placa, fabricação e imagens da caixa da frente
+ARQ = "caixa-frente.kicad_sch"
 FOLHA = "Caixa da frente (PCB)"
-RAIZ, F_PCB = g.U("raiz-frente"), g.U("folha-frente")
+RAIZ, F_PCB = g.U("raiz"), g.U("folha-frente")
 
-FRENTE = g.Tabela()
-comp, profet = FRENTE.comp, FRENTE.profet
+
+def N(ref):
+    """Referência no projeto: as peças da frente usam a série 200 (U2 -> U202, R100 -> R300) para não repetir as da traseira;
+    J4/J5 (conectores do chicote) e as marcas de alimentação mantêm o nome."""
+    if ref.startswith("#") or ref in ("J4", "J5"):
+        return ref
+    m = re.fullmatch(r"([A-Z]+)(\d+)", ref)
+    return f"{m.group(1)}{int(m.group(2)) + 200}"
+
+
+ORIG = g.Tabela()                              # tabela com a numeração local (usada no desenho)
+comp, profet = ORIG.comp, ORIG.profet
+FRENTE = ORIG                                  # trocada pela tabela renumerada no fim do módulo
 
 # ------------------------------------------------------------------ conectores (rabichos soldados na placa)
 comp("J4", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA)", 0, 0, {
@@ -36,9 +49,8 @@ comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
 comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 0, 0, {"1": "BUCK_IN", "2": "GND", "3": "+5V"})
 comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
 comp("C21", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
-comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
-comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
-comp("#FLG03", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+3V3"})
+comp("#FLG04", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
+comp("#FLG05", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+3V3"})
 # ------------------------------------------------------------------ chaves automotivas (PROFET+2 BTS7008-1EPP, VS = FRENTE_12V)
 # farol baixo à prova de falha: entrada puxada para ligado pelo 12 V da placa (+12F, divisor 10k/4,7k);
 # o ESP32 (BAIXO_CTL -> Q43) desliga para a luz de posição (motor parado) ou quando o seletor está no alto
@@ -73,10 +85,10 @@ comp("R120", "Device:R", "10k", 0, 0, {"1": "+12F", "2": "U8_IN"})
 comp("R121", "Device:R", "4.7k", 0, 0, {"1": "U8_IN", "2": "GND"})
 comp("R122", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U8_DEN"})
 # ------------------------------------------------------------------ comandos dos punhos (o contato liga o ACC_F na entrada)
-FRENTE.entrada(("R140", "R141", "R142", "R143", "Q50"), "SEL_ALTO", "ENT_ALTO", "ACC_F", False)
-FRENTE.entrada(("R144", "R145", "R146", "R147", "Q51"), "FREIO_D", "ENT_FREIO_D", "ACC_F", False)
-FRENTE.entrada(("R148", "R149", "R150", "R151", "Q52"), "SW_SETA_E", "ENT_SETA_E", "ACC_F", False)
-FRENTE.entrada(("R152", "R153", "R154", "R155", "Q53"), "SW_SETA_D", "ENT_SETA_D", "ACC_F", False)
+ORIG.entrada(("R140", "R141", "R142", "R143", "Q50"), "SEL_ALTO", "ENT_ALTO", "ACC_F", False)
+ORIG.entrada(("R144", "R145", "R146", "R147", "Q51"), "FREIO_D", "ENT_FREIO_D", "ACC_F", False)
+ORIG.entrada(("R148", "R149", "R150", "R151", "Q52"), "SW_SETA_E", "ENT_SETA_E", "ACC_F", False)
+ORIG.entrada(("R152", "R153", "R154", "R155", "Q53"), "SW_SETA_D", "ENT_SETA_D", "ACC_F", False)
 # ------------------------------------------------------------------ painel e mostrador: dois 74HC595 em cadeia (3 pinos do ESP32)
 for u, ser, qh2 in (("U9", "SR_DADOS", "SR_CADEIA"), ("U10", "SR_CADEIA", None)):
     comp(u, "74xx:74HC595", "74HC595", 0, 0, {"16": "+3V3", "8": "GND", "14": ser, "11": "SR_CLK", "12": "SR_LATCH",
@@ -112,7 +124,7 @@ comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA",
 comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
 comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 0, 0, {"1": "CAL", "2": "GND"})
-FRENTE.can("U11", "C150", "C151", "R160", "R161", "C152", "D11")
+ORIG.can("U11", "C150", "C151", "R160", "R161", "C152", "D11")
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "SETA_SENSE", "GPIO35": "ADC_VBAT_F", "GPIO32": "ENT_ALTO",
         "GPIO33": "ENT_SETA_E", "GPIO36": "TEMP_CAIXA", "GPIO39": "ENT_FREIO_D", "GPIO4": "SETA_E_CTL", "GPIO13": "SETA_D_CTL",
         "GPIO18": "SR_CLK", "GPIO19": "SR_LATCH", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS",
@@ -146,8 +158,8 @@ BLOCOS = [(25.4, 30.48, 76.2, 127.0, "Conectores"), (83.82, 30.48, 190.5, 83.82,
           (431.8, 30.48, 556.26, 360.68, "Chaves automotivas (PROFET+2): farol baixo/alto, posição, setas, ACC_F")]
 
 
-def desenhar():
-    D = pd.Desenho(FRENTE, set())
+def desenhar(globais):
+    D = pd.Desenho(ORIG, globais)
     E = D.etiqueta
     # conectores
     D.por("J4", "1", 45.72, 60.96)
@@ -226,15 +238,18 @@ def desenhar():
     pd.em_linha(D, ("R117", "R118"), 449.58, y, passo=12.7)
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
-    for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
+    for i, fl in enumerate(("#FLG04", "#FLG05")):
         D.por(fl, "1", 510.54 + 10.16 * i, 353.06)
         E(fl + ".1", direcao=(0, 1))
-    faltam = [f"{c['ref']}.{p}" for c in FRENTE for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
+    faltam = [f"{c['ref']}.{p}" for c in ORIG for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
     assert not faltam, f"pinos sem ligação no desenho da caixa da frente: {faltam}"
-    for c in FRENTE:
+    for c in ORIG:
         for p, rede in c["pinos"].items():
             x, y, *_ = D.ponta(f"{c['ref']}.{p}")
             D.F.pontas.append((x, y, rede))
+    # numeração do projeto (série 200)
+    D.pos = {N(k): v for k, v in D.pos.items()}
+    D.c = {N(k): dict(v, ref=N(k)) for k, v in D.c.items()}
     return D
 
 
@@ -251,47 +266,34 @@ def conferir_chicote():
     return erros
 
 
-def gerar():
+def gerar_folha(globais):
+    """Grava caixa-frente.kicad_sch (folha do projeto agrale). globais: redes que passam pelo chicote (J4/J5) e o GND."""
     import chicote_desenho as cd
     import gerar_pcb
     os.makedirs(PASTA, exist_ok=True)
     erros = conferir_chicote()
     assert not erros, f"caixa da frente diferente do chicote: {erros}"
-    gerar_pcb.preparar_biblioteca()
+    for c in ORIG:
+        c["fp"] = ("Agrale:" + gerar_pcb.footprint_de(c)) if not c["ref"].startswith("#") else ""
     for c in FRENTE:
         c["fp"] = ("Agrale:" + gerar_pcb.footprint_de(c)) if not c["ref"].startswith("#") else ""
-    D = desenhar()
+    D = desenhar(globais)
     erros = cd.validar(D.F)
     assert not erros, f"curto no desenho da caixa da frente: {erros[:5]}"
-    gravar = lambda nome, doc: open(os.path.join(PASTA, nome), "w", encoding="utf-8").write(g.escrever(doc) + "\n")
-    gravar("caixa-frente.kicad_sch", pd.emitir(D, RAIZ, F_PCB, NOTA, projeto=PROJETO, titulo="Caixa da frente — PCB", blocos=BLOCOS,
-                                               pendencias=PENDENCIAS, pend_xy=(198.12, 236.22, 325.12), nota_y=378))
-    q, f2, FONTE = g.q, g.f2, g.FONTE
-    folha = ["sheet", ["at", "30", "50"], ["size", "80", "40"], ["fields_autoplaced", "yes"],
-             ["stroke", ["width", "0.1524"], ["type", "solid"]], ["fill", ["color", "0", "0", "0", "0.0000"]], ["uuid", F_PCB],
-             ["property", '"Sheetname"', q(FOLHA), ["at", "30", "49.3", "0"], FONTE + [["justify", "left", "bottom"]]],
-             ["property", '"Sheetfile"', '"caixa-frente.kicad_sch"', ["at", "30", "90.6", "0"], FONTE + [["justify", "left", "top"]]],
-             ["instances", ["project", q(PROJETO), ["path", q("/" + RAIZ), ["page", '"2"']]]]]
-    gravar(PROJETO + ".kicad_sch", ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
-                                    ["uuid", RAIZ], ["paper", '"A4"'],
-                                    ["title_block", ["title", '"Agrale — caixa da frente (rede CAN)"'], ["company", '"Agrale"']],
-                                    ["lib_symbols"], folha,
-                                    ["text", q("Caixa da frente: farol, posição, setas dianteiras, painel, mostrador e comandos dos punhos.\n"
-                                               "Conversa com a caixa traseira (projeto kicad/agrale) pela rede CAN; chicote em kicad/chicote.kicad_sch (plugues P4/P5)."),
-                                     ["exclude_from_sim", "no"], ["at", "30", "110", "0"], FONTE + [["justify", "left", "top"]], ["uuid", g.U("raiz-frente-txt")]],
-                                    ["sheet_instances", ["path", '"/"', ["page", '"1"']]]])
-    with open(os.path.join(PASTA, "sym-lib-table"), "w", encoding="utf-8") as f:
-        f.write('(sym_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/../Agrale.kicad_sym")(options "")(descr "Símbolos do projeto"))\n)\n')
+    with open(os.path.join(AQUI, ARQ), "w", encoding="utf-8") as f:
+        f.write(g.escrever(pd.emitir(D, RAIZ, F_PCB, NOTA, projeto=g.PROJETO, titulo="Caixa da frente — PCB", blocos=BLOCOS,
+                                     pendencias=PENDENCIAS, pend_xy=(198.12, 236.22, 325.12), nota_y=378)) + "\n")
     with open(os.path.join(PASTA, "fp-lib-table"), "w", encoding="utf-8") as f:
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/../Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
-    pro = os.path.join(PASTA, PROJETO + ".kicad_pro")
-    if not os.path.exists(pro):
-        with open(pro, "w", encoding="utf-8") as f:
-            f.write('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 1\n  }\n}\n' % PROJETO)
-    print(f"Caixa da frente: {len(FRENTE)} componentes")
+    return len(FRENTE)
 
 
 def blocos():
+    chave = lambda u, extra: [u] + extra
+    return [(x, [[(t, w, [N(r) for r in rs]) for t, w, rs in linha] for linha in col]) for x, col in _blocos()]
+
+
+def _blocos():
     chave = lambda u, extra: [u] + extra
     return [
         (4, [[("CHICOTE", 16, ["J5", "J4"])]]),
@@ -310,11 +312,13 @@ def blocos():
 
 def placa():
     import gerar_pcb
-    return gerar_pcb.Placa(PROJETO, PASTA, FRENTE, RAIZ, F_PCB, blocos, ("J5", "2"), "Caixa da frente",
+    return gerar_pcb.Placa("frente", PASTA, FRENTE, RAIZ, F_PCB, blocos, ("J5", "2"), "Caixa da frente",
                            principal=["FRENTE_12V"],
                            potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
-                           folha_nome=FOLHA)
+                           folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"))
 
 
-if __name__ == "__main__":
-    gerar()
+FRENTE = g.Tabela(dict(c, ref=N(c["ref"])) for c in ORIG)   # tabela do projeto (placa, verificação, fabricação)
+_REF = re.compile(r"\b(U|Q|R|D|C)(\d+)\b")
+NOTA = _REF.sub(lambda m: N(m.group(0)), NOTA)
+PENDENCIAS = [_REF.sub(lambda m: N(m.group(0)), p) for p in PENDENCIAS]

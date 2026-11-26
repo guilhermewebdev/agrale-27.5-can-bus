@@ -102,5 +102,36 @@ def rotear(P=None, passes=100):
     print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
 
 
+def drc(P):
+    """DRC com conferência contra o esquema. O projeto tem uma folha por caixa e uma placa por caixa: numa cópia
+    temporária, as peças da outra caixa ficam "fora da placa" e a placa vira a placa do projeto."""
+    import re, tempfile
+    import gerar_kicad as g
+    tmp = tempfile.mkdtemp()
+    outra = "caixa-frente.kicad_sch" if P.nome == g.PROJETO else "caixa-traseira.kicad_sch"
+    for f in os.listdir(AQUI):
+        if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_sym")) or f in ("sym-lib-table", "fp-lib-table"):
+            t = open(os.path.join(AQUI, f), encoding="utf-8").read()
+            if f == outra:
+                t = t.replace("(on_board yes)", "(on_board no)")
+            open(os.path.join(tmp, f), "w", encoding="utf-8").write(t)
+    shutil.copy(P.pcb, os.path.join(tmp, g.PROJETO + ".kicad_pcb"))
+    os.symlink(os.path.join(AQUI, "Agrale.pretty"), os.path.join(tmp, "Agrale.pretty"))
+    rpt = os.path.join(tmp, "drc.rpt")
+    subprocess.run(["kicad-cli", "pcb", "drc", "--schematic-parity", "-o", rpt, os.path.join(tmp, g.PROJETO + ".kicad_pcb")],
+                   capture_output=True)
+    txt = open(rpt, encoding="utf-8").read()
+    tipos = {}
+    for t in re.findall(r"^\[(\w+)\]", txt, re.M):
+        tipos[t] = tipos.get(t, 0) + 1
+    desc = re.search(r"Found (\d+) unconnected", txt)
+    par = re.search(r"Found (\d+) Footprint errors", txt)
+    cosm = {"silk_overlap", "silk_over_copper", "silk_edge_clearance"}
+    graves = {k: v for k, v in tipos.items() if k not in cosm}
+    shutil.rmtree(tmp, ignore_errors=True)
+    return (f"{'sem erros elétricos' if not graves else 'ERROS ' + str(graves)}; pads sem ligação: {desc.group(1) if desc else '?'}; "
+            f"diferenças placa × esquema: {par.group(1) if par else '?'}; avisos de serigrafia: {sum(v for k, v in tipos.items() if k in cosm)}")
+
+
 if __name__ == "__main__":
     rotear()

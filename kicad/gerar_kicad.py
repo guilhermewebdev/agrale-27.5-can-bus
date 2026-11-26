@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera o projeto KiCad "agrale": folha raiz + folha Chicote + folha Caixa traseira (PCB).
-A caixa da frente é outro projeto (kicad/frente, gerado por gerar_frente.py).
+e folha Caixa da frente (PCB) (gerada por gerar_frente.py).
 
 Fontes:
   - Chicote: ../dados/chicote.json (compartilhado com o documento de montagem WireViz)
@@ -407,13 +407,16 @@ def gerar():
     for c in PCB:
         c["fp"] = ("Agrale:" + gerar_pcb.footprint_de(c)) if not c["ref"].startswith("#") else ""
     ch_comps, linhas, pend = chicote()
+    import gerar_frente as gf
     redes_pcb = {r for c in PCB for r in c["pinos"].values() if r}
+    redes_fr = {r for c in gf.FRENTE for r in c["pinos"].values() if r}
     redes_ch = {r for c in ch_comps for r in c["pinos"].values() if r}
     globais = (redes_pcb & redes_ch) | {"GND"}
+    globais_fr = (redes_fr & redes_ch) | {"GND"}
     # folha do chicote com fios contínuos (ver chicote_desenho.py)
     import chicote_desenho as cd
     dados = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
-    Fch, ybar_fim, larg, alt = cd.desenhar(dados, globais)
+    Fch, ybar_fim, larg, alt = cd.desenhar(dados, globais | globais_fr)
     erros = cd.validar(Fch)
     assert not erros, f"curto no desenho do chicote: {erros[:5]}"
     por_col = -(-len(linhas) // 3)
@@ -430,7 +433,7 @@ def gerar():
     except ImportError:
         pass
     extras.append((12.7, 25.4, "\n".join(pend + ["PENDÊNCIAS do projeto: notas em vermelho dentro dos blocos. P1/P2/P3 encaixam nos conectores J1/J2/J3 da caixa traseira (folha Caixa traseira); "
-                                               "P4/P5 nos conectores J4/J5 da caixa da frente (projeto kicad/frente). As duas caixas conversam pela rede CAN (REDE-CAN.md). "
+                                               "P4/P5 nos conectores J4/J5 da caixa da frente (folha Caixa da frente). As duas caixas conversam pela rede CAN (REDE-CAN.md). "
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
     import pcb_desenho as pd
@@ -438,9 +441,11 @@ def gerar():
     erros = cd.validar(Dp.F)
     assert not erros, f"curto no desenho da PCB: {erros[:5]}"
     gravar("caixa-traseira.kicad_sch", pd.emitir(Dp, raiz, f_pcb, NOTA_PCB))
+    n_fr = gf.gerar_folha(globais_fr)
     folhas = []
     for i, (fu, nome, arq) in enumerate([(f_ch, "Chicote", "chicote.kicad_sch"),
-                                         (f_pcb, "Caixa traseira (PCB)", "caixa-traseira.kicad_sch")]):
+                                         (f_pcb, "Caixa traseira (PCB)", "caixa-traseira.kicad_sch"),
+                                         (gf.F_PCB, gf.FOLHA, gf.ARQ)]):
         x = 30 + 110 * i
         folhas.append(["sheet", ["at", f2(x), "50"], ["size", "80", "40"], ["fields_autoplaced", "yes"],
                        ["stroke", ["width", "0.1524"], ["type", "solid"]], ["fill", ["color", "0", "0", "0", "0.0000"]],
@@ -452,9 +457,10 @@ def gerar():
                                 ["uuid", raiz], ["paper", '"A4"'],
                                 ["title_block", ["title", '"Agrale — sistema elétrico"'], ["company", '"Agrale"']],
                                 ["lib_symbols"]] + folhas +
-           [["text", q("Abra cada folha: Chicote (visão completa do chicote) e Caixa traseira (PCB).\n"
-                       "As redes dos conectores J1/J2/J3 e o GND são globais: a verificação elétrica cobre as duas folhas.\n"
-                       "A caixa da frente é o projeto kicad/frente (mesmos dados do chicote nos conectores J4/J5)."),
+           [["text", q("Abra cada folha: Chicote (visão completa do chicote), Caixa traseira (PCB) e Caixa da frente (PCB).\n"
+                       "As redes dos conectores das caixas (J1–J5) e o GND são globais: a verificação elétrica cobre as três folhas.\n"
+                       "Placas: agrale.kicad_pcb (caixa traseira) e frente/frente.kicad_pcb (caixa da frente, peças na série 200).\n"
+                       "As duas caixas conversam pela rede CAN (REDE-CAN.md)."),
              ["exclude_from_sim", "no"], ["at", "30", "110", "0"], FONTE + [["justify", "left", "top"]], ["uuid", U("raiz-txt")]],
             ["sheet_instances", ["path", '"/"', ["page", '"1"']]]])
     lib = ["kicad_symbol_lib", ["version", "20231120"], ["generator", '"gerar_kicad"'], ["generator_version", '"8.0"']]
@@ -467,7 +473,8 @@ def gerar():
     if not os.path.exists(pro):
         with open(pro, "w", encoding="utf-8") as f:
             f.write('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 1\n  }\n}\n' % PROJETO)
-    print(f"Chicote: {len(ch_comps)} conectores | PCB: {len(PCB)} componentes | redes globais: {len(globais)}")
+    print(f"Chicote: {len(ch_comps)} conectores | caixa traseira: {len(PCB)} componentes | caixa da frente: {n_fr} componentes | "
+          f"redes globais: {len(globais | globais_fr)}")
 
 
 if __name__ == "__main__":
