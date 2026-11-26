@@ -88,10 +88,8 @@ def preparar_biblioteca():
     fiacao = {
         "Fios_Soldados_12x1.5mm2": ("12 fios de 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-12PA da caixa)",
                                     12, 5.08, 1.8, 3.0, 3.2, 4.0),
-        "Fios_Soldados_6x1.5mm2": ("6 fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-6P da caixa)",
-                                   6, 5.08, 1.8, 3.0, 3.2, 4.0),
-        "Fios_Soldados_4x1.5mm2": ("4 fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-4P da caixa)",
-                                   4, 5.08, 1.8, 3.0, 3.2, 4.0),
+        **{f"Fios_Soldados_{n}x1.5mm2": (f"{n} fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o conector da parede da caixa)",
+                                         n, 5.08, 1.8, 3.0, 3.2, 4.0) for n in (2, 3, 4, 5, 6)},
         "Fios_Soldados_2x2.5mm2": ("2 fios de 2,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DTP04-2P da caixa)",
                                    2, 7.62, 2.4, 4.0, 3.8, 4.6),
     }
@@ -121,8 +119,9 @@ def preparar_biblioteca():
 
 
 # rabichos do chicote soldados na placa (furo de ancoragem), por conector
-FIOS = {"J1": "Fios_Soldados_12x1.5mm2", "J2": "Fios_Soldados_4x1.5mm2", "J3": "Fios_Soldados_2x2.5mm2",
-        "J4": "Fios_Soldados_12x1.5mm2", "J5": "Fios_Soldados_6x1.5mm2"}
+FIOS = {"J1": 12, "J2": 2, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
+        "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5}
+FIOS = {k: v if isinstance(v, str) else f"Fios_Soldados_{v}x1.5mm2" for k, v in FIOS.items()}
 
 
 def footprint_de(c):
@@ -162,7 +161,7 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os fios do chicote são soldados na borda esquerda, com furo de ancoragem."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, ["J3", "J2", "J1"])],
+        [("CHICOTE", 16, ["J3", "J2", "J6", "J1"])],
     ]
     potencia = [
         [("FUSÍVEIS", 62, ["F2", "F3", "F6", "D9"])],
@@ -174,7 +173,7 @@ def blocos():
     logica = [
         [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11"]),
+        [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
          ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51"])],
         [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]

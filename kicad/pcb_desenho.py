@@ -160,8 +160,9 @@ def desenhar(pcb, globais):
     # ======================= Conectores (etiquetas em todos os pinos)
     D.por("J1", "1", 45.72, 60.96)
     D.por("J3", "1", 45.72, 104.14)
-    D.por("J2", "1", 45.72, 116.84)
-    for ref, n in (("J1", 12), ("J3", 2), ("J2", 4)):
+    D.por("J2", "1", 45.72, 114.3)
+    D.por("J6", "1", 45.72, 124.46)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 2), ("J6", 5)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -271,6 +272,7 @@ def desenhar(pcb, globais):
     E("C21.1", direcao=(0, -1)); E("C21.2")
     # ======================= Rede CAN e entradas (área da esquerda, abaixo dos conectores)
     can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
+    em_linha(D, ("R180", "R181"), 167.64, 116.84)
     entradas(D, [("R140", "R141", "R142", "R143", "Q50"), ("R144", "R145", "R146", "R147", "Q51")], 101.6, 134.62)
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
     xc = 497.84
@@ -327,7 +329,7 @@ PENDENCIAS = [
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 132.08, "Conectores")]
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 142.24, "Conectores")]
 
 
 def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — PCB", blocos=None, pendencias=None,

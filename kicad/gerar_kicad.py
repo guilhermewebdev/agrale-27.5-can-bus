@@ -199,8 +199,13 @@ comp, profet = PCB.comp, PCB.profet
 comp("J1", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA)", 40.64, 81.28, {
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (rabicho do DT04-4P)", 0, 0,
-     {"1": "FRENTE_12V", "2": "CAN_H", "3": "CAN_L", "4": None})
+comp("J2", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (rabicho do DT04-2P)", 0, 0, {"1": "FRENTE_12V", "2": None})
+# rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
+# ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
+comp("J6", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel)", 0, 0,
+     {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
+comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
+comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
 comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (rabicho do DTP04-2P)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
         ("F2", "10A", "IGN", "ACC"), ("F3", "15A", "IGN", "FRENTE_12V"),
@@ -299,13 +304,13 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A) e F6 (ventoinha 10 A): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente, pelo J2 junto com a alimentação FRENTE_12V. "
+            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3). "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
             "Sensores de neutro e óleo: entradas do ESP32 (Q50/Q51), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~105 °C (desliga ~102 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Deutsch DT04-12PA, DT04-4P e DTP04-2P com flange na parede da caixa; rabichos de fio GXL soldados na placa em J1, J2 e J3, cada um passando por um furo de ancoragem; os fios são presos de novo na caixa, antes do conector. Placa com verniz protetor. "
+            "Conectores: Deutsch DT04-12PA (J1), DT04-2P (J2), DTP04-2P (J3, cabo da bateria) e M12 de painel (J6, CAN) na parede da caixa; rabichos de fio GXL soldados na placa em J1, J2, J3 e J6, cada um passando por um furo de ancoragem; os fios são presos de novo na caixa, antes do conector. Placa com verniz protetor. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO15; aviso pela rede (o painel fica na frente).")
 
 
@@ -318,7 +323,7 @@ def chicote():
             pino_rede[(c, p)] = nome
     comps, x, y, larg = [], 45.72, 45.72, 76.2
     # conectores das caixas (J1…J5) aparecem no chicote como os plugues que encaixam neles (P1…P5)
-    caixas = {c for b in dados["blocos"] if b["saida"] == "PCB" for c in b["conectores"]}
+    caixas = {k for k, c in dados["conectores"].items() if c.get("caixa")}
     ordem = sorted(dados["conectores"], key=lambda k: (k not in caixas, k.startswith(("BAT", "ESTATOR", "BOB", "VELA")), k))
     for k in ordem:
         c = dados["conectores"][k]

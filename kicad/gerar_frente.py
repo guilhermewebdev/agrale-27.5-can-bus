@@ -20,10 +20,13 @@ FOLHA = "Caixa da frente (PCB)"
 RAIZ, F_PCB = g.U("raiz"), g.U("folha-frente")
 
 
+CONECTORES = ("J4", "J5", "J7", "J8", "J9", "J10", "J11", "J12")
+
+
 def N(ref):
     """Referência no projeto: as peças da frente usam a série 200 (U2 -> U202, R100 -> R300) para não repetir as da traseira;
     J4/J5 (conectores do chicote) e as marcas de alimentação mantêm o nome."""
-    if ref.startswith("#") or ref in ("J4", "J5"):
+    if ref.startswith("#") or ref in CONECTORES:
         return ref
     m = re.fullmatch(r"([A-Z]+)(\d+)", ref)
     return f"{m.group(1)}{int(m.group(2)) + 200}"
@@ -34,11 +37,23 @@ comp, profet = ORIG.comp, ORIG.profet
 FRENTE = ORIG                                  # trocada pela tabela renumerada no fim do módulo
 
 # ------------------------------------------------------------------ conectores (rabichos soldados na placa)
-comp("J4", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA)", 0, 0, {
-    "1": "FAROL_ALTO", "2": "FAROL_BAIXO", "3": "POSICAO", "4": "SETA_E", "5": "SETA_D", "6": "ACC_F",
-    "7": "RESERVA", "8": "IND_OLEO", "9": "IND_NEUTRO", "10": "MOST_SIG", "11": "SEL_ALTO", "12": "FREIO_D"})
-comp("J5", "Connector_Generic:Conn_01x06", "Fios soldados com ancoragem (rabicho do DT04-6P)", 0, 0, {
-    "1": "FRENTE_12V", "2": "GND", "3": "CAN_H", "4": "CAN_L", "5": "SW_SETA_E", "6": "SW_SETA_D"})
+comp("J4", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA, chicote da frente)", 0, 0, {
+    "1": "SETA_E", "2": "SETA_D", "3": "ACC_F", "4": "RESERVA", "5": "IND_OLEO", "6": "IND_NEUTRO", "7": "MOST_SIG",
+    "8": "FAROL_ALTO", "9": "POSICAO", "10": "BUZINA", "11": None, "12": None})
+comp("J5", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (rabicho do DT04-3P, tronco para o centro)", 0, 0, {
+    "1": "FRENTE_12V", "2": "GND", "3": "CDI_CORTE"})
+# farol e punhos encaixam direto na caixa (DT04 de painel); o corta-corrente e a buzina só atravessam a placa
+comp("J7", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (DT04-3P: farol)", 0, 0, {"1": "FAROL_ALTO", "2": "GND", "3": "FAROL_BAIXO"})
+comp("J8", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (DT04-2P: luz de posição)", 0, 0, {"1": "GND", "2": "POSICAO"})
+comp("J9", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (DT04-3P: punho esquerdo)", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
+comp("J10", "Connector_Generic:Conn_01x06", "Fios soldados com ancoragem (DT04-6P: punho esquerdo)", 0, 0, {
+    "1": None, "2": "SEL_ALTO", "3": "SW_SETA_D", "4": "SW_SETA_E", "5": "ACC_F", "6": "BUZINA"})
+comp("J11", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (DT04-4P: punho direito)", 0, 0, {
+    "1": "ACC_F", "2": "FREIO_D", "3": "GND", "4": "CDI_CORTE"})
+comp("J12", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel, rede CAN)", 0, 0, {
+    "1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
+comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
+comp("C180", "Device:C", "100nF", 0, 0, {"1": "CAN_MALHA", "2": "GND"})        # malha aterrada só na traseira (aqui só em RF)
 # ------------------------------------------------------------------ alimentação (FRENTE_12V vem do fusível F3 da caixa traseira, depois da ignição)
 comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "FRENTE_12V", "2": "GND"})            # transientes da linha
 comp("D1", "Device:D", "1N4007", 0, 0, {"1": "+12F", "2": "FRENTE_12V"})
@@ -143,14 +158,16 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
         "Painel e mostrador: dois 74HC595 em cadeia (3 pinos): U9 comanda a escada de 8 degraus do mostrador (sensor virtual 0–190 Ω), "
         "U10 as luzes de reserva (Q41/Q42, lado positivo), óleo (Q31) e neutro (Q32, lado negativo). Os estados vêm da caixa traseira pela rede. "
         "Rede CAN: U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11. "
-        "Conectores: Deutsch DT04-12PA e DT04-6P com flange na parede da caixa; rabichos de fio GXL soldados na placa em J4 e J5, com furo de ancoragem.")
+        "Conectores na parede da caixa, com rabichos de fio GXL soldados na placa (furo de ancoragem): J4 DT04-12PA (chicote da frente: setas, painel, mostrador, buzina), "
+        "J5 DT04-3P (tronco: FRENTE_12V, terra, corta-corrente), J12 M12 (cabo CAN próprio; malha no terra só por C180), "
+        "e o farol (J7, J8) e os punhos (J9, J10, J11) encaixam direto, sem chicote. Corta-corrente (J11 -> J5) e buzina (J10 -> J4) só atravessam a placa.")
 PENDENCIAS = [
-    "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga dos 5 fios (FRENTE_12V, GND, CAN_H, CAN_L, CDI_CORTE) na articulação.",
+    "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel e mostrador pelos 74HC595, comportamento com a rede perdida (REDE-CAN.md).",
     "Mostrador: se for do tipo térmico, trocar a escada por 1 transistor com PWM.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
 ]
-BLOCOS = [(25.4, 30.48, 76.2, 127.0, "Conectores"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
+BLOCOS = [(25.4, 30.48, 76.2, 241.3, "Conectores (J7–J11: farol e punhos encaixam direto)"), (83.82, 226.06, 190.5, 254.0, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 220.98, "Comandos dos punhos"),
           (198.12, 30.48, 266.7, 220.98, "Painel (74HC595 em cadeia, luzes de reserva, óleo e neutro)"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"),
@@ -162,11 +179,16 @@ def desenhar(globais):
     D = pd.Desenho(ORIG, globais)
     E = D.etiqueta
     # conectores
-    D.por("J4", "1", 45.72, 60.96)
-    D.por("J5", "1", 45.72, 101.6)
-    for ref, n in (("J4", 12), ("J5", 6)):
+    y = 50.8
+    for ref, n in (("J4", 12), ("J5", 3), ("J12", 5), ("J7", 3), ("J8", 2), ("J9", 3), ("J10", 6), ("J11", 4)):
+        D.por(ref, "1", 45.72, y)
         for p in range(1, n + 1):
-            E(f"{ref}.{p}", 5.08)
+            if D.c[ref]["pinos"][str(p)]:
+                E(f"{ref}.{p}", 5.08)
+            else:
+                D.nc(f"{ref}.{p}")
+        y += 2.54 * (n + 3)
+    pd.em_linha(D, ("R180", "C180"), 93.98, 236.22)
     # alimentação
     pd.em_linha(D, ("D9", "D1", "D3", "C1", "FB1", "C88", "C87", "C21"), 93.98, 45.72)
     pd.ci(D, "U1", "1", 101.6, 71.12)
@@ -254,12 +276,12 @@ def desenhar(globais):
 
 
 def conferir_chicote():
-    """J4/J5 da placa levam as mesmas redes que o chicote manda para esses pinos."""
+    """Os conectores da placa (J4, J5, J7–J12) levam as mesmas redes que o chicote manda para esses pinos."""
     d = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
     rede_de = {(c, str(p)): n for n, r in d["redes"].items() for c, p in r["pinos"]}
     erros = []
     for c in FRENTE:
-        if c["ref"] in ("J4", "J5"):
+        if c["ref"] in CONECTORES:
             for p, rede in c["pinos"].items():
                 if rede_de.get((c["ref"], p)) != rede:
                     erros.append(f"{c['ref']}.{p}: placa {rede}, chicote {rede_de.get((c['ref'], p))}")
@@ -296,13 +318,13 @@ def blocos():
 def _blocos():
     chave = lambda u, extra: [u] + extra
     return [
-        (4, [[("CHICOTE", 16, ["J5", "J4"])]]),
+        (4, [[("CHICOTE", 16, ["J5", "J12", "J4", "J7", "J8", "J9", "J10", "J11"])]]),
         (22, [[("FAROL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "Q43", "R46", "R47", "U4", "R101", "C81", "R107", "R111"]))],
               [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
                ("ACC_F", 30, chave("U8", ["R119", "C85", "R120", "R121", "R122"]))],
               [("SETAS", 30, ["U6", "U7", "R103", "C83", "R113", "R114", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])]]),
         (88, [[("ESP32", 60, ["U2", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
-              [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11"]),
+              [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 156)] + ["Q50", "Q51", "Q52", "Q53"])],
               [("PAINEL", 30, ["U9", "U10", "C90", "C91", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49"]),
                ("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)])],
@@ -314,7 +336,7 @@ def placa():
     import gerar_pcb
     return gerar_pcb.Placa("frente", PASTA, FRENTE, RAIZ, F_PCB, blocos, ("J5", "2"), "Caixa da frente",
                            principal=["FRENTE_12V"],
-                           potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
+                           potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F", "BUZINA"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
                            folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"))
 
 

@@ -229,13 +229,20 @@ def bloco_dispositivos(b, dados, rede_de, bid):
             ponta = (xcon + px, yc + py)
             canal = [(xcon + x, yc + py) for x in (-1, 0, 1)]
             B.pinos_con[(c, int(p))] = (ponta, (ox, oy), canal)
+            rede = rede_de.get((c, int(p)))
+            if dados["conectores"][c].get("direto") and rede:
+                # o dispositivo encaixa direto na caixa: sem fio de chicote, só o rótulo da rede da placa
+                fim = (ponta[0] + 3 * ox, ponta[1] + 3 * oy)
+                B.fios_fixos.append((rede, [ponta, fim]))
+                B.rotulos.append((rede, fim, 0 if ox > 0 else 180))
         yc += n + 4
     fundo = max(fundo, yc - 2)
+    extra = 4 if any(dados["conectores"][c].get("direto") for c in b["conectores"]) else 0
     if D:
-        x1 = xcon + 1 if b["conectores"] else xd + rx + 2
+        x1 = xcon + 1 + extra if b["conectores"] else xd + rx + 2
         B.reg = (0, 0, x1, fundo)
     else:
-        x0 = xcon - 1 if b["conectores"] else xd - lx - 2
+        x0 = xcon - 1 - extra if b["conectores"] else xd - lx - 2
         B.reg = (x0, 0, xd + rx + 3, fundo)
     B.textos.append((B.reg[0] + 0.3, 1.2, b["nome"], 1.778, True, "left"))
     B.livres |= {(x, y_) for x in range(B.reg[0], B.reg[0] + larg_txt(b["nome"], 1.778) + 1) for y_ in (0, 1, 2)}
@@ -244,7 +251,7 @@ def bloco_dispositivos(b, dados, rede_de, bid):
 
 
 VERMELHO = (200, 0, 0)
-CAIXAS = set()   # conectores das caixas (PCB): definido em desenhar()
+CAIXAS = {}   # conector da caixa (PCB) -> "traseira"/"frente": definido em desenhar()
 
 
 def pendencias_no_bloco(B, b):
@@ -307,7 +314,8 @@ def bloco_pcb(b, dados, rede_de, globais, bid):
 
 def desenhar(dados, globais):
     global CAIXAS
-    CAIXAS = {c for b in dados["blocos"] if b["saida"] == "PCB" for c in b["conectores"]}
+    CAIXAS = {k: c["caixa"] for k, c in dados["conectores"].items() if c.get("caixa")}
+    diretos = {k for k, c in dados["conectores"].items() if c.get("direto")}
     import roteador as rt
     rede_de = {}
     for nome, r in dados["redes"].items():
@@ -458,9 +466,17 @@ def desenhar(dados, globais):
         caminhos.extend(novos)
     # ---------------------------------------------------------------- fase 2: chicote entre blocos
     terms = {}
-    for k, (i, ponta, d, canal) in pinos_con.items():
+    vistos = set()
+    for k, (i, ponta, d, canal) in sorted(pinos_con.items(), key=lambda kv: (kv[0][0] in diretos, kv[0])):
         if k in rede_de:
-            terms.setdefault(rede_de[k], []).append((ponta, d, None, k[0] in CAIXAS))
+            if k[0] in diretos:
+                continue                      # encaixe direto na caixa: ligado pela placa (rótulo global)
+            cx = CAIXAS.get(k[0])
+            if cx and (rede_de[k], cx) in vistos:
+                continue                      # outro pino da mesma caixa na mesma rede: a placa já liga
+            if cx:
+                vistos.add((rede_de[k], cx))
+            terms.setdefault(rede_de[k], []).append((ponta, d, None, bool(cx)))
     for (i, cel, d, rede, tipo) in pinos_dev:
         if tipo == "direta":
             terms.setdefault(rede, []).append((cel, d, i, False))
