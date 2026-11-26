@@ -8,13 +8,13 @@
   "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
   "fio: tipo de fio do chicote e conversão mm² -> AWG usada na montagem (ver chicote-montagem/GUIA.md)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
-  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2 são os conectores da PCB",
+  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2/J3 são os conectores da caixa traseira e J4/J5 os da caixa da frente (cada caixa é uma PCB; as duas conversam pela rede CAN)",
   "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote",
   "regiões: Frente (depois da articulação do guidão), Centro (bateria, motor e caixa), Rabeta. A montagem faz uma emenda por região e conta os fios que atravessam cada divisa (chicote-montagem/passagens.tsv)"
  ],
  "conectores": {
   "J1": {
-   "descricao": "Caixa de dispositivos (PCB) — conector principal",
+   "descricao": "Caixa traseira (PCB) — sensores, luzes da rabeta e comando da ignição",
    "pinos": 12,
    "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL 1,5 mm² soldado na placa (furo de ancoragem) e preso na caixa antes do conector"
   },
@@ -37,7 +37,7 @@
    "descricao": "Punho esquerdo — farol e buzina",
    "pinos": 6,
    "livres": [
-    3
+    1
    ],
    "modelo": "Deutsch DT06-6S / DT04-6P"
   },
@@ -199,7 +199,7 @@
    "regiao": "Centro"
   },
   "J3": {
-   "descricao": "Caixa de dispositivos (PCB) — alimentação",
+   "descricao": "Caixa traseira (PCB) — alimentação",
    "pinos": 2,
    "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com flange na caixa; rabicho GXL 2,5 mm² soldado na placa (furo de ancoragem) e preso na caixa antes do conector"
   },
@@ -214,6 +214,24 @@
    "pinos": 2,
    "modelo": "Porta-fusível de lâmina em linha vedado (ATO/ATC)",
    "regiao": "Centro"
+  },
+  "J2": {
+   "descricao": "Caixa traseira (PCB) — saída para a frente: alimentação e rede CAN",
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S no chicote ↔ DT04-4P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem) e preso na caixa antes do conector",
+   "livres": [
+    4
+   ]
+  },
+  "J4": {
+   "descricao": "Caixa da frente (PCB) — luzes, painel, mostrador e comandos",
+   "pinos": 12,
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem) e preso na caixa antes do conector"
+  },
+  "J5": {
+   "descricao": "Caixa da frente (PCB) — alimentação, rede CAN e comando de seta",
+   "pinos": 6,
+   "modelo": "Deutsch DT06-6S no chicote ↔ DT04-6P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem) e preso na caixa antes do conector"
   }
  },
  "redes": {
@@ -233,32 +251,15 @@
      1
     ],
     [
-     "X_PAINEL2",
-     2
-    ],
-    [
      "X_PLACA1",
      1
     ],
     [
      "X_PLACA2",
      1
-    ],
-    [
-     "X_PUNHO_D",
-     1
-    ],
-    [
-     "X_PUNHO_E2",
-     5
-    ],
-    [
-     "X_MOSTRADOR",
-     1
     ]
    ],
    "bitola": 0.75,
-   "bitola_tronco": 1.0,
    "bitola_pinos": {
     "J1.6": 1.0
    }
@@ -482,24 +483,6 @@
    ],
    "bitola": 1.5
   },
-  "FAROL": {
-   "cor": "BN",
-   "pinos": [
-    [
-     "J1",
-     5
-    ],
-    [
-     "X_PUNHO_E1",
-     1
-    ],
-    [
-     "X_PUNHO_E1",
-     3
-    ]
-   ],
-   "bitola": 1.0
-  },
   "FAROL_ALTO": {
    "cor": "BUWH",
    "pinos": [
@@ -512,8 +495,8 @@
      3
     ],
     [
-     "X_PUNHO_E2",
-     2
+     "J4",
+     1
     ]
    ],
    "bitola": 1.0
@@ -526,8 +509,8 @@
      3
     ],
     [
-     "X_PUNHO_E2",
-     1
+     "J4",
+     2
     ]
    ],
    "bitola": 1.0
@@ -618,17 +601,22 @@
     [
      "X_OLEO",
      2
+    ],
+    [
+     "J5",
+     2
     ]
    ],
    "bitola": 0.75,
-   "bitola_tronco": 2.5,
+   "bitola_tronco": 1.5,
    "bitola_pinos": {
     "BAT.2": 2.5,
     "J3.2": 2.5,
     "MASSA_MOTOR.1": 2.5,
     "X_REGULADOR.2": 2.0,
     "X_COOLER.1": 1.5,
-    "X_FAROL.2": 1.0
+    "X_FAROL.2": 1.0,
+    "J5.2": 1.5
    }
   },
   "GND_MOTOR": {
@@ -668,8 +656,8 @@
    "cor": "WHBU",
    "pinos": [
     [
-     "X_NEUTRO",
-     1
+     "J4",
+     9
     ],
     [
      "X_PAINEL2",
@@ -682,8 +670,8 @@
    "cor": "WHRD",
    "pinos": [
     [
-     "X_OLEO",
-     1
+     "J4",
+     8
     ],
     [
      "X_PAINEL1",
@@ -704,8 +692,8 @@
      3
     ],
     [
-     "X_PUNHO_D",
-     2
+     "J1",
+     5
     ]
    ],
    "bitola": 0.75
@@ -714,8 +702,8 @@
    "cor": "BNWH",
    "pinos": [
     [
-     "J1",
-     3
+     "J4",
+     10
     ],
     [
      "X_MOSTRADOR",
@@ -756,16 +744,16 @@
    "cor": "BU",
    "pinos": [
     [
-     "J1",
-     7
-    ],
-    [
      "X_FAROL_POS",
      2
     ],
     [
      "X_PAINEL1",
      5
+    ],
+    [
+     "J4",
+     3
     ]
    ],
    "bitola": 0.5
@@ -774,26 +762,12 @@
    "cor": "GNRD",
    "pinos": [
     [
-     "J1",
-     4
+     "J4",
+     7
     ],
     [
      "X_PAINEL1",
      1
-    ]
-   ],
-   "bitola": 0.75
-  },
-  "SETA": {
-   "cor": "GNWH",
-   "pinos": [
-    [
-     "J1",
-     11
-    ],
-    [
-     "X_PUNHO_E1",
-     2
     ]
    ],
    "bitola": 0.75
@@ -810,12 +784,8 @@
      1
     ],
     [
-     "X_SETA_TD",
-     2
-    ],
-    [
-     "X_PUNHO_E2",
-     3
+     "J4",
+     5
     ]
    ],
    "bitola": 0.75
@@ -828,16 +798,12 @@
      6
     ],
     [
-     "X_PUNHO_E2",
-     4
-    ],
-    [
      "X_SETA_DE",
      1
     ],
     [
-     "X_SETA_TE",
-     2
+     "J4",
+     4
     ]
    ],
    "bitola": 0.75
@@ -855,6 +821,201 @@
     ]
    ],
    "bitola": "cabo de vela 7 mm"
+  },
+  "ACC_F": {
+   "cor": "TQWH",
+   "pinos": [
+    [
+     "J4",
+     6
+    ],
+    [
+     "X_PUNHO_E1",
+     1
+    ],
+    [
+     "X_PUNHO_E1",
+     2
+    ],
+    [
+     "X_PUNHO_E1",
+     3
+    ],
+    [
+     "X_PUNHO_E2",
+     5
+    ],
+    [
+     "X_PUNHO_D",
+     1
+    ],
+    [
+     "X_PAINEL2",
+     2
+    ],
+    [
+     "X_MOSTRADOR",
+     1
+    ]
+   ],
+   "bitola": 0.75,
+   "bitola_pinos": {
+    "J4.6": 1.0
+   }
+  },
+  "SEL_ALTO": {
+   "cor": "BUYE",
+   "pinos": [
+    [
+     "X_PUNHO_E2",
+     2
+    ],
+    [
+     "J4",
+     11
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "SW_SETA_E": {
+   "cor": "GYYE",
+   "pinos": [
+    [
+     "X_PUNHO_E2",
+     4
+    ],
+    [
+     "J5",
+     5
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "SW_SETA_D": {
+   "cor": "GYBU",
+   "pinos": [
+    [
+     "X_PUNHO_E2",
+     3
+    ],
+    [
+     "J5",
+     6
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "SETA_TE": {
+   "cor": "GYRD",
+   "pinos": [
+    [
+     "J1",
+     7
+    ],
+    [
+     "X_SETA_TE",
+     2
+    ]
+   ],
+   "bitola": 0.75
+  },
+  "SETA_TD": {
+   "cor": "GYBN",
+   "pinos": [
+    [
+     "J1",
+     11
+    ],
+    [
+     "X_SETA_TD",
+     2
+    ]
+   ],
+   "bitola": 0.75
+  },
+  "FREIO_D": {
+   "cor": "GNBU",
+   "pinos": [
+    [
+     "X_PUNHO_D",
+     2
+    ],
+    [
+     "J4",
+     12
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "OLEO": {
+   "cor": "WHVT",
+   "pinos": [
+    [
+     "X_OLEO",
+     1
+    ],
+    [
+     "J1",
+     4
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "NEUTRO": {
+   "cor": "WHGY",
+   "pinos": [
+    [
+     "X_NEUTRO",
+     1
+    ],
+    [
+     "J1",
+     3
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "FRENTE_12V": {
+   "cor": "RDYE",
+   "pinos": [
+    [
+     "J2",
+     1
+    ],
+    [
+     "J5",
+     1
+    ]
+   ],
+   "bitola": 1.5
+  },
+  "CAN_H": {
+   "cor": "OGBK",
+   "pinos": [
+    [
+     "J2",
+     2
+    ],
+    [
+     "J5",
+     3
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "CAN_L": {
+   "cor": "OGBN",
+   "pinos": [
+    [
+     "J2",
+     3
+    ],
+    [
+     "J5",
+     4
+    ]
+   ],
+   "bitola": 0.5
   }
  },
  "blocos": [
@@ -1154,15 +1315,30 @@
   },
   {
    "regiao": "Centro",
-   "nome": "PCB — Caixa de dispositivos",
+   "nome": "PCB — Caixa traseira",
    "conectores": [
     "J1",
+    "J2",
     "J3"
    ],
    "componentes": [],
    "pos": [
     750,
     -330
+   ],
+   "saida": "PCB"
+  },
+  {
+   "regiao": "Frente",
+   "nome": "PCB — Caixa da frente",
+   "conectores": [
+    "J4",
+    "J5"
+   ],
+   "componentes": [],
+   "pos": [
+    -420,
+    560
    ],
    "saida": "PCB"
   },

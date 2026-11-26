@@ -20,7 +20,7 @@ TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
-    "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
+    "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
@@ -88,6 +88,10 @@ def preparar_biblioteca():
     fiacao = {
         "Fios_Soldados_12x1.5mm2": ("12 fios de 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-12PA da caixa)",
                                     12, 5.08, 1.8, 3.0, 3.2, 4.0),
+        "Fios_Soldados_6x1.5mm2": ("6 fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-6P da caixa)",
+                                   6, 5.08, 1.8, 3.0, 3.2, 4.0),
+        "Fios_Soldados_4x1.5mm2": ("4 fios de até 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-4P da caixa)",
+                                   4, 5.08, 1.8, 3.0, 3.2, 4.0),
         "Fios_Soldados_2x2.5mm2": ("2 fios de 2,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DTP04-2P da caixa)",
                                    2, 7.62, 2.4, 4.0, 3.8, 4.6),
     }
@@ -116,14 +120,17 @@ def preparar_biblioteca():
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
 
 
+# rabichos do chicote soldados na placa (furo de ancoragem), por conector
+FIOS = {"J1": "Fios_Soldados_12x1.5mm2", "J2": "Fios_Soldados_4x1.5mm2", "J3": "Fios_Soldados_2x2.5mm2",
+        "J4": "Fios_Soldados_12x1.5mm2", "J5": "Fios_Soldados_6x1.5mm2"}
+
+
 def footprint_de(c):
     ref, lib, val = c["ref"], c["lib"], c["valor"]
     if ref.startswith("#"):
         return ""
-    if ref == "J1":
-        return "Fios_Soldados_12x1.5mm2"
-    if ref == "J3":
-        return "Fios_Soldados_2x2.5mm2"
+    if ref in FIOS:
+        return FIOS[ref]
     if ref == "U1":
         return "Modulo_Buck_PROVISORIO"
     if ref == "U2":
@@ -133,7 +140,9 @@ def footprint_de(c):
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
-              "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5"}
+              "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
+              "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
+              "Power_Protection:NUP2105L": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
         return "R_0805_2012Metric"
     if lib == "Device:FerriteBead":
@@ -153,22 +162,20 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os fios do chicote são soldados na borda esquerda, com furo de ancoragem."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, ["J3", "J1"])],
+        [("CHICOTE", 16, ["J3", "J2", "J1"])],
     ]
     potencia = [
         [("FUSÍVEIS", 62, ["F2", "F3", "F6", "D9"])],
         [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
-         ("FAROL", 30, chave("U4", ["R101", "C81", "R107", "R108", "R111", "Q43", "R46", "R47"]))],
-        [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
+         ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
+        [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
-        [("PISCA", 30, chave("U7", ["R104", "C84", "R115", "R116", "R117", "R118", "D8", "U10", "R127", "R128", "C89", "C90", "C91"])),
-         ("RESERVA", 30, ["Q42", "Q41", "R41", "R42", "R44", "R45"])],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] +
-          [f"R{60 + k}" for k in range(8)])],
+        [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11"]),
+         ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51"])],
         [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
@@ -201,15 +208,33 @@ def preencher(caminho):
     b.Save(caminho)
 
 
-def gerar():
+class Placa:
+    """Uma placa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivo de saída."""
+
+    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome):
+        self.nome, self.pasta, self.tabela, self.raiz, self.folha = nome, pasta, tabela, raiz, folha
+        self.blocos, self.gnd, self.titulo = blocos, gnd, titulo
+        self.principal, self.potencia = principal, potencia        # redes de trilha larga (1,5 mm e 1,0 mm)
+        self.prefixo = f"/{folha_nome}/"                           # redes locais da folha da placa
+        self.sch = os.path.join(pasta, nome + ".kicad_sch")
+        self.pcb = os.path.join(pasta, nome + ".kicad_pcb")
+
+
+TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
+                 principal=["BAT+", "IGN", "FRENTE_12V"],
+                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F"],
+                 folha_nome="Caixa traseira (PCB)")
+
+
+def gerar(P=TRASEIRA):
     preparar_biblioteca()
-    for c in g.PCB:
+    for c in P.tabela:
         c["fp"] = ("Agrale:" + footprint_de(c)) if not c["ref"].startswith("#") else ""
-    raiz, f_pcb = g.U("raiz"), g.U("folha-pcb")
+    raiz, f_pcb = P.raiz, P.folha
     # nomes dos circuitos exatamente como o KiCad os nomeia no esquema (para "Atualizar PCB" sem conflitos)
     import re, tempfile
     tmp = os.path.join(tempfile.mkdtemp(), "n.net")
-    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", tmp, os.path.join(AQUI, g.PROJETO + ".kicad_sch")],
+    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", tmp, P.sch],
                    check=True, capture_output=True)
     nome_kicad = {}
     for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\(net |\Z)', open(tmp).read(), re.S):
@@ -225,7 +250,7 @@ def gerar():
             nets[nome] = pcbnew.NETINFO_ITEM(board, nome)
             board.Add(nets[nome])
         return nets[nome]
-    por_ref = {c["ref"]: c for c in g.PCB if not c["ref"].startswith("#")}
+    por_ref = {c["ref"]: c for c in P.tabela if not c["ref"].startswith("#")}
     fps = {}
     for ref, c in por_ref.items():
         fp = pcbnew.FootprintLoad(LIB, c["fp"].split(":")[1])
@@ -321,15 +346,15 @@ def gerar():
         return pos, max(y + b["h"] for b, x, y in pos)
 
     def refs_do(titulo):
-        for _, coluna in blocos():
+        for _, coluna in P.blocos():
             for linha in coluna:
                 for t, _, rs in linha:
                     if t == titulo:
                         return rs
     chicote = bloco("CHICOTE", refs_do("CHICOTE"))
-    fusiveis = bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))
+    fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
     resto = []
-    for _, coluna in blocos():
+    for _, coluna in P.blocos():
         for linha in coluna:
             for t, _, rs in linha:
                 if t in ("CHICOTE", "FUSÍVEIS"):
@@ -337,8 +362,8 @@ def gerar():
                 resto.append(bloco_esp(t, rs) if "U2" in [r if not isinstance(r, tuple) else r[0] for r in rs] else bloco(t, rs))
     resto.sort(key=lambda b: -b["h"])
     melhor = None
-    for W in [max(b["w"] for b in [fusiveis] + resto) + 2 * k for k in range(80)]:
-        r = skyline([fusiveis] + resto, W)
+    for W in [max(b["w"] for b in fusiveis + resto) + 2 * k for k in range(80)]:
+        r = skyline(fusiveis + resto, W)
         if not r:
             continue
         pos, H = r
@@ -429,11 +454,11 @@ def gerar():
     r.SetLayer(pcbnew.Edge_Cuts)
     r.SetWidth(pcbnew.FromMM(0.1))
     board.Add(r)
-    plano_gnd(board, net_de("J3", "2", "GND"))
-    caminho = os.path.join(AQUI, g.PROJETO + ".kicad_pcb")
+    plano_gnd(board, net_de(*P.gnd, "GND"))
+    caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)
-    print(f"Placa: {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: U1, U2)")
+    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: U1, U2)")
 
 
 if __name__ == "__main__":

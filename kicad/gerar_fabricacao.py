@@ -14,9 +14,8 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SAIDA = os.path.join(AQUI, "fabricacao")
 LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
-FIACAO = {"Fios_Soldados_12x1.5mm2", "Fios_Soldados_2x2.5mm2"}   # não são peças: só pontos de solda na placa
+FIACAO = set(gp.FIOS.values())   # não são peças: só pontos de solda na placa
 MANUAL = {"CP_Radial_D10.0mm_P5.00mm", "Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", "ESP32-PICO-D4_Placa_PROVISORIO"}
 
@@ -26,10 +25,10 @@ def especificacao(c, fp):
     tam = fp.split("_")[1] if fp.startswith(("R_", "C_", "L_")) else ""
     if lib == "R":
         if "0.5W" in val:
-            return f"Resistor {tam} 23,7 Ω 1 % 0,5 W (ou maior)"
+            return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
         return f"Resistor {tam} {val} 1 % 0,125 W"
     if lib == "C":
-        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
+        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "C_Polarized": "Eletrolítico 470 µF 50 V 105 °C baixa ESR, radial 10 mm, passo 5 mm",
@@ -39,17 +38,19 @@ def especificacao(c, fp):
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
         "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
-        "Conn_01x12": "(sem peça) 12 fios GXL 1,5 mm² soldados, com furo de ancoragem",
-        "Conn_01x02": "(sem peça) 2 fios GXL 2,5 mm² soldados, com furo de ancoragem",
+        "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
+        "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
         "ESP32-PICO-D4_Placa": "Placa ESP32-PICO-D4 (sua) + barras de pinos fêmea",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
 
 
-def gerar():
+def gerar(P=None):
+    P = P or gp.TRASEIRA
+    SAIDA = os.path.join(P.pasta, "fabricacao")
     os.makedirs(SAIDA, exist_ok=True)
     grupos = defaultdict(list)
-    for c in g.PCB:
+    for c in P.tabela:
         if c["ref"].startswith("#"):
             continue
         fp = gp.footprint_de(c)
@@ -68,8 +69,8 @@ def gerar():
     # posicionamento (pick and place) a partir da placa
     tmp = os.path.join(SAIDA, "_pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
-                    "-o", tmp, os.path.join(AQUI, g.PROJETO + ".kicad_pcb")], check=True, capture_output=True)
-    manuais = {c["ref"] for c in g.PCB if gp.footprint_de(c) in MANUAL | FIACAO}
+                    "-o", tmp, P.pcb], check=True, capture_output=True)
+    manuais = {c["ref"] for c in P.tabela if gp.footprint_de(c) in MANUAL | FIACAO}
     with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
         w = csv.writer(o)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
@@ -82,7 +83,7 @@ def gerar():
             n += 1
     os.remove(tmp)
     smt = sum(len(x["Designator"].split(",")) for x in linhas if x["Montagem"].startswith("SMT"))
-    print(f"Fabricação: {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")
+    print(f"Fabricação ({P.titulo}): {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")
 
 
 if __name__ == "__main__":

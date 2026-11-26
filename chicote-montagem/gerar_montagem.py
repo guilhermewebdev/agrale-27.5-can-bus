@@ -56,7 +56,7 @@ def topologia(dados):
         grupos = {}
         for x in pts:
             grupos.setdefault(regiao[x.split(".")[0]], []).append(x)
-        # região central: a que tem a caixa (J1/J3); senão a que tem mais pontas
+        # região central: a que tem a caixa traseira (J1–J3); senão a que tem mais pontas
         centro = next((g for g, ps in grupos.items() if any(x.split(".")[0] in ("J1", "J2", "J3") for x in ps)),
                       max(grupos, key=lambda g: len(grupos[g])))
         nos = {}
@@ -117,7 +117,7 @@ def gerar():
     tipo_fio = dados.get("fio", {}).get("tipo", "").split(":")[0]
     con, cab, lig = [], [], []
     for k, c in dados["conectores"].items():
-        desc = c["descricao"] + (" (na PCB)" if k in ("J1", "J2", "J3") else "")
+        desc = c["descricao"] + (" (na PCB)" if k[:1] == "J" and k[1:].isdigit() else "")
         con.append(f"  {k}:\n    type: {json.dumps(desc, ensure_ascii=False)}\n    pincount: {c['pinos']}\n")
         if c.get("modelo"):
             con.append(f"    subtype: {json.dumps(c['modelo'], ensure_ascii=False)}\n")
