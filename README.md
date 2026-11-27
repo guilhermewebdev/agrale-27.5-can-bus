@@ -24,11 +24,13 @@ Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das 
 | **1c. Fabricação (JLCPCB)**: lista de peças (código LCSC onde conferido; demais pela especificação) e posicionamento das peças SMT | `kicad/gerar_fabricacao.py` | `kicad/fabricacao/bom-jlcpcb.csv`, `cpl-jlcpcb.csv` |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` |
 
-Os arquivos `.kicad_sch` e `chicote.yml` são gerados: não edite à mão, edite as fontes e rode `gerar.py`.
+Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
+
+**O repositório guarda só as fontes.** Esquemas, placas, imagens, listas de fabricação, documento de montagem e resultados da simulação são gerados pelos comandos acima (a primeira execução baixa os footprints e modelos 3D da biblioteca oficial do KiCad 9.0.9 e o Freerouting) e ficam fora do git.
+
 
 No KiCad, os conectores J1 (sinais) e J3 (potência) da PCB encaixam nos plugues P1/P3 do chicote; as redes que passam por eles e o GND são rótulos globais. Os componentes do chicote estão marcados como "fora da placa" e não entram na PCB.
 
-Visualização no navegador (túnel SSH das portas 3000 e 3333): http://localhost:3000/agrale.html (placa: http://localhost:3000/kicanvas/pcb.html)
 
 Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, dentro de cada bloco; na PCB, num quadro próprio).
 

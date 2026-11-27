@@ -1,7 +1,23 @@
-.devcontainer/
-chicote/.history/
-chicote-montagem/*.png
+# Python e KiCad (arquivos locais)
 __pycache__/
 core.*
 *.kicad_prl
+# cache local: modelos 3D, Freerouting e rotas já calculadas
 kicad/.rota/
+# saídas geradas (gerar.py, renderizar.sh, simular.py): não versionadas, recriadas a partir das fontes
+kicad/*.kicad_sch
+kicad/*.kicad_pcb
+kicad/*.kicad_pro
+kicad/Agrale.kicad_sym
+kicad/Agrale.pretty/
+kicad/sym-lib-table
+kicad/fp-lib-table
+kicad/fabricacao/
+kicad/renders/
+kicad/frente/
+chicote-montagem/chicote.*
+chicote-montagem/emendas.tsv
+chicote-montagem/passagens.tsv
+chicote-montagem/*.png
+simulacao/resultados/
+simulacao/RESULTADOS.md
