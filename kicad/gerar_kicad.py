@@ -282,7 +282,7 @@ comp("R70", "Device:R", "0Ω", 0, 0, {"1": "NTC_RET", "2": "GND"})
 comp("R73", "Device:R", "0Ω", 0, 0, {"1": "COMB_RET", "2": "GND"})
 # tensão da bateria (pelo ACC: não consome nada com a chave desligada)
 comp("R71", "Device:R", "100k", 0, 0, {"1": "ACC", "2": "ADC_VBAT"})
-comp("R72", "Device:R", "22k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
+comp("R72", "Device:R", "18k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})   # 14,5 V -> 2,2 V: linear até ~16 V
 comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
 # temperatura da caixa (só monitoramento): NTC 10k junto da chave principal; ~2,2 V a 25 °C, ~0,7 V a 80 °C (ADC2, sem Wi-Fi)
 comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})

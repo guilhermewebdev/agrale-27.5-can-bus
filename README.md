@@ -14,6 +14,8 @@ então nada precisa estar instalado no ambiente além do Docker. O `gerar.py` ta
 
 Imagens da placa (topo, baixo, 3D e trilhas em `kicad/renders`): `./kicad/renderizar.sh`, depois do `gerar.py`.
 
+Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das placas): `./ferramentas.sh python3 simulacao/simular.py` → `simulacao/RESULTADOS.md` e gráficos em `simulacao/resultados/`.
+
 | Etapa | Fonte (editar aqui) | Saída |
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |

@@ -124,7 +124,7 @@ comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
 comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
 # ------------------------------------------------------------------ medições e rede CAN
 comp("R71", "Device:R", "100k", 0, 0, {"1": "+12F", "2": "ADC_VBAT_F"})   # depois do D1 (~0,7 V abaixo da linha)
-comp("R72", "Device:R", "22k", 0, 0, {"1": "ADC_VBAT_F", "2": "GND"})
+comp("R72", "Device:R", "18k", 0, 0, {"1": "ADC_VBAT_F", "2": "GND"})
 comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT_F", "2": "GND"})
 comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
