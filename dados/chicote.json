@@ -268,7 +268,7 @@
   "X_VALVULA": {
    "descricao": "Válvula termostática elétrica VW/Audi 5Q0906457 (solenoide 12 V, normalmente aberta)",
    "pinos": 2,
-   "modelo": "Conector original da válvula (VW 2 vias) no chicote; ou cortar e usar Deutsch DT06-2S / DT04-2P"
+   "modelo": "Plugue VW 8K0973702 (carcaça de 2 vias, lado do chicote, com vedação) + 2 fios de reparo VW 000979025E (terminal já crimpado, emendado no fio do chicote com luva e termorretrátil com cola). Conferir o encaixe na válvula antes de montar; alternativa: cortar o rabicho e usar Deutsch DT06-2S / DT04-2P"
   }
  },
  "redes": {

@@ -130,6 +130,7 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 - Firmware: fecha abaixo de ~75 °C e abre acima de ~82 °C, em pulsos à medida que esquenta (imita a abertura gradual do termostato); abre se o sensor de temperatura falhar ou a leitura sair da faixa.
 - Trava no hardware: TERMO_OUT do comparador U8 (o mesmo da ventoinha) liga Q55 e zera a entrada da U15 acima de ~106 °C (simulado: abre a 105,9 °C, libera a 102,5 °C).
 - Diagnóstico: o IS da U15 divide o resistor de leitura das setas; o ESP32 liga o DEN (U13 QC) só com as setas apagadas para medir a bobina.
+- Conector: a válvula tem 2 pinos chatos; no chicote vai o **plugue VW 8K0973702** (carcaça de 2 vias com vedação) com **2 fios de reparo VW 000979025E** (terminal já crimpado), emendados nos fios do chicote. É o mesmo plugue de várias válvulas e sensores VW de 2 vias, fácil de achar em autopeças pelo código. Conferir o encaixe na válvula antes de montar.
 - Montagem: no lugar do termostato, na mangueira de 3/4"; manter um furo de sangria de 2–3 mm (ou desvio fino) para o líquido do motor não ficar parado.
 
 ## Pendências desta versão
