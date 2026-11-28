@@ -1,6 +1,6 @@
 # Agrale — projeto elétrico
 
-> **Branch `rede-can`:** duas caixas (traseira e frente) ligadas por rede CAN; ver [REDE-CAN.md](REDE-CAN.md). O projeto KiCad tem três folhas (chicote, caixa traseira, caixa da frente) e duas placas (`kicad/agrale.kicad_pcb` e `kicad/frente/frente.kicad_pcb`).
+> **Versão atual:** duas caixas (traseira e frente) ligadas por rede CAN; ver [REDE-CAN.md](REDE-CAN.md). A versão anterior, com uma caixa só, é a tag `v1`. O projeto KiCad tem três folhas (chicote, caixa traseira, caixa da frente) e duas placas (`kicad/agrale.kicad_pcb` e `kicad/frente/frente.kicad_pcb`).
 
 Tudo é gerado a partir das fontes com um comando:
 

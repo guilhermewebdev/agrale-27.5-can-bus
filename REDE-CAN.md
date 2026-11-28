@@ -1,4 +1,4 @@
-# Versão com rede CAN (branch `rede-can`)
+# Versão com rede CAN
 
 Duas caixas, cada uma com uma placa ESP32-PICO-D4 (o mesmo modelo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
