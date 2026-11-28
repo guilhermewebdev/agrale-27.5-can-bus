@@ -32,6 +32,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Setas traseiras E/D, luz de freio | traseira | chaves PROFET comandadas pelo ESP32 de trás |
 | Luz de freio pelo pedal traseiro | traseira | interruptor ligado direto na lâmpada (funciona sem eletrônica) |
 | Mostrador de combustível (aba do tanque) | traseira | escada de 8 degraus (sensor virtual 0–190 Ω) por um 74HC595; a leitura do sensor nem passa pela rede |
+| Válvula termostática elétrica (VW/Audi 5Q0906457, no lugar do termostato, na mangueira de 3/4") | traseira | chave PROFET U15 fecha a válvula com o motor frio e abre perto da temperatura do termostato original; acima de ~106 °C o comparador força a abertura (trava Q55), mesmo com o ESP32 travado |
 | Buzina (no quadro, perto do mostrador) | traseira | chave PROFET U14; o botão do punho é lido pela frente e chega pela rede |
 | Farol baixo / alto, posição | frente | chaves PROFET; o farol baixo fica **ligado por padrão** no hardware |
 | Setas dianteiras E/D | frente | chaves PROFET; o ESP32 da frente faz o pisca e avisa a traseira a cada troca |
@@ -45,7 +46,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Caixa | Conector | Liga em |
 |---|---|---|
 | traseira | J1 DT04-12PA | sensores, luzes da rabeta, ventoinha, comando da ignição |
-| traseira | J2 DT04-4P | alimentação da frente (FRENTE_12V), mostrador, buzina |
+| traseira | J2 DT04-4P | alimentação da frente (FRENTE_12V), mostrador, buzina, válvula termostática |
 | traseira | J3 DTP04-2P | cabo da bateria (BAT+ pelo fusível principal, GND) |
 | traseira | J6 M12 5 pinos | cabo CAN |
 | frente | J4 DT04-08PA | chicote do painel |
@@ -81,7 +82,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 |---|---|
 | Rede CAN cai ou rompe | Cada caixa segue sozinha. Frente: farol baixo (ou alto, pelo seletor) e setas dianteiras funcionam; luzes do painel que dependem de trás apagam e a de reserva pisca avisando. Trás: setas traseiras, freio pelo manete e buzina param; freio pelo pedal funciona |
 | ESP32 da frente trava | Farol baixo liga sozinho (hardware). Painel e setas dianteiras param; buzina para (o botão é lido pela frente) |
-| ESP32 de trás trava | Ventoinha liga pelo comparador acima de ~105 °C. Ignição e freio pelo pedal funcionam. Setas traseiras, mostrador e buzina param |
+| ESP32 de trás trava | Ventoinha liga e a válvula termostática abre pelo comparador acima de ~106 °C (se o ESP32 reiniciar, a válvula abre na hora: é normalmente aberta). Ignição e freio pelo pedal funcionam. Setas traseiras, mostrador e buzina param |
 | Corta-corrente | Fio direto até o CDI (só atravessa a placa da frente como cobre), nunca passa pela rede |
 
 ## Mensagens da rede (firmware, a escrever)
@@ -90,7 +91,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 
 | ID | De | Conteúdo | Período |
 |---|---|---|---|
-| 0x100 | trás | motor rodando, neutro, óleo, reserva, temperatura da água, tensão da bateria, avisos | 100 ms |
+| 0x100 | trás | motor rodando, neutro, óleo, reserva, temperatura da água, estado da válvula termostática, tensão da bateria, avisos | 100 ms |
 | 0x200 | frente | seletor de farol, setas E/D, freio dianteiro, botão da buzina, pisca aceso agora (sincroniza as setas traseiras) | 50 ms e a cada mudança |
 | 0x7xx | ambas | diagnóstico (lâmpada queimada, temperatura das caixas, versão do firmware) | 1 s |
 
@@ -122,10 +123,20 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 | 36 | ADC_VBAT | TEMP_CAIXA_F |
 | 39 | SETA_SENSE (corrente das setas) | ENT_FREIO_D |
 
+## Válvula termostática
+
+- Peça: **VW/Audi 5Q0906457** (válvula de controle de líquido de arrefecimento da plataforma MQB: Golf 7, Jetta, Tiguan, A3 8V, A1; não confundir com a bomba auxiliar 5Q0965567). Solenoide 12 V, ~1,3 A, versão de **2 bicos**.
+- **Normalmente aberta**: sem energia o líquido passa (falha segura: o motor esfria). A caixa traseira só energiza (fecha) com o motor frio.
+- Firmware: fecha abaixo de ~75 °C e abre acima de ~82 °C, em pulsos à medida que esquenta (imita a abertura gradual do termostato); abre se o sensor de temperatura falhar ou a leitura sair da faixa.
+- Trava no hardware: TERMO_OUT do comparador U8 (o mesmo da ventoinha) liga Q55 e zera a entrada da U15 acima de ~106 °C (simulado: abre a 105,9 °C, libera a 102,5 °C).
+- Diagnóstico: o IS da U15 divide o resistor de leitura das setas; o ESP32 liga o DEN (U13 QC) só com as setas apagadas para medir a bobina.
+- Montagem: no lugar do termostato, na mangueira de 3/4"; manter um furo de sangria de 2–3 mm (ou desvio fino) para o líquido do motor não ficar parado.
+
 ## Pendências desta versão
 
 - Firmware das duas placas (não começado).
 - Placa ESP32 real: medidas e posição dos pinos (footprint provisório nas duas caixas).
 - Mostrador: se for do tipo térmico, a escada vira 1 transistor com PWM.
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.
+- Válvula termostática: antes de instalar, teste do sopro (sem energia passa ar, com 12 V fecha), medir o diâmetro do bico e confirmar a corrente da bobina.
 - Pino 3 do J9 (punho esquerdo) ligado ao ACC_F como no desenho original: confirmar a função no punho da Crosser 150.

@@ -200,7 +200,7 @@ comp("J1", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
 comp("J2", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (rabicho do DT04-4P)", 0, 0,
-     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": None})
+     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "VALVULA"})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
 comp("J6", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel)", 0, 0,
@@ -303,7 +303,7 @@ for u, ser, qh2 in (("U12", "SR_DADOS", "SR_CADEIA"), ("U13", "SR_CADEIA", None)
                                              "13": "GND", "10": "+3V3", "9": qh2,
                                              **({"15": "ESC0", "1": "ESC1", "2": "ESC2", "3": "ESC3", "4": "ESC4", "5": "ESC5",
                                                  "6": "ESC6", "7": "ESC7"} if u == "U12" else
-                                                {"15": "BUZ_CTL", "1": None, "2": None, "3": None, "4": None, "5": None, "6": None, "7": None})})
+                                                {"15": "BUZ_CTL", "1": "VALV_CTL", "2": "VALV_DEN", "3": None, "4": None, "5": None, "6": None, "7": None})})
 comp("C93", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("C94", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("R193", "Device:R", "100k", 0, 0, {"1": "BUZ_CTL", "2": "GND"})
@@ -312,6 +312,16 @@ for k in range(8):
     base = "GND" if k == 7 else f"T{k + 1}"
     comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 0, 0, {"1": topo, "2": base})
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
+# válvula termostática elétrica (VW/Audi 5Q0906457, normalmente aberta: 12 V fecha). O ESP32 fecha com o motor frio
+# (U13 QB) e abre perto da temperatura do termostato original. Sem energia ou com o ESP32 parado ela fica aberta.
+# Trava: acima de ~106 °C o comparador U8 (TERMO_OUT) liga Q55 e puxa a entrada para zero, abrindo a válvula mesmo
+# com o firmware travado. O IS divide o resistor de leitura das setas (R117): o ESP32 liga o DEN (U13 QC) só com as setas apagadas.
+profet("U15", "BTS7008-1EPP", "ACC", "VALVULA", "U15_IN", "U15_DEN", "SETA_IS", "R194", "C195")
+comp("R195", "Device:R", "4.7k", 0, 0, {"1": "VALV_CTL", "2": "U15_IN"})
+comp("R196", "Device:R", "4.7k", 0, 0, {"1": "VALV_DEN", "2": "U15_DEN"})
+comp("R197", "Device:R", "10k", 0, 0, {"1": "TERMO_OUT", "2": "TRAVA_G"})
+comp("R198", "Device:R", "100k", 0, 0, {"1": "TRAVA_G", "2": "GND"})
+comp("Q55", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "TRAVA_G", "2": "GND", "3": "U15_IN"})
 # rede CAN até a caixa da frente
 PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
 _ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
@@ -325,7 +335,8 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A) e F6 (ventoinha 10 A): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque). "
+            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e a válvula termostática. "
+            "Válvula termostática (VW/Audi 5Q0906457, normalmente aberta, ~1,3 A): U15 fecha a válvula com o motor frio (U13 QB); acima de ~106 °C o comparador U8 força a abertura por Q55, mesmo com o ESP32 travado. "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "

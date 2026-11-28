@@ -178,12 +178,9 @@
    "regiao": "Centro"
   },
   "J2": {
-   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador e buzina",
+   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador, buzina e válvula termostática",
    "pinos": 4,
    "caixa": "traseira",
-   "livres": [
-    4
-   ],
    "modelo": "Deutsch DT06-4S no chicote ↔ DT04-4P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
   },
   "J4": {
@@ -267,6 +264,11 @@
    "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
    "caixa": "frente",
    "direto": true
+  },
+  "X_VALVULA": {
+   "descricao": "Válvula termostática elétrica VW/Audi 5Q0906457 (solenoide 12 V, normalmente aberta)",
+   "pinos": 2,
+   "modelo": "Conector original da válvula (VW 2 vias) no chicote; ou cortar e usar Deutsch DT06-2S / DT04-2P"
   }
  },
  "redes": {
@@ -643,6 +645,10 @@
     ],
     [
      "J5",
+     2
+    ],
+    [
+     "X_VALVULA",
      2
     ]
    ],
@@ -1076,6 +1082,20 @@
     ]
    ],
    "bitola": 0.5
+  },
+  "VALVULA": {
+   "cor": "VTWH",
+   "pinos": [
+    [
+     "J2",
+     4
+    ],
+    [
+     "X_VALVULA",
+     1
+    ]
+   ],
+   "bitola": 0.75
   }
  },
  "blocos": [
@@ -1691,6 +1711,34 @@
    "saida": "D",
    "pendencias": [
     "Ponto de 40 °C fora da curva (medido 12 Ω, esperado ~28 Ω): remedir em ~40 °C e perto de 100 °C, descontando as pontas do multímetro, para a calibração no firmware."
+   ]
+  },
+  {
+   "regiao": "Centro",
+   "nome": "Válvula termostática",
+   "conectores": [
+    "X_VALVULA"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "12V",
+      "GND"
+     ],
+     "valor": "Válvula 5Q0906457 (NA: fecha com 12 V)",
+     "pinos": {
+      "1": "X_VALVULA.1",
+      "2": "X_VALVULA.2"
+     }
+    }
+   ],
+   "pos": [
+    1000,
+    300
+   ],
+   "saida": "D",
+   "pendencias": [
+    "Antes de instalar: sem energia o ar passa, com 12 V fecha (teste do sopro); medir o bico (mangueira 3/4\"); furo de sangria de 2–3 mm."
    ]
   },
   {

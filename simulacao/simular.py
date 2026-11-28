@@ -335,9 +335,68 @@ def mostrador():
     return dict(degraus=degraus, linhas=linhas)
 
 
+def valvula():
+    """Trava da válvula termostática: o ESP32 travado mandando FECHAR (VALV_CTL em 3,3 V) e a água esquentando.
+    Acima de ~106 °C o comparador U8 liga Q55 e puxa a entrada da chave U15 para zero: a válvula (normalmente aberta) abre."""
+    T = TRAS
+    net = f"""* trava da valvula termostatica
+Vt t 0 PWL(0 80 1 120 2 80)
+V33 v33 0 3.3
+V5 v5 0 5
+R1 v33 ntc {valor(T, 'R1')}
+Bntc ntc ret {B_NTC}
+Rret ret 0 {valor(T, 'R70') + 0.05}
+Bop amp 0 {OPAMP}
+R124 amp fb {valor(T, 'R124')}
+R125 fb ret {valor(T, 'R125')}
+R2 amp adc {valor(T, 'R2')}
+C3 adc ret 1n
+R120 v33 ref {valor(T, 'R120')}
+R121 ref 0 {valor(T, 'R121')}
+R122 tout ref {valor(T, 'R122')}
+R123 v5 tout {valor(T, 'R123')}
+Bc cn 0 V=V(adc)-V(ref)
+S1 tout 0 cn 0 comp
+.model comp sw(vt=0 vh=0.0005 ron=20 roff=1e9)
+D10 tout u6in dsch
+.model dsch d(is=1e-6 n=1.05)
+R113 u6in 0 {valor(T, 'R113')}
+Rin6 u6in 0 100k
+Vctl ctl 0 3.3
+R195 ctl in {valor(T, 'R195')}
+Rin in 0 100k
+R197 tout g {valor(T, 'R197')}
+R198 g 0 {valor(T, 'R198')}
+M1 in g 0 0 n7002
+{NMOS.format(vto=2.5)}
+.control
+tran 1m 2
+wrdata @OUT@ @VEC@
+.endc
+.end
+"""
+    r = spice(net, ["v(t)", "v(in)", "v(g)"])
+    temp, vin = r["v(t)"], r["v(in)"]
+    meio = len(temp) // 2
+    abre = next(temp[i] for i in range(1, meio) if vin[i] < VTH_PROFET <= vin[i - 1])
+    fecha = next(temp[i] for i in range(meio, len(temp)) if vin[i] >= VTH_PROFET > vin[i - 1])
+    fig, ax = plt.subplots(figsize=(8, 4.6))
+    ax.plot(temp[:meio], vin[:meio], color=CORES[3], lw=2, label="esquentando")
+    ax.plot(temp[meio:], vin[meio:], color=CORES[0], lw=2, ls="--", label="esfriando")
+    ax.axhline(VTH_PROFET, color="#999", ls=":", lw=1)
+    ax.text(81, VTH_PROFET + 0.08, "acima: válvula fechada; abaixo: aberta", fontsize=8, color="#666")
+    ax.annotate(f"trava abre a válvula: {abre:.1f} °C", (abre, VTH_PROFET), xytext=(abre - 24, 0.9), arrowprops=dict(arrowstyle="->"), fontsize=9)
+    ax.annotate(f"libera de novo: {fecha:.1f} °C", (fecha, VTH_PROFET), xytext=(fecha - 22, 2.6), arrowprops=dict(arrowstyle="->"), fontsize=9)
+    ax.set(xlabel="Temperatura da água (°C)", ylabel="Entrada da chave da válvula U15 (V)",
+           title="Válvula termostática: trava com o ESP32 travado mandando fechar", ylim=(-0.2, 3.6))
+    ax.grid(alpha=0.3); ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(os.path.join(SAIDA, "8-valvula-trava.png"), dpi=130); plt.close(fig)
+    return dict(abre=abre, fecha=fecha, vin_frio=vin[0])
+
+
 def main():
     os.makedirs(SAIDA, exist_ok=True)
-    t = termometro(); c = comparador(); e = entradas(); f = farol_padrao(); comb = combustivel(); b = bateria(); m = mostrador()
+    t = termometro(); c = comparador(); e = entradas(); f = farol_padrao(); comb = combustivel(); b = bateria(); m = mostrador(); v = valvula()
     ok = lambda cond: "OK" if cond else "ATENÇÃO"
     L = ["# Simulação dos circuitos analógicos", "",
          "Gerado por `simulacao/simular.py` (ngspice), com os valores das tabelas das placas. Gráficos em `simulacao/resultados/`.", "",
@@ -358,6 +417,9 @@ def main():
          f"| 6 | Tensão da bateria | 14,5 V → {b['v145']:.2f} V; linear até {b['vmax_linear']:.1f} V | {ok(b['vmax_linear'] >= 16)} |",
          f"| 7 | Escada do mostrador | degraus de {m['degraus'][1]:.1f} Ω até {m['degraus'][-1]:.0f} Ω; potência máxima por resistor: "
          + "; ".join(f"{p:.2f} W com bobina de {rb} Ω" for rb, p, _ in m["linhas"]) + f" | {ok(max(p for _, p, _ in m['linhas']) < 0.5)} (depende do mostrador) |",
+         f"| 8 | Trava da válvula termostática | com o ESP32 travado mandando fechar, a trava abre a válvula a {v['abre']:.1f} °C "
+         f"e libera a {v['fecha']:.1f} °C; com o motor frio a entrada fica em {v['vin_frio']:.1f} V (válvula fechada) "
+         f"| {ok(100 <= v['abre'] <= 108 and v['vin_frio'] > 2.5)} |",
          "", "## Notas", "",
          "- **Modelos:** NTC pela curva medida (B ≈ 4984, 2,2 Ω a 100 °C); amplificador e comparador ideais com saída limitada às alimentações; "
          "2N7002 com limiar de 1 a 2,5 V (faixa do datasheet); chaves PROFET como entrada de 100 kΩ com limiar de 2 V.",

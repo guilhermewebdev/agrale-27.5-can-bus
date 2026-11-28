@@ -169,7 +169,8 @@ def blocos():
          ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
         [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
-        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
+        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"])),
+         ("VÁLVULA", 30, chave("U15", ["R194", "C195", "R195", "R196", "R197", "R198", "Q55"]))],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
@@ -223,7 +224,7 @@ class Placa:
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F", "BUZINA"],
+                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F", "BUZINA", "VALVULA"],
                  folha_nome="Caixa traseira (PCB)")
 
 

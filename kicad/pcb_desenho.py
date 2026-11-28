@@ -294,6 +294,13 @@ def desenhar(pcb, globais):
     ci(D, "U13", "14", 289.56, 271.78)
     em_linha(D, ("C93", "C94", "R193"), 203.2, 320.04)
     chave(D, "U14", 386.08, 279.4, "R191", None, "R192", "R190", "C190")
+    chave(D, "U15", 386.08, 335.28, "R195", None, "R196", "R194", "C195")
+    E((386.08 - 12.7, 335.28 - 2.54), rede="U15_IN", direcao=(0, -1))      # nó da entrada (recebe a trava Q55)
+    # trava da válvula: comparador U8 (TERMO_OUT) puxa a entrada da U15 para zero acima de ~106 °C
+    em_linha(D, ("R197", "R198"), 203.2, 345.44)
+    D.por("Q55", "1", 236.22, 350.52)
+    for pn in ("1", "2", "3"):
+        D.etiqueta(f"Q55.{pn}", 2.54)
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
     xc = 497.84
     for k, args in enumerate((("U3", "R105", "R106", "R110", "R100", "C80"),
@@ -351,7 +358,7 @@ BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da pla
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 147.32, "Conectores"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
-          (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
+          (198.12, 256.54, 421.64, 365.76, "74HC595 em cadeia (escada do mostrador, buzina e válvula), chaves da buzina e da válvula termostática, trava da válvula")]
 
 
 def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — PCB", blocos=None, pendencias=None,
