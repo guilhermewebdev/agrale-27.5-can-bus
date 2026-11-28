@@ -229,13 +229,20 @@ def bloco_dispositivos(b, dados, rede_de, bid):
             ponta = (xcon + px, yc + py)
             canal = [(xcon + x, yc + py) for x in (-1, 0, 1)]
             B.pinos_con[(c, int(p))] = (ponta, (ox, oy), canal)
+            rede = rede_de.get((c, int(p)))
+            if dados["conectores"][c].get("direto") and rede:
+                # o dispositivo encaixa direto na caixa: sem fio de chicote, só o rótulo da rede da placa
+                fim = (ponta[0] + 3 * ox, ponta[1] + 3 * oy)
+                B.fios_fixos.append((rede, [ponta, fim]))
+                B.rotulos.append((rede, fim, 0 if ox > 0 else 180))
         yc += n + 4
     fundo = max(fundo, yc - 2)
+    extra = 4 if any(dados["conectores"][c].get("direto") for c in b["conectores"]) else 0
     if D:
-        x1 = xcon + 1 if b["conectores"] else xd + rx + 2
+        x1 = xcon + 1 + extra if b["conectores"] else xd + rx + 2
         B.reg = (0, 0, x1, fundo)
     else:
-        x0 = xcon - 1 if b["conectores"] else xd - lx - 2
+        x0 = xcon - 1 - extra if b["conectores"] else xd - lx - 2
         B.reg = (x0, 0, xd + rx + 3, fundo)
     B.textos.append((B.reg[0] + 0.3, 1.2, b["nome"], 1.778, True, "left"))
     B.livres |= {(x, y_) for x in range(B.reg[0], B.reg[0] + larg_txt(b["nome"], 1.778) + 1) for y_ in (0, 1, 2)}
@@ -244,6 +251,7 @@ def bloco_dispositivos(b, dados, rede_de, bid):
 
 
 VERMELHO = (200, 0, 0)
+CAIXAS = {}   # conector da caixa (PCB) -> "traseira"/"frente": definido em desenhar()
 
 
 def pendencias_no_bloco(B, b):
@@ -263,15 +271,21 @@ def pendencias_no_bloco(B, b):
     B.reg = (x0, y0, x1, y + len(linhas))
 
 
+def plugue(j):
+    """Referência do plugue do chicote que encaixa no conector J<n> de uma caixa (PCB)."""
+    return "P" + j[1:] if j[:1] == "J" and j[1:].isdigit() else j
+
+
 def bloco_pcb(b, dados, rede_de, globais, bid):
     B = Bloco(b["nome"], bid)
-    # J2/J3: plugues à esquerda, saída para a esquerda; J1: embaixo, saída para baixo
+    # conector maior embaixo (saída para baixo); os outros à esquerda (saída para a esquerda)
+    cons = list(b["conectores"])
+    baixo = max(cons, key=lambda j: dados["conectores"][j]["pinos"])
     y = 5
-    for j in [x for x in ("J2", "J3") if x in dados["conectores"]]:
+    for j in [x for x in cons if x != baixo]:
         n = dados["conectores"][j]["pinos"]
         lib = conector_lib(n); m = modelo(lib, 0, True)
-        pref = "P" + j[1:]
-        B.sims.append(dict(lib=lib, valor="", rot=0, esp=True, c=(4, y), m=m, ref=pref, ref_at=(3, y - 1.5, "left"), mostrar_valor=False))
+        B.sims.append(dict(lib=lib, valor="", rot=0, esp=True, c=(4, y), m=m, ref=plugue(j), ref_at=(3, y - 1.5, "left"), mostrar_valor=False))
         for p, (px, py, ox, oy) in m["pinos"].items():
             ponta = (4 + px, y + py)
             B.pinos_con[(j, int(p))] = (ponta, (ox, oy), [])
@@ -280,24 +294,28 @@ def bloco_pcb(b, dados, rede_de, globais, bid):
                 B.fios_fixos.append((rede, [ponta, (7, ponta[1])]))
                 B.rotulos.append((rede, (7, ponta[1]), 0))
         y += n + 4
-    n1 = dados["conectores"]["J1"]["pinos"]
+    n1 = dados["conectores"][baixo]["pinos"]
     lib1 = conector_lib(n1); m1 = modelo(lib1, 270, False)
     yb = y + 12
-    B.sims.append(dict(lib=lib1, valor="", rot=270, esp=False, c=(5 + n1, yb), m=m1, ref="P1", ref_at=(6 + n1 + 1, yb + 0.3, "left"), mostrar_valor=False))
+    B.sims.append(dict(lib=lib1, valor="", rot=270, esp=False, c=(5 + n1, yb), m=m1, ref=plugue(baixo), ref_at=(6 + n1 + 1, yb + 0.3, "left"), mostrar_valor=False))
     for p, (px, py, ox, oy) in m1["pinos"].items():
         ponta = (5 + n1 + px, yb + py)
-        B.pinos_con[("J1", int(p))] = (ponta, (ox, oy), [])
-        rede = rede_de.get(("J1", int(p)))
+        B.pinos_con[(baixo, int(p))] = (ponta, (ox, oy), [])
+        rede = rede_de.get((baixo, int(p)))
         if rede:
             B.fios_fixos.append((rede, [ponta, (ponta[0], yb - 3)]))
             B.rotulos.append((rede, (ponta[0], yb - 3), 90))
-    B.reg = (3, 0, 6 + n1 + 1 + larg_txt("P1") + 1, yb + 1)
-    B.textos.append((3.3, 1.2, "Caixa de dispositivos (PCB)", 1.778, True, "left"))
-    B.textos.append((3.3, y - 1, "P1/P3 = plugues do chicote que encaixam\nem J1/J3 da PCB (folha Caixa de dispositivos)", 1.27, False, "left"))
+    B.reg = (3, 0, 6 + n1 + 1 + larg_txt(plugue(baixo)) + 1, yb + 1)
+    B.textos.append((3.3, 1.2, b["nome"], 1.778, True, "left"))
+    ps = sorted(cons, key=lambda j: int(j[1:]) if j[1:].isdigit() else 0)
+    B.textos.append((3.3, y - 1, f"{'/'.join(plugue(j) for j in ps)} = plugues do chicote que encaixam\nem {'/'.join(ps)} da placa", 1.27, False, "left"))
     return B
 
 
 def desenhar(dados, globais):
+    global CAIXAS
+    CAIXAS = {k: c["caixa"] for k, c in dados["conectores"].items() if c.get("caixa")}
+    diretos = {k for k, c in dados["conectores"].items() if c.get("direto")}
     import roteador as rt
     rede_de = {}
     for nome, r in dados["redes"].items():
@@ -362,7 +380,7 @@ def desenhar(dados, globais):
                 Gd.bloq.add((ox + c[0], oy + c[1]))
             if "ref" not in s:
                 nref += 1; s["ref"] = f"E{nref}"
-            ref = {"J1": "P1", "J2": "P2", "J3": "P3"}.get(s["ref"], s["ref"])
+            ref = plugue(s["ref"])
             ra = s["ref_at"]
             va = s.get("val_at")
             F.simbolos.append(dict(ref=ref, lib=s["lib"], valor=s["valor"], x=ox * G + m["off"][0], y=oy * G + m["off"][1], rot=s["rot"],
@@ -448,9 +466,17 @@ def desenhar(dados, globais):
         caminhos.extend(novos)
     # ---------------------------------------------------------------- fase 2: chicote entre blocos
     terms = {}
-    for k, (i, ponta, d, canal) in pinos_con.items():
+    vistos = set()
+    for k, (i, ponta, d, canal) in sorted(pinos_con.items(), key=lambda kv: (kv[0][0] in diretos, kv[0])):
         if k in rede_de:
-            terms.setdefault(rede_de[k], []).append((ponta, d, None, k[0] in ("J1", "J2", "J3")))
+            if k[0] in diretos:
+                continue                      # encaixe direto na caixa: ligado pela placa (rótulo global)
+            cx = CAIXAS.get(k[0])
+            if cx and (rede_de[k], cx) in vistos:
+                continue                      # outro pino da mesma caixa na mesma rede: a placa já liga
+            if cx:
+                vistos.add((rede_de[k], cx))
+            terms.setdefault(rede_de[k], []).append((ponta, d, None, bool(cx)))
     for (i, cel, d, rede, tipo) in pinos_dev:
         if tipo == "direta":
             terms.setdefault(rede, []).append((cel, d, i, False))

@@ -84,13 +84,85 @@ class Desenho:
         self.ligados.add(alvo)
 
 
+OUTP = ("8", "9", "10", "11", "12", "13", "14")
+
+
+def chave(D, u, xc, yc, rin, rpd, rden, rg, cv):
+    """Uma chave PROFET+2 numa linha: resistor de entrada (e divisor), DEN, IS, RGND e CVS."""
+    E = D.etiqueta
+    D.por(u, "2", xc - 10.16, yc - 2.54)             # origem do símbolo em (xc, yc)
+    D.por(rin, "2", xc - 12.7, yc - 2.54, rot=90)
+    D.fio(f"{rin}.2", f"{u}.2")
+    E(f"{rin}.1")
+    if rpd:                                           # divisor da entrada (mantém IN ≤ 5 V)
+        D.por(rpd, "1", xc - 12.7, yc - 5.08, rot=180)
+        D.fio((xc - 12.7, yc - 2.54), f"{rpd}.1", rede=D.c[u]["pinos"]["2"])
+        E(f"{rpd}.2", direcao=(0, -1))
+    D.por(rden, "2", xc - 12.7, yc, rot=90)
+    D.fio(f"{rden}.2", f"{u}.3")
+    E(f"{rden}.1")
+    if D.c[u]["pinos"]["4"]:
+        E(f"{u}.4", 5.08)
+    else:
+        D.nc(f"{u}.4")
+    E(f"{u}.15"); E(f"{u}.8")
+    for n in OUTP[1:]:                                # pinos OUT empilhados no pino 8
+        D.ligados.add(f"{u}.{n}")
+    D.por(rg, "1", xc, yc + 12.7)
+    D.fio(f"{u}.1", f"{rg}.1")
+    E(f"{rg}.2")
+    D.por(cv, "1", xc + 33.02, yc + 2.54)
+    E(f"{cv}.1", direcao=(0, -1)); E(f"{cv}.2")
+
+
+def em_linha(D, refs, x0, y0, passo=10.16):
+    """Componentes de 2 pinos em pé, lado a lado, com etiqueta nas duas pontas."""
+    for i, rr in enumerate(refs):
+        # gira o símbolo até o pino 2 ficar logo abaixo do pino 1 (diodos e ferrites são desenhados deitados)
+        rot = next(r for r in (0, 90, 270, 180) if
+                   (lambda a, b: abs(b[0] - a[0]) < 0.01 and b[1] > a[1])(D.pino_rel(rr, "1", r), D.pino_rel(rr, "2", r)))
+        D.por(rr, "1", x0 + passo * i, y0, rot=rot)
+        D.etiqueta(rr + ".1", direcao=(0, -1)); D.etiqueta(rr + ".2", direcao=(0, 1))
+
+
+def ci(D, u, pino_ref, x, y, dist=5.08):
+    """Circuito integrado com etiqueta em todos os pinos ligados (n.c. nos livres)."""
+    D.por(u, pino_ref, x, y)
+    for pn, rede in D.c[u]["pinos"].items():
+        if rede:
+            D.etiqueta(f"{u}.{pn}", dist)
+        else:
+            D.nc(f"{u}.{pn}")
+
+
+def can(D, u, cvcc, cvio, r1, r2, ct, d, x, y):
+    """Transceptor CAN + terminação + protetor."""
+    ci(D, u, "1", x, y)
+    em_linha(D, (cvcc, cvio, r1, r2, ct), x + 33.02, y - 2.54)
+    D.por(d, "3", x + 25.4, y + 15.24)
+    for pn in ("1", "2", "3"):
+        D.etiqueta(f"{d}.{pn}", 2.54)
+
+
+def entradas(D, celulas, x, y):
+    """Entradas de chave (resistor de limpeza, divisor, 2N7002, pull-up): uma linha por entrada."""
+    for k, (rl, rs, rg, rp, q) in enumerate(celulas):
+        yk = y + 20.32 * k
+        em_linha(D, (rl, rs, rg, rp), x, yk)
+        D.por(q, "1", x + 50.8, yk + 2.54)
+        for pn in ("1", "2", "3"):
+            D.etiqueta(f"{q}.{pn}", 2.54)
+
+
 def desenhar(pcb, globais):
     D = Desenho(pcb, globais)
     E = D.etiqueta
     # ======================= Conectores (etiquetas em todos os pinos)
     D.por("J1", "1", 45.72, 60.96)
     D.por("J3", "1", 45.72, 104.14)
-    for ref, n in (("J1", 12), ("J3", 2)):
+    D.por("J2", "1", 45.72, 114.3)
+    D.por("J6", "1", 45.72, 129.54)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 4), ("J6", 5)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -192,100 +264,44 @@ def desenhar(pcb, globais):
     # ======================= ESP32
     D.por("U2", "1", 289.56, 96.52)
     for p in range(1, len(g.ESP_ESQ) + len(g.ESP_DIR) + 1):
-        E(f"U2.{p}", 5.08)
+        if D.c["U2"]["pinos"][str(p)]:
+            E(f"U2.{p}", 5.08)
+        else:
+            D.nc(f"U2.{p}")
     D.por("C21", "1", 289.56, 152.4)
     E("C21.1", direcao=(0, -1)); E("C21.2")
-    # ======================= Escada do mostrador (8 degraus)
+    # ======================= Rede CAN e entradas (área da esquerda, abaixo dos conectores)
+    can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
+    em_linha(D, ("R180", "R181"), 167.64, 116.84)
+    entradas(D, [("R140", "R141", "R142", "R143", "Q50"), ("R144", "R145", "R146", "R147", "Q51")], 101.6, 134.62)
+    # ======================= Mostrador (escada de 8 degraus) e buzina
     xr = 360.68
     for k in range(8):
-        yk = 45.72 + 25.4 * k               # ponta de cima de R3k = nó Tk
+        yk = 45.72 + 25.4 * k
         D.por(f"R{30 + k}", "1", xr, yk)
         if k == 0:
             E("R30.1", direcao=(0, -1))
         else:
             D.fio(f"R{29 + k}.2", f"R{30 + k}.1")
-        q, rp = f"Q{20 + k}", f"R{60 + k}"
-        D.por(q, "3", 370.84, yk, my=True)  # dreno no nó, gate à direita
+        q = f"Q{20 + k}"
+        D.por(q, "3", 370.84, yk, my=True)
         D.fio(f"R{30 + k}.1", f"{q}.3")
         E(f"{q}.2")
-        xg, yg, *_ = D.ponta(f"{q}.1")
-        E(f"{q}.1", 10.16)                         # GPIO direto no gate (sinal lento: sem resistor de porta)
-        D.por(rp, "1", xg + 2.54, yg + 5.08)
-        D.fio((xg + 2.54, yg), f"{rp}.1", rede=D.c[q]["pinos"]["1"])
-        E(f"{rp}.2")
+        E(f"{q}.1", 10.16)
         if k == 7:
             E("R37.2")
-    # ======================= Luz de reserva (P-MOSFET)
-    # (resistor do GPIO, pull-down, N-FET, resistor da porta, pull-up, P-FET, x, y, pinos do P-FET: (porta, fonte, dreno))
-    for (rg, rpd, qn, rb, re_, qp, x0, y0, (pc, pa, ps)) in (
-            ("R41", "R45", "Q41", "R44", "R42", "Q42", 96.52, 116.84, ("1", "2", "3")),):
-        D.por(rg, "1", x0, y0 + 20.32, rot=90)
-        E(f"{rg}.1")
-        D.por(qn, "1", x0 + 22.86, y0 + 20.32)
-        D.fio(f"{rg}.2", f"{qn}.1")
-        D.por(rpd, "1", x0 + 15.24, y0 + 25.4)
-        D.fio((x0 + 15.24, y0 + 20.32), f"{rpd}.1", rede=D.c[qn]["pinos"]["1"])
-        E(f"{rpd}.2")
-        E(f"{qn}.2")
-        xd, yd, *_ = D.ponta(f"{qn}.3")
-        D.por(rb, "1", xd, yd - 2.54, rot=180)          # pino 1 no dreno, pino 2 na porta
-        D.fio(f"{qn}.3", f"{rb}.1")
-        xb, yb, *_ = D.ponta(f"{rb}.2")
-        D.por(qp, pc, xb + 12.7, yb - 5.08, mx=True)    # fonte em cima, dreno embaixo
-        D.fio(f"{rb}.2", f"{qp}.{pc}", modo="vh")
-        D.por(re_, "2", xb + 7.62, yb - 15.24, rot=180)
-        D.fio(f"{re_}.1", (xb + 7.62, yb - 5.08), rede=D.c[qp]["pinos"][pc])
-        E(f"{re_}.2", direcao=(0, -1))
-        E(f"{qp}.{pa}", direcao=(0, -1))
-        E(f"{qp}.{ps}", direcao=(0, 1), dist=5.08)
+    ci(D, "U12", "14", 213.36, 271.78)
+    ci(D, "U13", "14", 289.56, 271.78)
+    em_linha(D, ("C93", "C94", "R193"), 203.2, 320.04)
+    chave(D, "U14", 386.08, 279.4, "R191", None, "R192", "R190", "C190")
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
-    OUTP = ("8", "9", "10", "11", "12", "13", "14")
-
-    def chave(u, xc, yc, rin, rpd, rden, rg, cv):
-        D.por(u, "2", xc - 10.16, yc - 2.54)             # origem do símbolo em (xc, yc)
-        D.por(rin, "2", xc - 12.7, yc - 2.54, rot=90)
-        D.fio(f"{rin}.2", f"{u}.2")
-        E(f"{rin}.1")
-        if rpd:                                           # divisor da entrada (mantém IN ≤ 5 V)
-            D.por(rpd, "1", xc - 12.7, yc - 5.08, rot=180)
-            D.fio((xc - 12.7, yc - 2.54), f"{rpd}.1", rede=D.c[u]["pinos"]["2"])
-            E(f"{rpd}.2", direcao=(0, -1))
-        D.por(rden, "2", xc - 12.7, yc, rot=90)
-        D.fio(f"{rden}.2", f"{u}.3")
-        E(f"{rden}.1")
-        if D.c[u]["pinos"]["4"]:
-            E(f"{u}.4", 5.08)
-        else:
-            D.nc(f"{u}.4")
-        E(f"{u}.15"); E(f"{u}.8")
-        for n in OUTP[1:]:                                # pinos OUT empilhados no pino 8
-            D.ligados.add(f"{u}.{n}")
-        D.por(rg, "1", xc, yc + 12.7)
-        D.fio(f"{u}.1", f"{rg}.1")
-        E(f"{rg}.2")
-        D.por(cv, "1", xc + 33.02, yc + 2.54)
-        E(f"{cv}.1", direcao=(0, -1)); E(f"{cv}.2")
-
     xc = 497.84
     for k, args in enumerate((("U3", "R105", "R106", "R110", "R100", "C80"),
                               ("U4", "R107", None, "R111", "R101", "C81"),
                               ("U5", "R109", None, "R112", "R102", "C82"),
                               ("U6", "R113", None, "R114", "R103", "C83"),
                               ("U7", "R115", None, "R116", "R104", "C84"))):
-        chave(args[0], xc, 55.88 + 50.8 * k, *args[1:])
-    # U4: entrada do farol = divisor R107/R108 a partir do FAROL_COM (ligado por padrão); o ESP32 puxa para zero (Q43)
-    E((xc - 12.7, 55.88 + 50.8 - 2.54), rede="FAROL_IN", direcao=(0, -1))
-    y = 55.88 + 50.8 + 30.48
-    D.por("R108", "1", 487.68, y - 5.08)
-    E("R108.1", direcao=(0, -1)); E("R108.2")
-    D.por("R46", "1", 449.58, y, rot=90)
-    E("R46.1")
-    D.por("Q43", "1", 472.44, y)
-    D.fio("R46.2", "Q43.1")
-    D.por("R47", "1", 464.82, y + 5.08)
-    D.fio((464.82, y), "R47.1", rede="FAROL_G")
-    E("R47.2"); E("Q43.2")
-    E("Q43.3", direcao=(0, -1))
+        chave(D, args[0], xc, 55.88 + 50.8 * k, *args[1:])
     # U7: leitura da corrente das setas (RSENSE, proteção e grampo do ADC)
     y = 55.88 + 4 * 50.8 + 25.4
     for i, rr in enumerate(("R117", "R118")):
@@ -297,13 +313,6 @@ def desenhar(pcb, globais):
     for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
         D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
         E(fl + ".1", direcao=(0, 1))
-    # Oscilador do pisca (NE555)
-    D.por("U10", "1", 452.12, 355.6)
-    for pn in ("1", "2", "3", "4", "5", "6", "7", "8"):
-        E(f"U10.{pn}", 2.54)
-    for i, rr in enumerate(("R127", "R128", "C89", "C90", "C91")):
-        D.por(rr, "1", 487.68 + 10.16 * i, 350.52)
-        E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     # Reserva da ventoinha: comparador independente do ESP32
     D.por("U8", "4", 467.36, 314.96)
     for pn in ("1", "3", "4"):
@@ -331,18 +340,25 @@ def desenhar(pcb, globais):
 PENDENCIAS = [
     "Termômetro: remedir em ~40 °C e perto de 100 °C (água fervendo), descontando a resistência das pontas do multímetro, para refinar a calibração no firmware.",
     "U2: confirmar que GPIO36, GPIO39, GPIO33, GPIO15 e GPIO0 estão acessíveis na placa ESP32-PICO-D4 usada; posição real dos pinos da placa no layout.",
-    "J1/J3: fios do chicote soldados na placa com furo de ancoragem; trava (prensa-cabo/abraçadeira) na caixa antes dos conectores Deutsch da parede.",
+    "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
+    "J1/J2/J3: fios do chicote soldados na placa com furo de ancoragem; trava (prensa-cabo/abraçadeira) na caixa antes dos conectores Deutsch da parede.",
     "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
     "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
-          (83.82, 88.9, 190.5, 172.72, "Luz de reserva"),
-          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω)"),
-          (431.8, 30.48, 556.26, 370.84, "Chaves automotivas (PROFET+2) — substituem os relés; oscilador do pisca (NE555)"), (25.4, 30.48, 76.2, 116.84, "Conectores")]
+          (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 147.32, "Conectores"),
+          (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
+          (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
 
 
-def emitir(D, raiz, folha_uuid, nota):
+def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — PCB", blocos=None, pendencias=None,
+           pend_xy=(83.82, 182.88, 190.5), nota_y=378, papel="A2"):
+    projeto = projeto or g.PROJETO
+    blocos = BLOCOS if blocos is None else blocos
+    pendencias = PENDENCIAS if pendencias is None else pendencias
     q, f2, U, FONTE = g.q, g.f2, g.U, g.FONTE
     F = D.F
     cd.dividir_em_T(F)
@@ -366,42 +382,43 @@ def emitir(D, raiz, folha_uuid, nota):
             sim.append(["mirror", "x" if mx else "y"])
         sim += [["unit", "1"], ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["dnp", "no"],
                 ["uuid", U("sym", folha_uuid, ref)]] + props + [["pin", q(n), ["uuid", U("pin", folha_uuid, ref, n)]] for n in pins] + \
-               [["instances", ["project", q(g.PROJETO), ["path", q(caminho), ["reference", q(ref)], ["unit", "1"]]]]]
+               [["instances", ["project", q(projeto), ["path", q(caminho), ["reference", q(ref)], ["unit", "1"]]]]]
         corpo.append(sim)
     for i, (rede, cor, x1, y1, x2, y2) in enumerate(F.segs):
         corpo.append(["wire", ["pts", ["xy", f2(x1), f2(y1)], ["xy", f2(x2), f2(y2)]],
-                      ["stroke", ["width", "0"], ["type", "default"]], ["uuid", U("pw", i)]])
+                      ["stroke", ["width", "0"], ["type", "default"]], ["uuid", U("pw", folha_uuid, i)]])
     for i, (x, y) in enumerate(cd.juncoes(F)):
-        corpo.append(["junction", ["at", f2(x), f2(y)], ["diameter", "0"], ["color", "0", "0", "0", "0"], ["uuid", U("pj", i)]])
+        corpo.append(["junction", ["at", f2(x), f2(y)], ["diameter", "0"], ["color", "0", "0", "0", "0"], ["uuid", U("pj", folha_uuid, i)]])
     for i, (x, y) in enumerate(F.nc):
-        corpo.append(["no_connect", ["at", f2(x), f2(y)], ["uuid", U("pn", i)]])
+        corpo.append(["no_connect", ["at", f2(x), f2(y)], ["uuid", U("pn", folha_uuid, i)]])
     for i, (rede, x, y, ang) in enumerate(D.rot):
         just = "left" if ang in (0, 90) else "right"
         if rede in D.globais:
             corpo.append(["global_label", q(rede), ["shape", "passive"], ["at", f2(x), f2(y), str(ang)], ["fields_autoplaced", "yes"],
-                          FONTE + [["justify", just]], ["uuid", U("pg", i)],
+                          FONTE + [["justify", just]], ["uuid", U("pg", folha_uuid, i)],
                           ["property", '"Intersheetrefs"', '"${INTERSHEET_REFS}"', ["at", f2(x), f2(y), "0"], FONTE + [["justify", just], "hide"]]])
         else:
             corpo.append(["label", q(rede), ["at", f2(x), f2(y), str(ang)], ["fields_autoplaced", "yes"],
-                          FONTE + [["justify", just, "bottom"]], ["uuid", U("pl", i)]])
+                          FONTE + [["justify", just, "bottom"]], ["uuid", U("pl", folha_uuid, i)]])
     import textwrap
-    linhas = [l for p in PENDENCIAS for l in textwrap.wrap("PENDÊNCIA: " + p, 85)]
-    corpo.append(["rectangle", ["start", "83.82", "182.88"], ["end", "190.5", f2(185.42 + 2.54 * len(linhas) + 2.54)],
-                  ["stroke", ["width", "0.3"], ["type", "dash"], ["color", "200", "0", "0", "1"]], ["fill", ["type", "none"]], ["uuid", U("ppend")]])
-    corpo.append(["text", q("\n".join(linhas)), ["exclude_from_sim", "no"], ["at", "85.09", "185.42", "0"],
+    linhas = [l for p in pendencias for l in textwrap.wrap("PENDÊNCIA: " + p, 85)]
+    px0, py0, px1 = pend_xy
+    corpo.append(["rectangle", ["start", f2(px0), f2(py0)], ["end", f2(px1), f2(py0 + 2.54 + 2.54 * len(linhas) + 2.54)],
+                  ["stroke", ["width", "0.3"], ["type", "dash"], ["color", "200", "0", "0", "1"]], ["fill", ["type", "none"]], ["uuid", U("ppend", folha_uuid)]])
+    corpo.append(["text", q("\n".join(linhas)), ["exclude_from_sim", "no"], ["at", f2(px0 + 1.27), f2(py0 + 2.54), "0"],
                   ["effects", ["font", ["size", "1.27", "1.27"], "bold", ["color", "200", "0", "0", "1"]], ["justify", "left", "top"]],
-                  ["uuid", U("ppendt")]])
-    for i, (x1, y1, x2, y2, t) in enumerate(BLOCOS):
+                  ["uuid", U("ppendt", folha_uuid)]])
+    for i, (x1, y1, x2, y2, t) in enumerate(blocos):
         corpo.append(["rectangle", ["start", f2(x1), f2(y1)], ["end", f2(x2), f2(y2)],
-                      ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("pr", i)]])
+                      ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("pr", folha_uuid, i)]])
         corpo.append(["text", q(t), ["exclude_from_sim", "no"], ["at", f2(x1 + 1.27), f2(y1 - 1.27), "0"],
-                      ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", t)]])
+                      ["effects", ["font", ["size", "2.032", "2.032"], "bold"], ["justify", "left", "bottom"]], ["uuid", U("pt", folha_uuid, t)]])
     import textwrap
     nota = "\n".join(textwrap.wrap(nota, 190))
-    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", "378", "0"],
-                  ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota")]])
+    corpo.append(["text", q(nota), ["exclude_from_sim", "no"], ["at", "25.4", f2(nota_y), "0"],
+                  ["effects", ["font", ["size", "1.778", "1.778"]], ["justify", "left", "top"]], ["uuid", U("pnota", folha_uuid)]])
     return ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
-            ["uuid", folha_uuid], ["paper", '"A2"'],
-            ["title_block", ["title", '"Caixa de dispositivos — PCB"'], ["company", '"Agrale"'],
+            ["uuid", folha_uuid], ["paper", q(papel)],
+            ["title_block", ["title", q(titulo)], ["company", '"Agrale"'],
              ["comment", "1", '"Gerado por kicad/gerar_kicad.py — não editar à mão"']],
             ["lib_symbols"] + list(usados.values())] + corpo

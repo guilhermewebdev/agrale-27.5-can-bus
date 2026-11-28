@@ -47,8 +47,23 @@ def topologia(dados):
     def fio(rede, r, a, b, ponta=None, tronco=False):
         fios.append(dict(rede=rede, a=a, b=b, g=bitola(r, ponta, tronco), tronco=tronco, ra=reg_de(a), rb=reg_de(b)))
 
+    caixa = {k: c["caixa"] for k, c in dados["conectores"].items() if c.get("caixa")}
+    diretos = {k for k, c in dados["conectores"].items() if c.get("direto")}
     for nome, r in dados["redes"].items():
-        pts = [f"{a}.{p}" for a, p in r["pinos"]]
+        if r.get("cabo"):
+            continue                                   # cabo pronto próprio (ex.: CAN): ver cabos()
+        # encaixe direto na caixa não tem fio; pinos da mesma caixa na mesma rede se ligam pela placa
+        pts, vistas = [], set()
+        for a, p in sorted(r["pinos"], key=lambda x: (x[0] in diretos, x[0], x[1])):
+            if a in diretos:
+                continue
+            if a in caixa:
+                if caixa[a] in vistas:
+                    continue
+                vistas.add(caixa[a])
+            pts.append(f"{a}.{p}")
+        if len(pts) < 2:
+            continue
         if len(pts) == 2:
             g1, g2 = (bitola(r, x) for x in pts)
             fio(nome, r, pts[0], pts[1], ponta=pts[0] if g1 == max([g1, g2], key=str) else pts[1])
@@ -56,7 +71,7 @@ def topologia(dados):
         grupos = {}
         for x in pts:
             grupos.setdefault(regiao[x.split(".")[0]], []).append(x)
-        # região central: a que tem a caixa (J1/J3); senão a que tem mais pontas
+        # região central: a que tem a caixa traseira (J1–J3); senão a que tem mais pontas
         centro = next((g for g, ps in grupos.items() if any(x.split(".")[0] in ("J1", "J2", "J3") for x in ps)),
                       max(grupos, key=lambda g: len(grupos[g])))
         nos = {}
@@ -75,6 +90,16 @@ def topologia(dados):
     return fios, emendas
 
 
+def cabos(dados):
+    """Cabos prontos fora do chicote (redes com "cabo"): {nome: [(rede, ponta a, ponta b)]}."""
+    out = {}
+    for nome, r in dados["redes"].items():
+        if r.get("cabo"):
+            a, b = (f"{c}.{p}" for c, p in r["pinos"])
+            out.setdefault(r["cabo"], []).append((nome, a, b))
+    return out
+
+
 ORDEM = ["Frente", "Centro", "Rabeta"]       # caminho físico dos fios na moto
 DIVISAS = {0: "Articulação do guidão (Frente | Centro)", 1: "Centro | Rabeta"}
 
@@ -87,11 +112,22 @@ def passagens(dados):
         i, j = sorted((ORDEM.index(f["ra"]), ORDEM.index(f["rb"])))
         for k in range(i, j):
             out.setdefault(DIVISAS[k], []).append(f)
+    reg = regioes(dados)
+    for nome, vias in cabos(dados).items():
+        ra, rb = reg[vias[0][1].split(".")[0]], reg[vias[0][2].split(".")[0]]
+        i, j = sorted((ORDEM.index(ra), ORDEM.index(rb)))
+        for k in range(i, j):
+            out.setdefault(DIVISAS[k], []).append(dict(rede=f"cabo {nome} ({len(vias)} vias)", g="cabo", a=vias[0][1].split(".")[0],
+                                                       b=vias[0][2].split(".")[0], cabo=True))
     return out
+
+
+DIAM_CABO = 6.7     # cabo CAN M12 pronto (PUR, blindado)
 
 
 def diametro_feixe(fs, awg):
     soma = sum(DIAM_GXL.get(awg.get(f["g"], 18), 2.2) ** 2 for f in fs if isinstance(f["g"], (int, float)))
+    soma += sum(DIAM_CABO ** 2 for f in fs if f.get("cabo"))
     return 1.15 * math.sqrt(soma)
 
 
@@ -117,7 +153,7 @@ def gerar():
     tipo_fio = dados.get("fio", {}).get("tipo", "").split(":")[0]
     con, cab, lig = [], [], []
     for k, c in dados["conectores"].items():
-        desc = c["descricao"] + (" (na PCB)" if k in ("J1", "J2", "J3") else "")
+        desc = c["descricao"] + (" (na PCB)" if k[:1] == "J" and k[1:].isdigit() else "")
         con.append(f"  {k}:\n    type: {json.dumps(desc, ensure_ascii=False)}\n    pincount: {c['pinos']}\n")
         if c.get("modelo"):
             con.append(f"    subtype: {json.dumps(c['modelo'], ensure_ascii=False)}\n")
@@ -138,6 +174,15 @@ def gerar():
         for x in (f["a"], f["b"]):
             if x in membros and isinstance(g, (int, float)):
                 membros[x].append(g)
+    for nome, vias in cabos(dados).items():
+        i = len(cab) + 1
+        cores = [dados["redes"][r]["cor"] for r, _, _ in vias]
+        cab.append(f"  W{i}:\n    wirecount: {len(vias)}\n    colors: [{', '.join(cores)}]\n    shield: true\n"
+                   f"    type: {json.dumps('Cabo ' + nome + ' pronto (M12 5 pinos, blindado, PUR)', ensure_ascii=False)}\n"
+                   f"    notes: {json.dumps(', '.join(r for r, _, _ in vias) + ' — cabo próprio, fora do chicote', ensure_ascii=False)}\n")
+        a0, b0 = vias[0][1].split(".")[0], vias[0][2].split(".")[0]
+        lig.append(f"  -\n    - {a0}: [{', '.join(a.split('.')[1] for _, a, _ in vias)}]\n    - W{i}: [{', '.join(str(k + 1) for k in range(len(vias)))}]\n"
+                   f"    - {b0}: [{', '.join(b.split('.')[1] for _, _, b in vias)}]\n")
     tabela = []
     for sp, e in emendas.items():
         gs = membros[sp]
@@ -156,7 +201,7 @@ def gerar():
         f.write("divisa\trede\tbitola (mm²)\tAWG\tde\tpara\n")
         for div, fs in sorted(passagens(dados).items()):
             for x in sorted(fs, key=lambda x: x["rede"]):
-                f.write(f"{div}\t{x['rede']}\t{x['g']}\t{awg.get(x['g'], '')}\t{x['a']}\t{x['b']}\n")
+                f.write(f"{div}\t{x['rede']}\t{x['g']}\t{awg.get(x['g'], '') if not x.get('cabo') else ''}\t{x['a']}\t{x['b']}\n")
             resumo.append(f"{div}: {len(fs)} fios, feixe ~{diametro_feixe(fs, awg):.0f} mm")
     yml = ("# GERADO por gerar_montagem.py a partir de dados/chicote.json — não editar à mão\n"
            "metadata:\n  title: Chicote Agrale — montagem\n\n"

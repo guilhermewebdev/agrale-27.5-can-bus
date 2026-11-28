@@ -1,5 +1,7 @@
 # Agrale — projeto elétrico
 
+> **Branch `rede-can`:** duas caixas (traseira e frente) ligadas por rede CAN; ver [REDE-CAN.md](REDE-CAN.md). O projeto KiCad tem três folhas (chicote, caixa traseira, caixa da frente) e duas placas (`kicad/agrale.kicad_pcb` e `kicad/frente/frente.kicad_pcb`).
+
 Tudo é gerado a partir das fontes com um comando:
 
 ```
@@ -12,10 +14,12 @@ então nada precisa estar instalado no ambiente além do Docker. O `gerar.py` ta
 
 Imagens da placa (topo, baixo, 3D e trilhas em `kicad/renders`): `./kicad/renderizar.sh`, depois do `gerar.py`.
 
+Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das placas): `./ferramentas.sh python3 simulacao/simular.py` → `simulacao/RESULTADOS.md` e gráficos em `simulacao/resultados/`.
+
 | Etapa | Fonte (editar aqui) | Saída |
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
-| **1. Projeto (KiCad)**: chicote completo + PCB da Caixa de dispositivos, com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch` e `caixa-dispositivos.kicad_sch`) |
+| **1. Projeto (KiCad)**: chicote completo + as duas caixas (PCB), com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch`, `caixa-traseira.kicad_sch` e `caixa-frente.kicad_sch`, esta gerada por `kicad/gerar_frente.py`; peças da frente na série 200) |
 | **1b. Placa (KiCad)**: footprints, ligações e disposição inicial por blocos, sem trilhas | `kicad/gerar_pcb.py` (footprints oficiais do KiCad 9.0.9 em `kicad/Agrale.pretty` + provisórios) | `kicad/agrale.kicad_pcb` |
 | **1c. Fabricação (JLCPCB)**: lista de peças (código LCSC onde conferido; demais pela especificação) e posicionamento das peças SMT | `kicad/gerar_fabricacao.py` | `kicad/fabricacao/bom-jlcpcb.csv`, `cpl-jlcpcb.csv` |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` |
