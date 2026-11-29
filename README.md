@@ -34,4 +34,6 @@ No KiCad, os conectores J1 (sinais) e J3 (potência) da PCB encaixam nos plugues
 
 Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, dentro de cada bloco; na PCB, num quadro próprio).
 
+Peças mecânicas: carcaça de termostato em linha para a mangueira de 3/4" (`mecanica/termostato/`, ver o README da pasta), gerada por `./ferramentas.sh /opt/cad/bin/python mecanica/termostato/gerar_carcaca.py`.
+
 Requisitos: Docker (o resto vem na imagem de ferramentas).
