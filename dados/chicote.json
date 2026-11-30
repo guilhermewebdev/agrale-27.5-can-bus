@@ -1761,8 +1761,7 @@
    ],
    "saida": "D",
    "pendencias": [
-    "Confirmar a inversão com multímetro, flange para baixo: boia na flange ≈ 190 Ω, boia na ponta ≈ 0 Ω.",
-    "Zona morta da flange fica no fundo do tanque: calibrar a reserva acima dela."
+    "Medido montado no tanque (invertido): vazio = 190 Ω, cheio = 0 Ω. Zona morta da flange no fundo do tanque: calibrar a reserva acima dela."
    ]
   },
   {
