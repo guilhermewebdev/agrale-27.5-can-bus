@@ -126,6 +126,8 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 
 - Firmware das duas placas (não começado).
 - Placa ESP32 real: medidas e posição dos pinos (footprint provisório nas duas caixas).
-- Mostrador: se for do tipo térmico, a escada vira 1 transistor com PWM.
+- Mostrador de combustível, duas medidas:
+  1. **Sentido:** com +12 V e terra ligados, encostar o sinal no terra (0 Ω): o ponteiro vai para cheio (F) ou vazio (E)? Define a conversão no firmware (o sensor já está medido: vazio 190 Ω, cheio 0 Ω).
+  2. **Bobina:** desligado, medir a resistência entre sinal e +12 V. Abaixo de ~120 Ω os resistores da escada (0,5 W) esquentam demais (ver simulação, item 7): trocar por resistores mais fortes ou, se o mostrador for térmico (ponteiro anda devagar, 20–30 s), por 1 transistor com PWM.
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.
 - Pino 3 do J9 (punho esquerdo) ligado ao ACC_F como no desenho original: confirmar a função no punho da Crosser 150.
