@@ -28,7 +28,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Ignição (chave principal U3), fusíveis, bateria (J3, cabo próprio) | traseira | como antes |
 | Ventoinha (PWM) + comparador de reserva a ~105 °C | traseira | o comparador continua independente do ESP32 |
 | Termômetro, sensor de combustível, ajuste (trimpot), tensão da bateria, temperatura da caixa | traseira | leituras do ESP32 de trás, enviadas pela rede |
-| Sensores de neutro e de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
+| Neutro (fio N do sensor de marcha) e sensor de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
 | Setas traseiras E/D, luz de freio | traseira | chaves PROFET comandadas pelo ESP32 de trás |
 | Luz de freio pelo pedal traseiro | traseira | interruptor ligado direto na lâmpada (funciona sem eletrônica) |
 | Mostrador de combustível (aba do tanque) | traseira | escada de 8 degraus (sensor virtual 0–190 Ω) por um 74HC595; a leitura do sensor nem passa pela rede. Sensor medido no tanque: **vazio = 190 Ω, cheio = 0 Ω** (montado invertido). Mostrador eletrônico de 52 mm (9–32 V, ≤100 mA) na escala 0–190 Ω com **0 Ω = vazio** (testado): o firmware inverte a leitura. Rabicho de 5 fios: preto massa, vermelho +12 V, azul sinal, amarelo iluminação (emendado no vermelho), branco ajuste de cor (isolado) |
@@ -37,6 +37,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Setas dianteiras E/D | frente | chaves PROFET; o ESP32 da frente faz o pisca e avisa a traseira a cada troca |
 | Luzes do painel: reserva, óleo, neutro | frente | 74HC595 + transistores |
 | Indicadores de farol alto, posição e setas | frente | nas mesmas saídas das lâmpadas |
+| Mostrador de marcha (perto do painel) | nenhuma | ligado direto no sensor de marcha do câmbio (7 fios: N e 1ª–6ª, cada um fecha para a massa com a marcha engatada) e no ACC_F; o fio N é dividido com a caixa traseira (luz de neutro) |
 | Comandos: seletor de farol, setas, freio dianteiro, buzina | frente | entradas do ESP32 da frente (o punho chaveia 12 V, com corrente de limpeza nos contatos) |
 | ACC_F (punhos e painel) | frente | chave PROFET ligada por padrão, funciona como fusível eletrônico |
 
@@ -126,5 +127,6 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 
 - Firmware das duas placas (não começado).
 - Placa ESP32 real: medidas e posição dos pinos (footprint provisório nas duas caixas).
+- Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ). Conferir o sensor com o multímetro (só o fio da marcha engatada fecha com a massa).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.
 - Pino 3 do J9 (punho esquerdo) ligado ao ACC_F como no desenho original: confirmar a função no punho da Crosser 150.

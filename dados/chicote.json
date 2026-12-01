@@ -40,10 +40,15 @@
    "pinos": 3,
    "modelo": "Deutsch DT06-3S / DT04-3P"
   },
-  "X_NEUTRO": {
-   "descricao": "Sensor de neutro",
-   "pinos": 1,
-   "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
+  "X_MARCHA": {
+   "descricao": "Sensor de marcha no câmbio (7 fios: neutro e 1ª–6ª, cada um fecha para a massa com a marcha engatada)",
+   "pinos": 7,
+   "modelo": "Deutsch DT06-08SA / DT04-08PA (1 cavidade com tampão 114017)"
+  },
+  "X_IND_MARCHA": {
+   "descricao": "Mostrador de marcha (N, 1–6) que lê um fio por posição ligado à massa",
+   "pinos": 9,
+   "modelo": "Deutsch DT06-12SA / DT04-12PA (3 cavidades com tampão 114017)"
   },
   "X_COMBUST": {
    "descricao": "Sensor de combustível 0–190Ω",
@@ -644,6 +649,10 @@
     [
      "J5",
      2
+    ],
+    [
+     "X_IND_MARCHA",
+     2
     ]
    ],
    "bitola": 0.75,
@@ -890,6 +899,10 @@
     [
      "J4",
      3
+    ],
+    [
+     "X_IND_MARCHA",
+     1
     ]
    ],
    "bitola": 0.75,
@@ -983,12 +996,100 @@
    "cor": "WHGY",
    "pinos": [
     [
-     "X_NEUTRO",
+     "X_MARCHA",
      1
     ],
     [
      "J1",
      3
+    ],
+    [
+     "X_IND_MARCHA",
+     3
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA1": {
+   "cor": "PKWH",
+   "pinos": [
+    [
+     "X_MARCHA",
+     2
+    ],
+    [
+     "X_IND_MARCHA",
+     4
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA2": {
+   "cor": "PKBU",
+   "pinos": [
+    [
+     "X_MARCHA",
+     3
+    ],
+    [
+     "X_IND_MARCHA",
+     5
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA3": {
+   "cor": "PKGN",
+   "pinos": [
+    [
+     "X_MARCHA",
+     4
+    ],
+    [
+     "X_IND_MARCHA",
+     6
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA4": {
+   "cor": "PKYE",
+   "pinos": [
+    [
+     "X_MARCHA",
+     5
+    ],
+    [
+     "X_IND_MARCHA",
+     7
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA5": {
+   "cor": "PKRD",
+   "pinos": [
+    [
+     "X_MARCHA",
+     6
+    ],
+    [
+     "X_IND_MARCHA",
+     8
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "MARCHA6": {
+   "cor": "PKGY",
+   "pinos": [
+    [
+     "X_MARCHA",
+     7
+    ],
+    [
+     "X_IND_MARCHA",
+     9
     ]
    ],
    "bitola": 0.5
@@ -1345,6 +1446,49 @@
     110
    ],
    "saida": "D"
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Mostrador de marcha",
+   "conectores": [
+    "X_IND_MARCHA"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "+12V",
+      "GND",
+      "N",
+      "1ª",
+      "2ª",
+      "3ª",
+      "4ª",
+      "5ª",
+      "6ª"
+     ],
+     "valor": "Mostrador de marcha",
+     "pinos": {
+      "1": "X_IND_MARCHA.1",
+      "2": "X_IND_MARCHA.2",
+      "3": "X_IND_MARCHA.3",
+      "4": "X_IND_MARCHA.4",
+      "5": "X_IND_MARCHA.5",
+      "6": "X_IND_MARCHA.6",
+      "7": "X_IND_MARCHA.7",
+      "8": "X_IND_MARCHA.8",
+      "9": "X_IND_MARCHA.9"
+     }
+    }
+   ],
+   "pos": [
+    -600,
+    300
+   ],
+   "saida": "D",
+   "pendencias": [
+    "Comprar um mostrador que leia um fio por posição ligado à massa (N e 1–6), não o de sensores magnéticos na alavanca.",
+    "O fio N é dividido com a caixa traseira, que o puxa para o +12 V por 3,3 kΩ: confirmar que a entrada N do mostrador aceita 12 V."
+   ]
   },
   {
    "regiao": "Centro",
@@ -1722,18 +1866,32 @@
   },
   {
    "regiao": "Centro",
-   "nome": "Sensor de neutro",
+   "nome": "Sensor de marcha",
    "conectores": [
-    "X_NEUTRO"
+    "X_MARCHA"
    ],
    "componentes": [
     {
-     "lib": "Switch:SW_SPST",
-     "valor": "Sensor de neutro",
-     "rot": 90,
+     "caixa": [
+      "N",
+      "1ª",
+      "2ª",
+      "3ª",
+      "4ª",
+      "5ª",
+      "6ª",
+      "MASSA"
+     ],
+     "valor": "Sensor de marcha",
      "pinos": {
-      "1": "X_NEUTRO.1",
-      "2": "=GND"
+      "1": "X_MARCHA.1",
+      "2": "X_MARCHA.2",
+      "3": "X_MARCHA.3",
+      "4": "X_MARCHA.4",
+      "5": "X_MARCHA.5",
+      "6": "X_MARCHA.6",
+      "7": "X_MARCHA.7",
+      "8": "=GND"
      }
     }
    ],
@@ -1741,7 +1899,10 @@
     -319,
     18
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Conferir com o multímetro: em cada marcha, só o fio dela fecha com a massa (carcaça do motor)."
+   ]
   },
   {
    "regiao": "Centro",
