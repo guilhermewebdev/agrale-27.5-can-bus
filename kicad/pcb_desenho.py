@@ -169,9 +169,10 @@ def desenhar(pcb, globais):
             else:
                 D.nc(f"{ref}.{p}")
     # ======================= Fusíveis
-    # BAT+ -> F1 (botão de ignição) / F4 (sensor de presença) / F6 (ventoinha): cada um com seu fusível
+    # BAT+ -> F6 (ventoinha) / F7 (AUX: sensor de presença e botão de ignição, ligados antes da chave)
     D.por("F6", "1", 167.64, 50.8)
-    for f in ("F6",):
+    D.por("F7", "1", 182.88, 50.8)
+    for f in ("F6", "F7"):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
     D.por("F3", "1", 142.24, 50.8)

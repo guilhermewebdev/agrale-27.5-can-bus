@@ -47,7 +47,7 @@ def freerouting():
     return jar
 
 
-def rotear(P=None, passes=100):
+def rotear(P=None, passes=300):
     os.makedirs(ROTA, exist_ok=True)
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
@@ -77,7 +77,7 @@ def rotear(P=None, passes=100):
         board.Add(z); faixas.append(z)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
-    chave = hashlib.sha256(open(dsn, "rb").read()).hexdigest()[:16]
+    chave = hashlib.sha256(open(dsn, "rb").read() + str(passes).encode()).hexdigest()[:16]   # mesma disposição e mesmas passadas = mesma rota
     ses = os.path.join(ROTA, chave + ".ses")
     if not os.path.exists(ses):
         freerouting()

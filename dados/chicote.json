@@ -41,7 +41,7 @@
    "modelo": "Deutsch DT06-3S / DT04-3P"
   },
   "X_MARCHA": {
-   "descricao": "Sensor de marcha no câmbio (7 fios: neutro e 1ª–6ª, cada um fecha para a massa com a marcha engatada)",
+   "descricao": "Sensor de marcha original da Agrale, no câmbio (7 fios: neutro e 1ª–6ª; o fio da posição engatada fecha com a massa)",
    "pinos": 7,
    "modelo": "Deutsch DT06-08SA / DT04-08PA (1 cavidade com tampão 114017)"
   },
@@ -176,18 +176,11 @@
    "modelo": "Terminais olhal no mesmo parafuso",
    "regiao": "Centro"
   },
-  "FUS_AUX": {
-   "descricao": "Fusível AUX 5A em linha (junto da bateria): sensor de presença e botão de ignição",
-   "pinos": 2,
-   "modelo": "Porta-fusível de lâmina em linha vedado (ATO/ATC)",
-   "regiao": "Centro"
-  },
   "J2": {
-   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador, buzina e sinal do estator",
+   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador, buzina, sinal do estator e AUX (sensor de presença e botão de ignição, pelo fusível F7 da caixa)",
    "pinos": 6,
    "caixa": "traseira",
    "livres": [
-    4,
     6
    ],
    "modelo": "Deutsch DT06-6S no chicote ↔ DT04-6P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
@@ -329,8 +322,8 @@
    "cor": "GN",
    "pinos": [
     [
-     "FUS_AUX",
-     2
+     "J2",
+     4
     ],
     [
      "X_PRESENCA",
@@ -357,10 +350,6 @@
     [
      "X_REGULADOR",
      3
-    ],
-    [
-     "FUS_AUX",
-     1
     ]
    ],
    "bitola": 2.5,
@@ -1861,14 +1850,6 @@
       "1": "=BAT_DIR",
       "2": "=BAT+"
      }
-    },
-    {
-     "lib": "Device:Fuse",
-     "valor": "Fusível AUX 5A",
-     "pinos": {
-      "1": "=BAT+",
-      "2": "=AUX"
-     }
     }
    ],
    "pos": [
@@ -1979,10 +1960,7 @@
     -400,
     -250
    ],
-   "saida": "D",
-   "pendencias": [
-    "Conferir com o multímetro: em cada marcha, só o fio dela fecha com a massa (carcaça do motor)."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Centro",

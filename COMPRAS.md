@@ -12,9 +12,9 @@ sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoin
 
 | Item | Qtd. | Observação |
 |---|---|---|
-| Termostato Yamaha **6E5-12411-30** (motor de popa 2 tempos, abre a 50 °C) | 1 | para a carcaça feita no torno (`mecanica/termostato`) |
-| Junta do termostato Yamaha **688-12414** | 2 | uma de reserva |
-| Anel O-ring **40 × 2 mm** EPDM (ou FKM) | 2 | EPDM é o indicado para líquido de arrefecimento |
+| Termostato de motor de popa **Yamaha 4T, 60 °C**: **66M-12411-01** (= Honda 19300-ZW9-003, Sierra 18-3541) | 1 (+1) | **preferido**: meio da faixa boa para 2 tempos (50–65 °C). Vende no Mercado Livre ("válvula termostática motor de popa Yamaha 60°"). ~21 × 28 × 33 mm |
+| ou: Yamaha **2T, 50 °C**: **6E5-12411-30** (= Sierra 18-3540, Hidea, Parsun) | — | também no Mercado Livre; 50 °C pode deixar o motor frio no inverno |
+| Anel O-ring para fechar as duas metades da carcaça, EPDM | 2 | medida final no desenho da carcaça; o termostato já tem a borracha de vedação moldada (a junta 688-12414 é da tampa do motor de popa e **não** serve) |
 | **Mostrador de marcha** que lê **um fio por posição** (N, 1–6) ligado à massa | 1 | **não** o de sensores magnéticos na alavanca. Conferir que a entrada N aceita 12 V |
 | **Luz de alerta**: sinaleiro LED vermelho 12 V, 12 mm, IP67, **alto brilho** | 1 (+1 reserva) | liso ou com "!" |
 
@@ -56,16 +56,17 @@ W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress co
 | Barra de pinos **fêmea** 1 × 17, passo 2,54 mm (ou barras de 40 cortadas) | 4 | a ESP32 encaixa nelas |
 | Capacitor eletrolítico **470 µF 50 V 105 °C baixa ESR**, radial 10 mm, passo 5 mm | 2 (+1) | |
 | Botão táctil 6 × 6 mm THT | 2 | botão CAL |
-| Porta-fusível mini (ATM) de placa **Keystone 3568** | 3 | ou pedir na JLCPCB (LCSC C5249699) |
+| Porta-fusível mini (ATM) de placa **Keystone 3568** | 4 | ou pedir na JLCPCB (LCSC C5249699) |
 | Fusível mini (ATM) **10 A** | 2 (+2) | F2, F6 |
-| Fusível mini (ATM) **15 A** | 1 (+2) | F3 (caixa da frente) |
+| Fusível mini (ATM) **15 A** | 1 (+2) | F3 (alimentação da caixa da frente) |
+| Fusível mini (ATM) **5 A** | 1 (+2) | F7 (AUX: sensor de presença e botão de ignição) |
 
 ### Chicote
 
 | Item | Qtd. | Observação |
 |---|---|---|
-| Porta-fusível de lâmina **em linha, vedado** (ATO/ATC) | 2 | principal (25 A) e AUX (5 A) |
-| Fusível ATO/ATC **25 A** e **5 A** | 2 de cada | |
+| Porta-fusível de lâmina **em linha, vedado** (ATO/ATC) | 1 | fusível principal (25 A), a menos de 15 cm do + da bateria |
+| Fusível ATO/ATC **25 A** | 2 | |
 | Fio automotivo (GXL/TXL; ou PVC 105 °C longe do motor) **0,5 mm²** (20 AWG) | ~60 m em várias cores | kit de 10 cores; a cor exata de cada fio está na montagem do chicote |
 | Fio **0,75 mm²** (18 AWG) | ~25 m (preto + 3–4 cores) | |
 | Fio **1,0 mm²** (16 AWG) | ~5 m | |

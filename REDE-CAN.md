@@ -39,7 +39,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Luzes do painel: reserva (só combustível), óleo, neutro | frente | 74HC595 + transistores |
 | Luz de alerta vermelha (no painel) | frente | 74HC595 + transistores; falhas das duas caixas (ver "Alertas") |
 | Indicadores de farol alto, posição e setas | frente | nas mesmas saídas das lâmpadas |
-| Mostrador de marcha (perto do painel) | nenhuma | ligado direto no sensor de marcha do câmbio (7 fios: N e 1ª–6ª, cada um fecha para a massa com a marcha engatada) e no ACC_F; o fio N é dividido com a caixa traseira (luz de neutro) |
+| Mostrador de marcha (perto do painel) | nenhuma | ligado direto no sensor de marcha original da Agrale, no câmbio (7 fios: N e 1ª–6ª, cada um fecha para a massa com a marcha engatada) e no ACC_F; o fio N é dividido com a caixa traseira (luz de neutro) |
 | Comandos: seletor de farol, setas, freio dianteiro, buzina | frente | entradas do ESP32 da frente (o punho chaveia 12 V, com corrente de limpeza nos contatos) |
 | ACC_F (punhos e painel) | frente | chave PROFET ligada por padrão, funciona como fusível eletrônico |
 
@@ -48,7 +48,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Caixa | Conector | Liga em |
 |---|---|---|
 | traseira | J1 DT04-12PA | sensores, luzes da rabeta, ventoinha, comando da ignição |
-| traseira | J2 DT04-6P | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator (pinos 4 e 6 livres) |
+| traseira | J2 DT04-6P | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator e AUX (pino 4: sensor de presença e botão de ignição, pelo fusível F7 de 5 A da caixa; pino 6 livre) |
 | traseira | J3 DTP04-2P | cabo da bateria (BAT+ pelo fusível principal, GND) |
 | traseira | J6 M12 5 pinos | cabo CAN |
 | frente | J4 DT04-12PA | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
@@ -168,5 +168,5 @@ no 74HC595 e o J4 tem pinos livres.
 - Firmware das duas placas (não começado); os alertas acima são a especificação.
 - Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
 - Placa ESP32: é a **Espressif ESP32-PICO-KIT V4.1** nas duas caixas (footprint com as medidas reais: 52 × 20,3 mm, 2 × 17 pinos a 17,78 mm). Ela recebe 5 V da caixa: não ligar o USB com a caixa energizada (para gravar, desligar a chave ou tirar a placa). Pinos livres para o futuro: GPIO2, GPIO5, GPIO9, GPIO10, GPIO37 e GPIO38 (estes dois só entrada, com ADC1); evitar o GPIO12 (precisa estar em 0 ao ligar).
-- Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ). Conferir o sensor com o multímetro (só o fio da marcha engatada fecha com a massa).
+- Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

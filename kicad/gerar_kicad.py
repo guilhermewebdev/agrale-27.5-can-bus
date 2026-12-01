@@ -200,7 +200,7 @@ comp("J1", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
 comp("J2", "Connector_Generic:Conn_01x06", "Fios soldados com ancoragem (rabicho do DT04-6P)", 0, 0,
-     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": None, "5": "ESTATOR_SENS", "6": None})
+     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
 comp("J6", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel)", 0, 0,
@@ -210,7 +210,7 @@ comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
 comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (rabicho do DTP04-2P)", 0, 0, {"1": "BAT+", "2": "GND"})
 for i, (ref, val, a, b) in enumerate([
         ("F2", "10A", "IGN", "ACC"), ("F3", "15A", "IGN", "FRENTE_12V"),
-        ("F6", "10A", "BAT+", "FAN_F")]):
+        ("F6", "10A", "BAT+", "FAN_F"), ("F7", "5A", "BAT+", "AUX")]):   # F7: sensor de presença e botão de ignição (antes da chave)
     # fusível mini (ATM) em porta-fusível de placa Keystone 3568 (LCSC C5249699), sob a tampa vedada da caixa
     comp(ref, "Device:Fuse", f"{val} ATM", 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
@@ -331,7 +331,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
-            "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A) e F6 (ventoinha 10 A): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
+            "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
             "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
             "Carga da bateria: pulsos da fase do estator (Q56, GPIO35: motor girando e rotação) + tensão da bateria (GPIO36): sem carga, sobrecarga e motor girando "
             "vão pela rede para a luz de alerta do painel (caixa da frente). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
