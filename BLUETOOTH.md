@@ -12,7 +12,8 @@ Nada disso exige hardware novo. A luz de alerta continua avisando sozinha, sem o
 
 ## Ligar e desligar
 
-O Bluetooth fica **desligado por padrão**. Liga só quando você pede, e desliga sozinho.
+O Bluetooth fica **desligado por padrão** e **nunca liga sozinho**: nem com a chave, nem com um celular já pareado
+por perto. Só liga quando alguém faz a combinação abaixo de propósito, e desliga sozinho.
 
 **Para ligar** (chave ligada, motor parado): **segure o manete do freio dianteiro e mova o seletor de farol
 alto–baixo 3 vezes em até 5 segundos.**
@@ -62,16 +63,18 @@ As Yamaha com Bluetooth (app Y-Connect, sendo trocado no Brasil pelo Yamaha Moto
 - ligações e mensagens no painel (exige tela);
 - navegação curva a curva e ranking de condução.
 
-O que dá para trazer para cá **sem peça nova**, usando o GPS do celular e o que as caixas já medem:
+O que dá para trazer para cá **sem peça nova**, usando o GPS do celular e o que as caixas já medem. Como o Bluetooth
+só liga quando o piloto faz a combinação, essas funções valem **só nas vezes em que ele conectou de propósito**: não há
+registro automático de cada viagem nem localização sem conexão.
 
 | Função | Como | Onde |
 |---|---|---|
-| **Onde estacionei** | o app grava a posição do celular quando a conexão cai ao desligar a chave | app |
-| **Registro de viagens** | trajeto pelo GPS do celular + dados da moto (rotação, temperatura da água, tensão da bateria e horas de motor) | app; resumo na moto |
-| **Quilometragem** | soma dos km do GPS nas viagens com o celular conectado (a moto não tem sensor de velocidade) | app |
-| **Consumo e autonomia** | nível do sensor de combustível + km do GPS: km/l médio e quantos km restam | app |
-| **Manutenção por km** | além de horas e dias (ver abaixo), itens como corrente e pneus por km do GPS | app e moto |
-| **Aviso de falha no celular** | notificação do app quando chega uma falha nova, com os valores; e-mail opcional | app |
+| **Onde estacionei** | se o celular estava conectado, o app grava a posição quando a conexão cai ao desligar a chave | app |
+| **Registro de viagens** (com o celular conectado) | trajeto pelo GPS do celular + dados da moto (rotação, temperatura da água, tensão da bateria e horas de motor) | app; resumo na moto |
+| **Quilometragem** | soma dos km do GPS nas viagens com o celular conectado; é parcial, porque a moto não tem sensor de velocidade | app |
+| **Consumo e autonomia** | nível do sensor de combustível + km do GPS das viagens registradas: km/l médio e quantos km restam | app |
+| **Manutenção por km** | estimada pelos km registrados; o confiável continua sendo por **horas de motor** e por dias (contados pela moto, sem celular) | app e moto |
+| **Falhas no celular** | ao conectar, o app mostra as falhas novas desde a última conexão (a moto guarda o histórico); e-mail opcional | app |
 
 As funções que dependem de tela no painel (ligações, mensagens, navegação) ficam de fora.
 
