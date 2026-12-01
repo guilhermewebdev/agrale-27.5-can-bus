@@ -17,7 +17,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
 FIACAO = set(gp.FIOS.values())   # não são peças: só pontos de solda na placa
 MANUAL = {"CP_Radial_D10.0mm_P5.00mm", "Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "Modulo_Buck_PROVISORIO", "ESP32-PICO-D4_Placa_PROVISORIO"}
+          "Modulo_Buck_PROVISORIO", "ESP32-PICO-KIT_V4.1"}
 
 
 def especificacao(c, fp):
@@ -41,7 +41,7 @@ def especificacao(c, fp):
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
-        "ESP32-PICO-D4_Placa": "Placa ESP32-PICO-D4 (sua) + barras de pinos fêmea",
+        "ESP32-PICO-D4_Placa": "Placa Espressif ESP32-PICO-KIT V4.1 (sua) + 2 barras de pinos fêmea 1 × 17, 2,54 mm",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
 
 

@@ -156,7 +156,8 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
 PENDENCIAS = [
     "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel pelo 74HC595, botão da buzina pela rede, comportamento com a rede perdida (REDE-CAN.md).",
-    "U1 (módulo buck) e U2 (placa ESP32): footprints provisórios; medir os módulos reais.",
+    "U1 (módulo buck): footprint provisório; medir o módulo real.",
+    "U2 (ESP32-PICO-KIT V4.1): a placa recebe 5 V da caixa pelo pino 5V; não ligar o USB com a caixa energizada (duas fontes no mesmo 5 V). Para gravar, desligar a chave ou tirar a placa das barras.",
 ]
 BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: farol, punhos e setas encaixam direto)"), (83.82, 241.3, 190.5, 269.24, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 236.22, "Comandos dos punhos (inclui o botão da buzina)"),

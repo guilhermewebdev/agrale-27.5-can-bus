@@ -1,6 +1,6 @@
 # Versão com rede CAN
 
-Duas caixas, cada uma com uma placa ESP32-PICO-D4 (o mesmo modelo nas duas), ligadas por uma rede CAN.
+Duas caixas, cada uma com uma placa ESP32-PICO-KIT V4.1 (chip ESP32-PICO-D4, o mesmo modelo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
 As placas são `kicad/agrale.kicad_pcb` (traseira) e `kicad/frente/frente.kicad_pcb` (frente).
 
@@ -126,7 +126,7 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 ## Pendências desta versão
 
 - Firmware das duas placas (não começado).
-- Placa ESP32 real: medidas e posição dos pinos (footprint provisório nas duas caixas).
+- Placa ESP32: é a **Espressif ESP32-PICO-KIT V4.1** nas duas caixas (footprint com as medidas reais: 52 × 20,3 mm, 2 × 17 pinos a 17,78 mm). Ela recebe 5 V da caixa: não ligar o USB com a caixa energizada (para gravar, desligar a chave ou tirar a placa). Pinos livres para o futuro: GPIO2, GPIO5, GPIO9, GPIO10, GPIO37 e GPIO38 (estes dois só entrada, com ADC1); evitar o GPIO12 (precisa estar em 0 ao ligar).
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ). Conferir o sensor com o multímetro (só o fio da marcha engatada fecha com a massa).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.
 - Pino 3 do J9 (punho esquerdo) ligado ao ACC_F como no desenho original: confirmar a função no punho da Crosser 150.

@@ -20,7 +20,7 @@ Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das 
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
 | **1. Projeto (KiCad)**: chicote completo + as duas caixas (PCB), com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch`, `caixa-traseira.kicad_sch` e `caixa-frente.kicad_sch`, esta gerada por `kicad/gerar_frente.py`; peças da frente na série 200) |
-| **1b. Placa (KiCad)**: footprints, ligações e disposição inicial por blocos, sem trilhas | `kicad/gerar_pcb.py` (footprints oficiais do KiCad 9.0.9 em `kicad/Agrale.pretty` + provisórios) | `kicad/agrale.kicad_pcb` |
+| **1b. Placa (KiCad)**: footprints, ligações e disposição inicial por blocos, sem trilhas | `kicad/gerar_pcb.py` (footprints oficiais do KiCad 9.0.9 em `kicad/Agrale.pretty` + placa ESP32-PICO-KIT V4.1 e módulo buck provisório) | `kicad/agrale.kicad_pcb` |
 | **1c. Fabricação (JLCPCB)**: lista de peças (código LCSC onde conferido; demais pela especificação) e posicionamento das peças SMT | `kicad/gerar_fabricacao.py` | `kicad/fabricacao/bom-jlcpcb.csv`, `cpl-jlcpcb.csv` |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` |
 

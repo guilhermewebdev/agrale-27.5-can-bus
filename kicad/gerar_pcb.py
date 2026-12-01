@@ -2,8 +2,8 @@
 disposição inicial por blocos (fusíveis na borda, chaves automotivas, alimentação, ESP32, mostrador, conectores).
 
 As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as ligações a fazer (ratsnest).
-Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) + provisórios do projeto
-(módulo buck, placa ESP32), que devem ser conferidos com as peças reais.
+Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) + do projeto: placa ESP32-PICO-KIT V4.1
+(medidas da Espressif) e módulo buck (provisório, conferir com a peça real).
 """
 import os
 import re
@@ -47,6 +47,52 @@ def _provisorio(nome, descr, w, h, pads):
     return "".join(linhas) + ")\n"
 
 
+# placa ESP32-PICO-KIT V4.1 (Espressif), vista de cima com o USB à esquerda: 52 × 20,3 mm, duas fileiras de 20 posições
+# (passo 2,54 mm, 17,78 mm entre fileiras); as posições 1–3 de cada fileira (flash, ao lado da antena) não têm pino.
+# J2 embaixo (pino 20 = 3V3 junto do USB), J3 em cima (pino 20 = 5V junto do USB). Fonte: guia do usuário da Espressif.
+ESP_KIT = "ESP32-PICO-KIT_V4.1"
+ESP_KIT_J2 = {4: "GPIO21", 5: "GPIO22", 6: "GPIO19", 7: "GPIO23", 8: "GPIO18", 9: "GPIO5", 10: "GPIO10", 11: "GPIO9", 12: "RXD0",
+              13: "TXD0", 14: "GPIO35", 15: "GPIO34", 16: "GPIO38", 17: "GPIO37", 18: "EN", 19: "GND", 20: "3V3"}
+ESP_KIT_J3 = {4: "GPIO36", 5: "GPIO39", 6: "GPIO25", 7: "GPIO26", 8: "GPIO32", 9: "GPIO33", 10: "GPIO27", 11: "GPIO14", 12: "GPIO12",
+              13: "GPIO13", 14: "GPIO15", 15: "GPIO2", 16: "GPIO4", 17: "GPIO0", 18: "3V3", 19: "GND", 20: "5V"}
+ESP_KIT_FILA = 17.78 / 2
+
+
+def _esp_kit():
+    """Footprint da placa sobre barras de pinos fêmea (1 × 17 de cada lado). Os pads levam o número do pino do símbolo
+    (ESP_ESQ + ESP_DIR); pinos da placa sem uso no projeto ficam sem número (só o furo da barra)."""
+    nome, w, h = ESP_KIT, 52.0, 20.3
+    num = {n: str(i + 1) for i, n in enumerate(g.ESP_ESQ + g.ESP_DIR)}
+    usados = set()
+    pads = []
+    for fila, y in ((ESP_KIT_J2, ESP_KIT_FILA), (ESP_KIT_J3, -ESP_KIT_FILA)):
+        for k, n in fila.items():
+            x = -w / 2 + 1.27 + (20 - k) * 2.54
+            pads.append((num.get(n, ""), x, y, 1.7, 1.0))
+            usados.add(n)
+    faltam = set(num) - usados
+    assert not faltam, f"pinos do símbolo que não existem na ESP32-PICO-KIT: {faltam}"
+    linhas = [f'(footprint "{nome}"\n\t(version 20241229)\n\t(generator "agrale")\n\t(layer "F.Cu")\n'
+              f'\t(descr "Espressif ESP32-PICO-KIT V4.1 (52 x 20,3 mm) em barras de pinos fêmea 1x17 (2,54 mm), fileiras a 17,78 mm; USB à esquerda")\n',
+              f'\t(property "Reference" "REF**" (at 0 {-h / 2 - 1.5:.2f} 0) (layer "F.SilkS") (uuid "{g.U("ref", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n',
+              f'\t(property "Value" "{nome}" (at 0 {h / 2 + 1.5:.2f} 0) (layer "F.Fab") (uuid "{g.U("val", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n', '\t(attr through_hole)\n']
+    for camada, larg in (("F.SilkS", 0.12), ("F.Fab", 0.1)):
+        linhas.append(f'\t(fp_rect (start {-w / 2:.2f} {-h / 2:.2f}) (end {w / 2:.2f} {h / 2:.2f}) '
+                      f'(stroke (width {larg}) (type solid)) (fill none) (layer "{camada}") (uuid "{g.U("r", nome, camada)}"))\n')
+    # placa montada em barras fêmea: só as fileiras ocupam a placa de baixo (peças SMD baixas cabem entre elas)
+    for yy in (-ESP_KIT_FILA, ESP_KIT_FILA):
+        linhas.append(f'\t(fp_rect (start {-w / 2:.2f} {yy - 1.6:.2f}) (end {w / 2:.2f} {yy + 1.6:.2f}) (stroke (width 0.05) (type solid)) '
+                      f'(fill none) (layer "F.CrtYd") (uuid "{g.U("cy", nome, yy)}"))\n')
+    linhas.append(f'\t(fp_text user "USB" (at {-w / 2 + 3:.2f} 0 90) (layer "F.SilkS") (uuid "{g.U("usb", nome)}") '
+                  f'(effects (font (size 1.2 1.2) (thickness 0.18))))\n')
+    linhas.append(f'\t(fp_text user "ANTENA" (at {w / 2 - 3:.2f} 0 90) (layer "F.SilkS") (uuid "{g.U("ant", nome)}") '
+                  f'(effects (font (size 1.2 1.2) (thickness 0.18))))\n')
+    linhas += [_pad(*p) for p in pads]
+    return "".join(linhas) + ")\n"
+
+
 def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
     """Fios soldados direto na placa: para cada fio, um furo metalizado (pad) e, mais perto da borda (x negativo),
     um furo de ancoragem sem cobre por onde o fio passa antes de ser soldado (alívio de esforço)."""
@@ -81,9 +127,6 @@ def preparar_biblioteca():
     prov = {
         "Modulo_Buck_PROVISORIO": ("Módulo buck 5 V (ex.: LM2596HV) — PROVISÓRIO: medir o módulo real (1 IN+, 2 IN-, 3 OUT+, 4 OUT-)",
                                    44, 21, [("1", -20, -8), ("2", -20, 8), ("3", 20, -8), ("4", 20, 8)]),
-        "ESP32-PICO-D4_Placa_PROVISORIO": ("Placa ESP32-PICO-D4 com pinos — PROVISÓRIO: posição real dos pinos da placa usada",
-                                           52, 26, [(str(i + 1), -20.32 + 2.54 * i, -11.43, 1.7, 1.0) for i in range(len(g.ESP_ESQ))] +
-                                           [(str(len(g.ESP_ESQ) + i + 1), -20.32 + 2.54 * i, 11.43, 1.7, 1.0) for i in range(len(g.ESP_DIR))]),
     }
     fiacao = {
         "Fios_Soldados_12x1.5mm2": ("12 fios de 1,5 mm² soldados, com furo de ancoragem (rabicho até o Deutsch DT04-12PA da caixa)",
@@ -97,15 +140,10 @@ def preparar_biblioteca():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_fiacao(nome, *args))
     for nome, (descr, w, h, pads) in prov.items():
-        txt = _provisorio(nome, descr, w, h, pads)
-        if nome.startswith("ESP32"):
-            # placa montada em barras de pinos fêmea: só as fileiras ocupam a placa de baixo (peças SMD cabem entre elas)
-            import re as _re
-            txt = _re.sub(r'\t\(fp_rect [^\n]*"F\.CrtYd"[^\n]*\n', "".join(
-                f'\t(fp_rect (start {-w / 2:.2f} {yy - 1.6:.2f}) (end {w / 2:.2f} {yy + 1.6:.2f}) (stroke (width 0.05) (type solid)) '
-                f'(fill none) (layer "F.CrtYd") (uuid "{g.U("cy", nome, yy)}"))\n' for yy in (-11.43, 11.43)), txt)
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
-            f.write(txt)
+            f.write(_provisorio(nome, descr, w, h, pads))
+    with open(os.path.join(LIB, ESP_KIT + ".kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(_esp_kit())
     # variante das chaves PROFET: pads 8–14 (saída; o 11 é n.c.) alargados até se tocarem -> barra única de saída
     orig = open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
     var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_SaidaUnida"', 1)
@@ -133,7 +171,7 @@ def footprint_de(c):
     if lib == "Agrale:Buck_5V":
         return "Modulo_Buck_PROVISORIO"
     if lib == "Agrale:ESP32-PICO-D4_Placa":
-        return "ESP32-PICO-D4_Placa_PROVISORIO"
+        return ESP_KIT
     if lib.startswith("Agrale:BTS"):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
@@ -461,7 +499,7 @@ def gerar(P=TRASEIRA):
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)
-    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprints provisórios: fonte 5 V e placa ESP32)")
+    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprint provisório: fonte 5 V)")
 
 
 if __name__ == "__main__":
