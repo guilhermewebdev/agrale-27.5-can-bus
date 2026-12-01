@@ -13,8 +13,7 @@ sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoin
 | Item | Qtd. | Observação |
 |---|---|---|
 | Termostato de motor de popa Yamaha **2T, 50 °C**: **6E5-12411-30** (= Sierra 18-3540, Hidea, Parsun) | 1 | no mesmo pedido do AliExpress (também se acha no Mercado Livre, ~R$ 76). ~21 × 28 × 33 mm; medir a peça antes de tornear o assento |
-| alternativa equivalente: Yamaha **4T, 60 °C**: **66M-12411-01** (= Honda 19300-ZW9-003, Sierra 18-3541) | — | só se sair mais fácil; mesmo tamanho e preço (~R$ 70 no Mercado Livre). A faixa boa para 2 tempos é 50–65 °C (o original da Agrale seria ~55 °C, a confirmar) |
-| Anel O-ring para fechar as duas metades da carcaça, EPDM | 2 | medida final no desenho da carcaça; o termostato já tem a borracha de vedação moldada (a junta 688-12414 é da tampa do motor de popa e **não** serve) |
+| **Kit sortido de O-rings de EPDM** (métrico, espessura 2–3 mm) | 1 | para fechar as duas metades da carcaça; a medida exata sai do desenho refeito com o termostato na mão. O termostato já tem a borracha de vedação moldada (a junta 688-12414 **não** serve) |
 | **Mostrador de marcha** que lê **um fio por posição** (N, 1–6) ligado à massa | 1 | **não** o de sensores magnéticos na alavanca. Conferir que a entrada N aceita 12 V |
 | **Luz de alerta**: sinaleiro LED vermelho 12 V, 12 mm, IP67, **alto brilho** | 1 (+1 reserva) | liso ou com "!" |
 
