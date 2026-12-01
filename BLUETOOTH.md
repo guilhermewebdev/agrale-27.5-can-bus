@@ -29,19 +29,18 @@ alto–baixo 3 vezes em até 5 segundos.**
 | Ligado, esperando celular (pareamento de celular novo aberto nos 2 primeiros minutos) | uma piscada curta (0,1 s) a cada **3 s** |
 | **Celular conectou** | **2 piscadas rápidas**; depois a luz fica apagada enquanto o celular estiver conectado |
 | Celular desconectou (Bluetooth continua ligado) | volta a piscada curta a cada 3 s |
-| **Vai desligar sozinho** em 1 minuto (10 min sem celular) | **2 piscadas longas** (0,5 s); repetir a combinação mantém ligado |
-| Bluetooth **desligou** (pela combinação, sozinho ou na partida) | **1 piscada longa** (1 s) |
+| **Vai desligar sozinho** em 1 minuto (10 min sem celular) | **2 piscadas longas** (0,5 s); conectar um celular mantém ligado |
+| Bluetooth **desligou** (pela combinação ou após 10 min sem celular) | **1 piscada longa** (1 s) |
 
 - Os avisos de falha têm prioridade: se surgir uma falha, a luz mostra a falha e os sinais do Bluetooth param
   (o estado continua visível no app).
 - Ao desligar a chave não há sinal, porque a luz se apaga junto com a moto.
 
-**Desliga sozinho:**
+**Desliga sozinho** em só dois casos:
 - ao desligar a chave;
-- depois de 10 minutos sem celular conectado;
-- ao dar partida, a menos que um celular esteja conectado (para ver as leituras ao vivo andando) e o parâmetro
-  "manter Bluetooth com o motor ligado" esteja ativo;
-- repetindo a combinação.
+- depois de **10 minutos sem celular conectado** (com o celular conectado, fica ligado o tempo que for, inclusive andando).
+
+Também dá para desligar na hora repetindo a combinação.
 
 **Celular novo:** o pareamento de um celular que a moto ainda não conhece só é aceito nos **2 primeiros minutos**
 depois de ligar o Bluetooth.
@@ -51,6 +50,30 @@ ligado **em paralelo com o botão CAL** da placa (o mesmo pino, sem pino novo do
 o Bluetooth. Cuidado: segurar o botão **enquanto liga a chave** coloca o ESP32 em modo de gravação de firmware (o
 farol baixo continua aceso pelo hardware); basta soltar e ligar a chave de novo. Como a caixa da frente fica atrás
 do farol, a combinação nos punhos é mais prática; o botão é útil na bancada.
+
+## Ideias das Yamaha conectadas
+
+As Yamaha com Bluetooth (app Y-Connect, sendo trocado no Brasil pelo Yamaha Motor On) oferecem:
+- aviso de manutenção (óleo) por km e por dias;
+- aviso de falha com o código de erro, também por e-mail;
+- consumo por dia, mês e ano;
+- registro automático de cada viagem, com o trajeto;
+- último local de estacionamento;
+- ligações e mensagens no painel (exige tela);
+- navegação curva a curva e ranking de condução.
+
+O que dá para trazer para cá **sem peça nova**, usando o GPS do celular e o que as caixas já medem:
+
+| Função | Como | Onde |
+|---|---|---|
+| **Onde estacionei** | o app grava a posição do celular quando a conexão cai ao desligar a chave | app |
+| **Registro de viagens** | trajeto pelo GPS do celular + dados da moto (rotação, temperatura da água, tensão da bateria e horas de motor) | app; resumo na moto |
+| **Quilometragem** | soma dos km do GPS nas viagens com o celular conectado (a moto não tem sensor de velocidade) | app |
+| **Consumo e autonomia** | nível do sensor de combustível + km do GPS: km/l médio e quantos km restam | app |
+| **Manutenção por km** | além de horas e dias (ver abaixo), itens como corrente e pneus por km do GPS | app e moto |
+| **Aviso de falha no celular** | notificação do app quando chega uma falha nova, com os valores; e-mail opcional | app |
+
+As funções que dependem de tela no painel (ligações, mensagens, navegação) ficam de fora.
 
 ## Horímetro
 
