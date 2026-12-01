@@ -1919,10 +1919,7 @@
     580,
     100
    ],
-   "saida": "D",
-   "pendencias": [
-    "Ponto de 40 °C fora da curva (medido 12 Ω, esperado ~28 Ω): remedir em ~40 °C e perto de 100 °C, descontando as pontas do multímetro, para a calibração no firmware."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Centro",

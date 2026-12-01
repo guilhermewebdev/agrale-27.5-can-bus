@@ -334,7 +334,6 @@ def desenhar(pcb, globais):
 
 
 PENDENCIAS = [
-    "Termômetro: remedir em ~40 °C e perto de 100 °C (água fervendo), descontando a resistência das pontas do multímetro, para refinar a calibração no firmware.",
     "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
     "J1/J2/J3: fios do chicote soldados na placa com furo de ancoragem; trava (prensa-cabo/abraçadeira) na caixa antes dos conectores Deutsch da parede.",
     "U1 (módulo buck): footprint provisório; medir o módulo real.",
