@@ -27,7 +27,8 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 |---|---|---|
 | Ignição (chave principal U3), fusíveis, bateria (J3, cabo próprio) | traseira | como antes |
 | Ventoinha (PWM) + comparador de reserva a ~105 °C | traseira | o comparador continua independente do ESP32 |
-| Termômetro, sensor de combustível, ajuste (trimpot), tensão da bateria, temperatura da caixa | traseira | leituras do ESP32 de trás, enviadas pela rede |
+| Termômetro, sensor de combustível, tensão da bateria, temperatura da caixa | traseira | leituras do ESP32 de trás, enviadas pela rede |
+| Motor girando, rotação e carga da bateria | traseira | pulsos da fase do estator (ramal com resistor de proteção, entrada no GPIO35) + tensão da bateria; ver "Alertas" |
 | Neutro (fio N do sensor de marcha) e sensor de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
 | Setas traseiras E/D, luz de freio | traseira | chaves PROFET comandadas pelo ESP32 de trás |
 | Luz de freio pelo pedal traseiro | traseira | interruptor ligado direto na lâmpada (funciona sem eletrônica) |
@@ -35,7 +36,8 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Buzina (no quadro, perto do mostrador) | traseira | chave PROFET U14; o botão do punho é lido pela frente e chega pela rede |
 | Farol baixo / alto, posição | frente | chaves PROFET; o farol baixo fica **ligado por padrão** no hardware |
 | Setas dianteiras E/D | frente | chaves PROFET; o ESP32 da frente faz o pisca e avisa a traseira a cada troca |
-| Luzes do painel: reserva, óleo, neutro | frente | 74HC595 + transistores |
+| Luzes do painel: reserva (só combustível), óleo, neutro | frente | 74HC595 + transistores |
+| Luz de alerta vermelha (no painel) | frente | 74HC595 + transistores; falhas das duas caixas (ver "Alertas") |
 | Indicadores de farol alto, posição e setas | frente | nas mesmas saídas das lâmpadas |
 | Mostrador de marcha (perto do painel) | nenhuma | ligado direto no sensor de marcha do câmbio (7 fios: N e 1ª–6ª, cada um fecha para a massa com a marcha engatada) e no ACC_F; o fio N é dividido com a caixa traseira (luz de neutro) |
 | Comandos: seletor de farol, setas, freio dianteiro, buzina | frente | entradas do ESP32 da frente (o punho chaveia 12 V, com corrente de limpeza nos contatos) |
@@ -46,10 +48,11 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Caixa | Conector | Liga em |
 |---|---|---|
 | traseira | J1 DT04-12PA | sensores, luzes da rabeta, ventoinha, comando da ignição |
-| traseira | J2 DT04-4P | alimentação da frente (FRENTE_12V), mostrador, buzina |
+| traseira | J2 DT04-6P | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator (pinos 4 e 6 livres) |
 | traseira | J3 DTP04-2P | cabo da bateria (BAT+ pelo fusível principal, GND) |
 | traseira | J6 M12 5 pinos | cabo CAN |
-| frente | J4 DT04-08PA | chicote do painel |
+| frente | J4 DT04-12PA | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
+| painel | X_ALERTA DT04-2P | luz de alerta (+ ACC_F, − alerta) |
 | frente | J5 DT04-3P | tronco: FRENTE_12V, GND, corta-corrente |
 | frente | J7 / J8 | farol (alto/baixo) / luz de posição — encaixe direto |
 | frente | J13 / J14 | setas dianteiras esquerda / direita — encaixe direto |
@@ -80,7 +83,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 
 | Falha | Comportamento |
 |---|---|
-| Rede CAN cai ou rompe | Cada caixa segue sozinha. Frente: farol baixo (ou alto, pelo seletor) e setas dianteiras funcionam; luzes do painel que dependem de trás apagam e a de reserva pisca avisando. Trás: setas traseiras, freio pelo manete e buzina param; freio pelo pedal funciona |
+| Rede CAN cai ou rompe | Cada caixa segue sozinha. Frente: farol baixo (ou alto, pelo seletor) e setas dianteiras funcionam; luzes do painel que dependem de trás apagam e a luz de alerta pisca (código: rede perdida). Trás: setas traseiras, freio pelo manete e buzina param; freio pelo pedal funciona |
 | ESP32 da frente trava | Farol baixo liga sozinho (hardware). Painel e setas dianteiras param; buzina para (o botão é lido pela frente) |
 | ESP32 de trás trava | Ventoinha liga pelo comparador acima de ~105 °C. Ignição e freio pelo pedal funcionam. Setas traseiras, mostrador e buzina param |
 | Corta-corrente | Fio direto até o CDI (só atravessa a placa da frente como cobre), nunca passa pela rede |
@@ -91,7 +94,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 
 | ID | De | Conteúdo | Período |
 |---|---|---|---|
-| 0x100 | trás | motor rodando, neutro, óleo, reserva, temperatura da água, tensão da bateria, avisos | 100 ms |
+| 0x100 | trás | motor girando e rotação (estator), carga da bateria (normal / sem carga / sobrecarga), neutro, óleo, reserva, temperatura da água, tensão da bateria, falhas ativas | 100 ms |
 | 0x200 | frente | seletor de farol, setas E/D, freio dianteiro, botão da buzina, pisca aceso agora (sincroniza as setas traseiras) | 50 ms e a cada mudança |
 | 0x7xx | ambas | diagnóstico (lâmpada queimada, temperatura das caixas, versão do firmware) | 1 s |
 
@@ -119,13 +122,51 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 | 32 | ADC_COMB | ENT_ALTO |
 | 33 | NTC_RAW | ENT_SETA_E |
 | 34 | ADC_NTC | SETA_IS (corrente das setas) |
-| 35 | ADC_SET | ADC_VBAT_F |
+| 35 | ENT_ESTATOR (pulsos da fase do estator) | ADC_VBAT_F |
 | 36 | ADC_VBAT | TEMP_CAIXA_F |
 | 39 | SETA_SENSE (corrente das setas) | ENT_FREIO_D |
 
+## Alertas (luz vermelha)
+
+Uma **luz vermelha genérica** (sinaleiro LED 12 V de 12 mm, IP67, liso ou com "!", **de alto brilho**) no painel,
+comandada pela caixa da frente com as falhas que chegam das duas caixas. A luz diz **o quão grave**; o que é,
+com os valores, aparece no **diagnóstico por Bluetooth**.
+
+| Situação | Luz |
+|---|---|
+| Teste ao ligar a chave | acesa 2 s |
+| **Falha grave — pare agora** | **acesa fixa** |
+| Falha leve — atenção | piscando (0,5 s) |
+| Falha que some sozinha | apaga (fica no histórico) |
+
+| Falha | Gravidade | Detecção |
+|---|---|---|
+| Temperatura da água muito alta (> limite do firmware) ou ventoinha sem efeito com o motor quente | **grave** | termômetro + corrente da ventoinha |
+| Sobrecarga: bateria acima de ~15,2 V (regulador com defeito) | **grave** | tensão da bateria |
+| Sem carga: motor girando e bateria abaixo de ~13 V por mais de ~10 s (estator ou regulador) | leve | pulsos do estator + tensão |
+| Estator sem pulsos com a chave ligada depois da partida (estator queimado ou ramal rompido) | leve | pulsos do estator |
+| Sensor de temperatura aberto ou em curto (ventoinha forçada ligada) | leve | termômetro (NTC_RAW) |
+| Rede CAN perdida | leve | 300 ms sem mensagem |
+| Caixa muito quente (> ~80 °C) | leve | NTC da caixa |
+| Lâmpada queimada (setas, válvula) | leve | corrente das chaves (IS) |
+
+- **Luz do óleo continua separada** (sensor direto; num 2 tempos, sem óleo o motor trava). A **reserva** volta a ser só combustível.
+- **Farol:** depois da primeira partida (primeiros pulsos do estator) o farol fica aceso até desligar a chave; só antes
+  da partida fica a luz de posição. Nenhuma falha de carga ou do estator apaga o farol.
+- **Histórico de falhas** guardado na memória do ESP32 (sobrevive a desligar): falha, valores no momento, duração.
+- **Diagnóstico por Bluetooth** ([BLUETOOTH.md](BLUETOOTH.md): falhas, parâmetros, horímetro e manutenção) no ESP32 da frente (BLE "serial", lido em qualquer app de terminal Bluetooth no começo;
+  depois um app próprio): falhas ativas, histórico, leituras ao vivo (temperatura, tensão, rotação, carga).
+- **Parâmetros no firmware** (sem trimpot): temperatura de ligar a ventoinha, limites de tensão.
+  Mudanças só com o motor parado, com limites conferidos; as proteções de hardware (comparador a ~106 °C) não dependem deles.
+
+**Sem buzzer:** os buzzers à venda (inclusive os que já vêm com luz) têm som de alarme de ré, alto demais para um
+aviso; a luz de alto brilho no campo de visão basta. Se um dia quiser som, a caixa da frente ainda tem saídas livres
+no 74HC595 e o J4 tem pinos livres.
+
 ## Pendências desta versão
 
-- Firmware das duas placas (não começado).
+- Firmware das duas placas (não começado); os alertas acima são a especificação.
+- Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
 - Placa ESP32: é a **Espressif ESP32-PICO-KIT V4.1** nas duas caixas (footprint com as medidas reais: 52 × 20,3 mm, 2 × 17 pinos a 17,78 mm). Ela recebe 5 V da caixa: não ligar o USB com a caixa energizada (para gravar, desligar a chave ou tirar a placa). Pinos livres para o futuro: GPIO2, GPIO5, GPIO9, GPIO10, GPIO37 e GPIO38 (estes dois só entrada, com ADC1); evitar o GPIO12 (precisa estar em 0 ao ligar).
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ). Conferir o sensor com o multímetro (só o fio da marcha engatada fecha com a massa).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

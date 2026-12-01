@@ -34,4 +34,6 @@ No KiCad, os conectores J1 (sinais) e J3 (potência) da PCB encaixam nos plugues
 
 Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, dentro de cada bloco; na PCB, num quadro próprio).
 
+Bluetooth (diagnóstico de falhas, parâmetros, horímetro e manutenção): especificação em [BLUETOOTH.md](BLUETOOTH.md).
+
 Requisitos: Docker (o resto vem na imagem de ferramentas).

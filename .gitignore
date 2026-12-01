@@ -21,3 +21,5 @@ chicote-montagem/passagens.tsv
 chicote-montagem/*.png
 simulacao/resultados/
 simulacao/RESULTADOS.md
+# peças mecânicas geradas (STEP, STL, imagens)
+mecanica/*/saida/

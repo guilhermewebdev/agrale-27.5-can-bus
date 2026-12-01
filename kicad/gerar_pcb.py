@@ -180,7 +180,7 @@ def preparar_biblioteca():
 
 
 # rabichos do chicote soldados na placa (furo de ancoragem), por conector
-FIOS = {"J1": 12, "J2": 4, "J3": "Fios_Soldados_2x2.5mm2", "J4": 8, "J5": 3, "J6": 5,
+FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
 FIOS = {k: v if isinstance(v, str) else f"Fios_Soldados_{v}x1.5mm2" for k, v in FIOS.items()}
 
@@ -198,7 +198,7 @@ def footprint_de(c):
     if lib.startswith("Agrale:BTS"):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
-              "Device:D_Schottky": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
+              "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
@@ -233,11 +233,12 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C21", "SW1", "RV1", "R1", "R2", "C3", "R5", "C5", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
-         ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51"])],
+         ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51",
+                           "R200", "R201", "D12", "C200", "Q56", "R202"])],
         [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]

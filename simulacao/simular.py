@@ -335,9 +335,51 @@ def mostrador():
     return dict(degraus=degraus, linhas=linhas)
 
 
+def estator():
+    """Entrada do sinal do estator: fase A (tensão alternada) -> resistor do ramal 10k -> divisor 100k/100k com zener
+    de 12 V -> 2N7002 -> GPIO35. Confere a porta protegida e os pulsos no ESP32 com a fase normal (carregando, ~15 V
+    de pico) e sem carga (regulador aberto, dezenas de volts)."""
+    T = TRAS
+    res = {}
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4.2), sharey=False)
+    for k, (pico, f, titulo) in enumerate(((16, 300, "carregando (~16 V de pico)"), (80, 600, "regulador aberto (80 V de pico)"))):
+        net = f"""* entrada do estator
+Vf fase 0 SIN(0 {pico} {f})
+Rramal fase s 10k
+R200 s g {valor(T, 'R200')}
+R201 g 0 {valor(T, 'R201')}
+C200 g 0 {valor(T, 'C200')}
+D12 0 g dz
+.model dz d(bv=12 ibv=5m is=1e-12 n=1.5)
+M1 gp g 0 0 n7002
+V33 v33 0 3.3
+R202 v33 gp {valor(T, 'R202')}
+{NMOS.format(vto=2.5)}
+.control
+tran 5u {3 / f}
+wrdata @OUT@ @VEC@
+.endc
+.end
+"""
+        r = spice(net, ["v(fase)", "v(g)", "v(gp)"])
+        t = [x * 1000 for x in r["x"]]
+        ax = axs[k]
+        ax.plot(t, r["v(fase)"], color="#bbb", lw=1, label="fase do estator")
+        ax.plot(t, r["v(g)"], color=CORES[1], lw=1.5, label="porta do 2N7002")
+        ax.plot(t, r["v(gp)"], color=CORES[0], lw=2, label="GPIO35 (ESP32)")
+        ax.set(xlabel="tempo (ms)", ylabel="V", title=titulo, ylim=(-pico * 1.1, pico * 1.1))
+        ax.grid(alpha=0.3); ax.legend(fontsize=7, loc="lower right")
+        gpio = r["v(gp)"]
+        trocas = sum(1 for a, b in zip(gpio, gpio[1:]) if (a > 1.65) != (b > 1.65))
+        res[pico] = dict(gmax=max(r["v(g)"]), gmin=min(r["v(g)"]), pulsos=trocas // 2, ciclos=3,
+                         pot=pico ** 2 / (10e3 + valor(T, "R200")) / 2)
+    fig.tight_layout(); fig.savefig(os.path.join(SAIDA, "9-estator.png"), dpi=130); plt.close(fig)
+    return res
+
+
 def main():
     os.makedirs(SAIDA, exist_ok=True)
-    t = termometro(); c = comparador(); e = entradas(); f = farol_padrao(); comb = combustivel(); b = bateria(); m = mostrador()
+    t = termometro(); c = comparador(); e = entradas(); f = farol_padrao(); comb = combustivel(); b = bateria(); m = mostrador(); est = estator()
     ok = lambda cond: "OK" if cond else "ATENÇÃO"
     L = ["# Simulação dos circuitos analógicos", "",
          "Gerado por `simulacao/simular.py` (ngspice), com os valores das tabelas das placas. Gráficos em `simulacao/resultados/`.", "",
@@ -358,6 +400,10 @@ def main():
          f"| 6 | Tensão da bateria | 14,5 V → {b['v145']:.2f} V; linear até {b['vmax_linear']:.1f} V | {ok(b['vmax_linear'] >= 16)} |",
          f"| 7 | Escada do mostrador | degraus de {m['degraus'][1]:.1f} Ω até {m['degraus'][-1]:.0f} Ω; potência máxima por resistor: "
          + "; ".join(f"{p:.2f} W com {rb} Ω" for rb, p, _ in m["linhas"]) + f" | {ok(max(p for _, p, _ in m['linhas']) < 0.5)} (pior caso) |",
+         f"| 9 | Sinal do estator (motor girando) | porta do 2N7002 de {est[16]['gmin']:.1f} a {est[16]['gmax']:.1f} V carregando e "
+         f"de {est[80]['gmin']:.1f} a {est[80]['gmax']:.1f} V com 80 V na fase (zener segura abaixo de 20 V); "
+         f"{est[16]['pulsos']} e {est[80]['pulsos']} pulsos no GPIO35 em 3 ciclos | "
+         f"{ok(all(v['gmax'] < 20 and v['gmin'] > -1.5 and v['pulsos'] == 3 for v in est.values()))} |",
          "", "## Notas", "",
          "- **Modelos:** NTC pela curva medida (B ≈ 4984, 2,2 Ω a 100 °C); amplificador e comparador ideais com saída limitada às alimentações; "
          "2N7002 com limiar de 1 a 2,5 V (faixa do datasheet); chaves PROFET como entrada de 100 kΩ com limiar de 2 V.",

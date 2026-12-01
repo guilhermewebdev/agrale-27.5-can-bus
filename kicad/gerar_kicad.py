@@ -199,8 +199,8 @@ comp, profet = PCB.comp, PCB.profet
 comp("J1", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA)", 40.64, 81.28, {
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (rabicho do DT04-4P)", 0, 0,
-     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": None})
+comp("J2", "Connector_Generic:Conn_01x06", "Fios soldados com ancoragem (rabicho do DT04-6P)", 0, 0,
+     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": None, "5": "ESTATOR_SENS", "6": None})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
 comp("J6", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel)", 0, 0,
@@ -270,9 +270,16 @@ comp("C86", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("R126", "Device:R", "10k", 0, 0, {"1": "NTC", "2": "NTC_RAW"})       # leitura direta: separa sensor aberto de motor frio
 comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC_AMP", "2": "ADC_NTC"})
 comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "NTC_RET"})
-comp("RV1", "Device:R_Potentiometer_Trim", "10k", 203.2, 182.88, {"1": "+3V3", "2": "SET_W", "3": "GND"})
-comp("R5", "Device:R", "1k", 223.52, 182.88, {"1": "SET_W", "2": "ADC_SET"})
-comp("C5", "Device:C", "100nF", 243.84, 182.88, {"1": "ADC_SET", "2": "GND"})
+# sinal do estator (fase A, por um ramal com resistor de proteção de 10 kΩ na emenda): pulsos com o motor girando, mesmo
+# sem carga. Divisor 100k/100k, zener de 12 V na porta (a fase vai a −0,7 V e a dezenas de volts) e 2N7002 -> GPIO35.
+# Motor girando = há pulsos; a frequência é proporcional à rotação (conta-giros). Substitui o trimpot de ajuste
+# (a temperatura da ventoinha passa a ser parâmetro do firmware).
+comp("R200", "Device:R", "100k", 0, 0, {"1": "ESTATOR_SENS", "2": "EST_G"})
+comp("R201", "Device:R", "100k", 0, 0, {"1": "EST_G", "2": "GND"})
+comp("D12", "Device:D_Zener", "BZT52C12 (12 V)", 0, 0, {"1": "EST_G", "2": "GND"})
+comp("C200", "Device:C", "1nF", 0, 0, {"1": "EST_G", "2": "GND"})
+comp("Q56", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "EST_G", "2": "GND", "3": "ENT_ESTATOR"})
+comp("R202", "Device:R", "10k", 0, 0, {"1": "+3V3", "2": "ENT_ESTATOR"})
 comp("R20", "Device:R", "470", 203.2, 213.36, {"1": "+3V3", "2": "COMB_N"})
 comp("R22", "Device:R", "33", 223.52, 213.36, {"1": "COMB_N", "2": "COMB_SENS"})
 comp("R21", "Device:R", "10k", 243.84, 213.36, {"1": "COMB_N", "2": "ADC_COMB"})
@@ -314,7 +321,7 @@ for k in range(8):
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
 # rede CAN até a caixa da frente
 PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
-_ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ADC_SET", "GPIO32": "ADC_COMB",
+_ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "ADC_NTC", "GPIO35": "ENT_ESTATOR", "GPIO32": "ADC_COMB",
         "GPIO33": "NTC_RAW", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "SETA_TE_CTL", "GPIO13": "SETA_TD_CTL",
         "GPIO18": "ENT_NEUTRO", "GPIO19": "ENT_OLEO", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS", "GPIO25": "SR_CLK",
         "GPIO26": "FAN_CTL", "GPIO27": "SR_LATCH", "GPIO14": "FREIO_CTL", "GPIO0": "CAL", "GPIO15": "TEMP_CAIXA"}
@@ -325,7 +332,9 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A) e F6 (ventoinha 10 A): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque). "
+            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
+            "Carga da bateria: pulsos da fase do estator (Q56, GPIO35: motor girando e rotação) + tensão da bateria (GPIO36): sem carga, sobrecarga e motor girando "
+            "vão pela rede para a luz de alerta do painel (caixa da frente). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "

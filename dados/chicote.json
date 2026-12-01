@@ -183,19 +183,25 @@
    "regiao": "Centro"
   },
   "J2": {
-   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador e buzina",
-   "pinos": 4,
+   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador, buzina e sinal do estator",
+   "pinos": 6,
    "caixa": "traseira",
    "livres": [
-    4
+    4,
+    6
    ],
-   "modelo": "Deutsch DT06-4S no chicote ↔ DT04-4P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
+   "modelo": "Deutsch DT06-6S no chicote ↔ DT04-6P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
   },
   "J4": {
-   "descricao": "Caixa da frente — chicote do painel (indicadores e iluminação)",
-   "pinos": 8,
+   "descricao": "Caixa da frente — chicote do painel (indicadores, iluminação e luz de alerta)",
+   "pinos": 12,
    "caixa": "frente",
-   "modelo": "Deutsch DT06-08SA no chicote ↔ DT04-08PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
+   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)",
+   "livres": [
+    10,
+    11,
+    12
+   ]
   },
   "J5": {
    "descricao": "Caixa da frente — tronco para o centro: alimentação, terra e corta-corrente",
@@ -272,6 +278,17 @@
    "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
    "caixa": "frente",
    "direto": true
+  },
+  "RES_ESTATOR": {
+   "descricao": "Resistor de proteção 10 kΩ 0,5 W em linha no ramal do sinal do estator (crimpado na emenda, coberto com termorretrátil com cola)",
+   "pinos": 2,
+   "modelo": "Resistor de fio (axial) 0,5 W dentro de termorretrátil",
+   "regiao": "Centro"
+  },
+  "X_ALERTA": {
+   "descricao": "Luz de alerta vermelha (sinaleiro LED 12 V, 12 mm, IP67) no painel",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
   }
  },
  "redes": {
@@ -513,6 +530,10 @@
     [
      "X_REGULADOR",
      4
+    ],
+    [
+     "RES_ESTATOR",
+     1
     ]
    ],
    "bitola": 1.5
@@ -901,6 +922,10 @@
      3
     ],
     [
+     "X_ALERTA",
+     1
+    ],
+    [
      "X_IND_MARCHA",
      1
     ]
@@ -1174,6 +1199,34 @@
     [
      "J10",
      6
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "ESTATOR_SENS": {
+   "cor": "YEBK",
+   "pinos": [
+    [
+     "RES_ESTATOR",
+     2
+    ],
+    [
+     "J2",
+     5
+    ]
+   ],
+   "bitola": 0.5
+  },
+  "IND_ALERTA": {
+   "cor": "RDBK",
+   "pinos": [
+    [
+     "J4",
+     9
+    ],
+    [
+     "X_ALERTA",
+     2
     ]
    ],
    "bitola": 0.5
@@ -1491,6 +1544,28 @@
    ]
   },
   {
+   "regiao": "Frente",
+   "nome": "Luz de alerta",
+   "conectores": [
+    "X_ALERTA"
+   ],
+   "componentes": [
+    {
+     "lib": "Device:LED",
+     "valor": "Luz de alerta vermelha (12 mm)",
+     "pinos": {
+      "2": "X_ALERTA.1",
+      "1": "X_ALERTA.2"
+     }
+    }
+   ],
+   "pos": [
+    -300,
+    1300
+   ],
+   "saida": "D"
+  },
+  {
    "regiao": "Centro",
    "nome": "Mostrador de combustível",
    "conectores": [
@@ -1719,6 +1794,14 @@
       "2": "=ESTATOR_A",
       "3": "=ESTATOR_B"
      }
+    },
+    {
+     "lib": "Device:R",
+     "valor": "Resistor de proteção 10k 0,5W (emenda do sinal)",
+     "pinos": {
+      "1": "=ESTATOR_A",
+      "2": "=ESTATOR_SENS"
+     }
     }
    ],
    "pos": [
@@ -1896,8 +1979,8 @@
     }
    ],
    "pos": [
-    -319,
-    18
+    -400,
+    -250
    ],
    "saida": "D",
    "pendencias": [

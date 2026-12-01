@@ -37,8 +37,9 @@ comp, profet = ORIG.comp, ORIG.profet
 FRENTE = ORIG                                  # trocada pela tabela renumerada no fim do módulo
 
 # ------------------------------------------------------------------ conectores (rabichos soldados na placa)
-comp("J4", "Connector_Generic:Conn_01x08", "Fios soldados com ancoragem (rabicho do DT04-08PA, chicote do painel)", 0, 0, {
-    "1": "SETA_E", "2": "SETA_D", "3": "ACC_F", "4": "RESERVA", "5": "IND_OLEO", "6": "IND_NEUTRO", "7": "FAROL_ALTO", "8": "POSICAO"})
+comp("J4", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA, chicote do painel)", 0, 0, {
+    "1": "SETA_E", "2": "SETA_D", "3": "ACC_F", "4": "RESERVA", "5": "IND_OLEO", "6": "IND_NEUTRO", "7": "FAROL_ALTO", "8": "POSICAO",
+    "9": "IND_ALERTA", "10": None, "11": None, "12": None})
 comp("J5", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (rabicho do DT04-3P, tronco para o centro)", 0, 0, {
     "1": "FRENTE_12V", "2": "GND", "3": "CDI_CORTE"})
 # farol, setas dianteiras e punhos encaixam direto na caixa (DT04 de painel); o corta-corrente só atravessa a placa
@@ -109,7 +110,7 @@ ORIG.entrada(("R156", "R157", "R158", "R159", "Q54"), "SW_BUZINA", "ENT_BUZINA",
 # ------------------------------------------------------------------ luzes do painel por um 74HC595 (3 pinos do ESP32)
 comp("U9", "74xx:74HC595", "74HC595", 0, 0, {"16": "+3V3", "8": "GND", "14": "SR_DADOS", "11": "SR_CLK", "12": "SR_LATCH",
                                          "13": "GND", "10": "+3V3", "9": None, "15": "RES_CTL", "1": "OLEO_G", "2": "NEUTRO_G",
-                                         "3": None, "4": None, "5": None, "6": None, "7": None})
+                                         "3": "ALERTA_G", "4": None, "5": None, "6": None, "7": None})
 comp("C90", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 # luz de reserva (lâmpada do painel ligada à massa: chave do lado positivo, P-MOSFET) e luzes de óleo/neutro (lado negativo)
 comp("R41", "Device:R", "1k", 0, 0, {"1": "RES_CTL", "2": "RES_G"})
@@ -122,6 +123,9 @@ comp("Q31", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "OLEO_G", "2": "GND"
 comp("Q32", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "NEUTRO_G", "2": "GND", "3": "IND_NEUTRO"})
 comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
 comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
+# luz de alerta vermelha (lado negativo; o + vem do ACC_F no conector X_ALERTA): falhas vindas das duas caixas
+comp("Q33", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "ALERTA_G", "2": "GND", "3": "IND_ALERTA"})
+comp("R50", "Device:R", "100k", 0, 0, {"1": "ALERTA_G", "2": "GND"})
 # ------------------------------------------------------------------ medições e rede CAN
 comp("R71", "Device:R", "100k", 0, 0, {"1": "+12F", "2": "ADC_VBAT_F"})   # depois do D1 (~0,7 V abaixo da linha)
 comp("R72", "Device:R", "18k", 0, 0, {"1": "ADC_VBAT_F", "2": "GND"})
@@ -146,7 +150,8 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
         "Setas: o ESP32 pisca U6/U7 conforme o comando do punho e manda cada troca pela rede para a traseira; DEN ligado ao IN, "
         "o IS das duas divide R117 (lâmpada queimada). Indicadores de seta, farol alto e posição ficam nas mesmas saídas das lâmpadas. "
         "Comandos dos punhos: o contato liga o ACC_F na entrada; 3,3 kΩ de limpeza do contato, divisor 10k/10k e 2N7002 (aguenta os transientes da linha). "
-        "Painel: um 74HC595 (3 pinos, U9) comanda as luzes de reserva (Q41/Q42, lado positivo), óleo (Q31) e neutro (Q32, lado negativo); "
+        "Painel: um 74HC595 (3 pinos, U9) comanda as luzes de reserva (Q41/Q42, lado positivo), óleo (Q31), neutro (Q32), "
+        "e a luz de alerta vermelha (Q33) (lado negativo); "
         "os estados vêm da caixa traseira pela rede. O mostrador de combustível e a buzina ficam no quadro (aba do tanque) e são da caixa traseira; "
         "o botão da buzina é uma entrada daqui (Q54), enviada pela rede. "
         "Rede CAN: U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11. "
@@ -171,7 +176,7 @@ def desenhar(globais):
     E = D.etiqueta
     # conectores
     y = 50.8
-    for ref, n in (("J4", 8), ("J5", 3), ("J12", 5), ("J7", 3), ("J8", 2), ("J13", 2), ("J14", 2), ("J9", 3), ("J10", 6), ("J11", 4)):
+    for ref, n in (("J4", 12), ("J5", 3), ("J12", 5), ("J7", 3), ("J8", 2), ("J13", 2), ("J14", 2), ("J9", 3), ("J10", 6), ("J11", 4)):
         D.por(ref, "1", 45.72, y)
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
@@ -192,8 +197,8 @@ def desenhar(globais):
     # painel: 74HC595 em cadeia, reserva (P-MOSFET), óleo e neutro
     pd.ci(D, "U9", "14", 213.36, 50.8)
     pd.em_linha(D, ("C90", "R41", "R45", "R44", "R42"), 205.74, 152.4)
-    pd.em_linha(D, ("R48", "R49"), 205.74, 175.26)
-    for i, q in enumerate(("Q41", "Q42", "Q31", "Q32")):
+    pd.em_linha(D, ("R48", "R49", "R50"), 205.74, 175.26)
+    for i, q in enumerate(("Q41", "Q42", "Q31", "Q32", "Q33")):
         D.por(q, "1", 233.68 + 15.24 * (i % 2), 177.8 + 20.32 * (i // 2))
         for pn in ("1", "2", "3"):
             E(f"{q}.{pn}", 2.54)
@@ -301,7 +306,8 @@ def _blocos():
         (88, [[("ESP32", 60, ["U2", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
               [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
-              [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49"])],
+              [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",
+                               "Q33", "R50"])],
               [("FONTE 5 V", 60, ["U1", "D1", "D3", "D9", "C1", "FB1", "C88", "C87"])]]),
     ]
 

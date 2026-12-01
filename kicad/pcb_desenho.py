@@ -161,8 +161,8 @@ def desenhar(pcb, globais):
     D.por("J1", "1", 45.72, 60.96)
     D.por("J3", "1", 45.72, 104.14)
     D.por("J2", "1", 45.72, 114.3)
-    D.por("J6", "1", 45.72, 129.54)
-    for ref, n in (("J1", 12), ("J3", 2), ("J2", 4), ("J6", 5)):
+    D.por("J6", "1", 45.72, 134.62)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 6), ("J6", 5)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -210,15 +210,11 @@ def desenhar(pcb, globais):
     D.fio("R2.2", "C3.1", modo="hv")
     E("C3.2")
     E((236.22, 93.98), rede="ADC_NTC", direcao=(1, 0), dist=7.62)
-    # Ajuste (trimpot)
-    D.por("RV1", "1", 210.82, 121.92)
-    E("RV1.1", direcao=(0, -1)); E("RV1.3")
-    D.por("R5", "1", 220.98, 125.73, rot=90)
-    D.fio("RV1.2", "R5.1")
-    D.por("C5", "1", 236.22, 130.81)
-    D.fio("R5.2", "C5.1", modo="hv")
-    E("C5.2")
-    E((236.22, 125.73), rede="ADC_SET", direcao=(1, 0), dist=7.62)
+    # Sinal do estator (motor girando, rotação): divisor, zener, 2N7002 -> GPIO35
+    em_linha(D, ("R200", "R201", "D12", "C200", "R202"), 205.74, 116.84, passo=10.16)
+    D.por("Q56", "1", 259.08, 124.46)
+    for pn in ("1", "2", "3"):
+        E(f"Q56.{pn}", 2.54)
     # Combustível
     D.por("R20", "1", 210.82, 152.4)
     E("R20.1", direcao=(0, -1))
@@ -349,7 +345,7 @@ PENDENCIAS = [
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 147.32, "Conectores"),
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
           (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
 

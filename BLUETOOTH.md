@@ -1,0 +1,145 @@
+# Bluetooth (BLE): diagnóstico, parâmetros e manutenção
+
+O ESP32 da **caixa da frente** é a porta de serviço da moto por Bluetooth Low Energy. Ele junta as informações das
+duas caixas (a traseira chega pela rede CAN) e oferece três funções:
+
+1. **Scanner de falhas**: falhas ativas, histórico e leituras ao vivo.
+2. **Configuração de parâmetros**: os ajustes que antes seriam trimpots.
+3. **Manutenção**: horímetro do motor, intervalos de manutenção e registro do que foi feito.
+
+Nada disso exige hardware novo. A luz de alerta continua avisando sozinha, sem o celular
+(ver "Alertas" em [REDE-CAN.md](REDE-CAN.md)).
+
+## Ligar e desligar
+
+O Bluetooth fica **desligado por padrão**. Liga só quando você pede, e desliga sozinho.
+
+**Para ligar** (chave ligada, motor parado): **segure o manete do freio dianteiro e mova o seletor de farol
+alto–baixo 3 vezes em até 5 segundos.**
+- Usa só comandos que já existem nos punhos e são lidos pela caixa da frente: não precisa de fio nem botão novo.
+- É uma combinação que não acontece sem querer (com o motor parado, ninguém alterna o farol segurando o freio).
+- **Confirmação:** a luz de alerta dá 3 piscadas rápidas ao ligar e 1 piscada longa ao desligar (padrão diferente dos avisos de falha).
+
+**Desliga sozinho:**
+- ao desligar a chave;
+- depois de 10 minutos sem celular conectado;
+- ao dar partida, a menos que um celular esteja conectado (para ver as leituras ao vivo andando) e o parâmetro
+  "manter Bluetooth com o motor ligado" esteja ativo;
+- repetindo a combinação.
+
+**Celular novo:** o pareamento de um celular que a moto ainda não conhece só é aceito nos **2 primeiros minutos**
+depois de ligar o Bluetooth.
+
+**Opcional, botão externo:** um botão pequeno à prova d'água (12 mm, IP67, de pulso) na parede da caixa da frente,
+ligado **em paralelo com o botão CAL** da placa (o mesmo pino, sem pino novo do ESP32). Segurar 3 s liga ou desliga
+o Bluetooth. Cuidado: segurar o botão **enquanto liga a chave** coloca o ESP32 em modo de gravação de firmware (o
+farol baixo continua aceso pelo hardware); basta soltar e ligar a chave de novo. Como a caixa da frente fica atrás
+do farol, a combinação nos punhos é mais prática; o botão é útil na bancada.
+
+## Horímetro
+
+- **Hora de motor** = tempo com pulsos da fase do estator (motor girando). É a mesma medida dos horímetros de
+  motor de popa e de máquinas, e é a medida certa para um 2 tempos, cuja manutenção do topo do motor se conta em horas.
+- **A caixa traseira conta**, porque o sinal do estator chega nela. A frente recebe o valor pela rede e o mostra pelo Bluetooth.
+- **Rotação** também é registrada, num histograma de tempo por faixa (até 3000, 3000–6000, 6000–8000 e acima de 8000 rpm).
+  Ele mostra quanto o motor trabalhou em giro alto. O número de pulsos do estator por volta é um parâmetro, conferido com um
+  conta-giros na primeira vez.
+- **Gravação na memória do ESP32 (NVS):**
+  - a cada 5 minutos de motor girando;
+  - ao desligar a chave: a queda da tensão no ACC é vista pela medição da bateria, e o capacitor de entrada da fonte
+    (470 µF) segura o ESP32 por ~40 ms, tempo de sobra para gravar;
+  - perde-se no máximo alguns segundos se faltar energia de outro jeito;
+  - a memória flash aguenta essas gravações por décadas.
+- O horímetro só pode ser **ajustado** pelo app, com confirmação. Isso serve, por exemplo, para começar do valor
+  estimado do motor atual ou após trocar a caixa traseira, e o ajuste fica registrado no histórico.
+
+## Manutenção
+
+- **Itens com intervalo**, por horas de motor e/ou por tempo (dias), com aviso ao chegar perto:
+
+| Item (valores iniciais, ajustar pelo manual e pelo seu uso) | Por horas | Por tempo |
+|---|---|---|
+| Vela de ignição | 25 h | — |
+| Óleo da caixa de câmbio | 25 h | 6 meses |
+| Filtro de ar (limpar e lubrificar) | 10 h | — |
+| Carburador (limpeza e regulagem) | 50 h | — |
+| Descarbonização do escapamento e da janela de escape | 50 h | — |
+| Topo do motor (pistão, anéis, folga no cilindro de Nikasil) | 100 h | — |
+| Líquido de arrefecimento | — | 12 meses |
+| Termostato (teste na panela) | — | 12 meses |
+| Corrente, coroa e pinhão (folga e lubrificação) | 10 h | — |
+| Bateria (tensão em repouso e terminais) | — | 3 meses |
+
+- **Registro de manutenção:** cada entrada guarda a data (vinda do celular, porque a moto não tem relógio),
+  as horas de motor no momento, os itens feitos e uma observação curta. Fazer um item zera o contador dele.
+- **Onde fica guardado:**
+  - **na moto** (memória do ESP32): horímetro, histograma de rotação, histórico de falhas e o registro de manutenção resumido.
+    Os dados ficam com a moto, mesmo trocando de celular;
+  - **no app**: o mesmo, sincronizado, mais observações longas e fotos (notas fiscais, peças).
+
+## Scanner de falhas
+
+- **Falhas ativas** com a gravidade (as mesmas da luz de alerta) e os valores do momento.
+- **Histórico** na moto: as últimas ~200 falhas, com o horímetro no início e no fim, os valores no momento e quantas vezes
+  se repetiu. Mostra inclusive as falhas que sumiram sozinhas (mau contato), que a luz não deixa ver.
+- **Leituras ao vivo:**
+  - temperatura da água e das caixas;
+  - tensão da bateria, estado da carga e rotação;
+  - ventoinha e válvula termostática (se instalada);
+  - luzes, setas e comandos dos punhos;
+  - rede CAN: mensagens e erros.
+- **Testes de saída**, só com o motor parado e confirmação no app: acender cada luz e ligar a ventoinha.
+  Servem para testar o chicote na garagem.
+
+## Parâmetros
+
+| Parâmetro | Padrão | Faixa aceita |
+|---|---|---|
+| Ventoinha: liga / desliga | 95 / 90 °C | 80–104 °C (abaixo do comparador de ~106 °C) |
+| Alerta de temperatura alta | 105 °C | 95–110 °C |
+| Sem carga: tensão mínima com o motor girando | 13,0 V | 12,5–13,5 V |
+| Sobrecarga: tensão máxima | 15,2 V | 14,8–15,8 V |
+| Pulsos do estator por volta | a definir | 1–12 |
+| Intervalos de manutenção | tabela acima | por item |
+| Calibração do mostrador de combustível (vazio, reserva, cheio) | medir | — |
+| Calibração do termômetro | curva medida | — |
+
+- **Mudanças só com o motor parado**, e cada valor é conferido contra a faixa antes de gravar.
+- As **proteções de hardware** não dependem de parâmetros: o comparador da ventoinha a ~106 °C, o farol baixo
+  ligado por padrão e o corta-corrente direto no CDI.
+
+## Segurança
+
+- **Pareamento com senha** (BLE "LE Secure Connections" com código de 6 dígitos mostrado ou definido na primeira
+  configuração). Só celulares pareados leem dados ou mudam parâmetros.
+- **Manutenção não fica exposta:** sem pareamento, a moto anuncia só o nome.
+- **Escrever exige pareamento e motor parado:** parâmetros, testes de saída, ajuste do horímetro e apagar histórico.
+
+## Protocolo
+
+- **Serviço "serial" BLE** (Nordic UART Service), com mensagens de texto em **JSON, uma por linha**:
+  - funciona desde o primeiro dia com qualquer app de terminal Bluetooth (Serial Bluetooth Terminal, nRF Connect);
+  - o app próprio usa o mesmo protocolo depois.
+- Exemplos:
+
+```
+→ {"cmd":"falhas"}
+← {"ativas":[{"cod":"SEM_CARGA","grav":"leve","vbat":12.6,"rpm":4200,"desde_h":512.4}]}
+→ {"cmd":"ao_vivo","periodo_ms":500}
+← {"agua":82,"vbat":14.1,"carga":"ok","rpm":3900,"ventoinha":0,"cx_tras":41,"cx_frente":38}
+→ {"cmd":"set","param":"ventoinha_liga","valor":93}
+← {"ok":true}
+→ {"cmd":"manut_add","data":"2026-12-01","itens":["vela","oleo_cambio"],"obs":"NGK B8ES"}
+← {"ok":true,"horimetro":512.7}
+```
+
+## App
+
+O app vem depois do firmware. Opções, da mais simples para a mais completa:
+
+1. **Página web com Web Bluetooth (PWA):**
+   - abre no Chrome do Android, sem loja de apps, e pode ficar hospedada de graça (por exemplo, no GitHub Pages);
+   - no iPhone o Safari não tem Web Bluetooth (precisa de um navegador como o Bluefy).
+2. **App Flutter ou React Native:** Android e iPhone, publicado nas lojas ou instalado direto.
+
+Em qualquer caso, os dados principais ficam na moto. O app sincroniza e acrescenta observações e fotos.
