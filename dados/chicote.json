@@ -224,7 +224,7 @@
    "direto": true
   },
   "J9": {
-   "descricao": "Caixa da frente — punho esquerdo (setas e seletor)",
+   "descricao": "Caixa da frente — punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
    "pinos": 3,
    "modelo": "Deutsch DT04-3P com flange na parede da caixa da frente; o plugue DT06-3S do punho esquerdo (Crosser 150) encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
    "caixa": "frente",
@@ -1338,15 +1338,6 @@
      }
     },
     {
-     "lib": "Switch:SW_Push",
-     "valor": "Botão de ultrapassagem (lampejador)",
-     "rot": 90,
-     "pinos": {
-      "1": "J9.3",
-      "2": "J10.2"
-     }
-    },
-    {
      "caixa": [
       "COM",
       "ESQ",
@@ -1373,10 +1364,7 @@
     -842,
     1030
    ],
-   "saida": "D",
-   "pendencias": [
-    "Conferir com o multímetro: apertando o lampejador, o pino 3 do J9 fecha com o fio do farol alto (J10 pino 2). Modelos 2015–16 podem não ter lampejador."
-   ]
+   "saida": "D"
   },
   {
    "regiao": "Frente",
