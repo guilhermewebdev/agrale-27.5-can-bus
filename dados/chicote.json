@@ -21,9 +21,9 @@
    "caixa": "traseira"
   },
   "X_MOSTRADOR": {
-   "descricao": "Mostrador de combustível",
+   "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; entrada 0–190 Ω: 0 Ω = vazio)",
    "pinos": 3,
-   "modelo": "Deutsch DT06-3S / DT04-3P"
+   "modelo": "Deutsch DT06-3S / DT04-3P (no rabicho do mostrador: amarelo/iluminação emendado no vermelho; branco/ajuste isolado)"
   },
   "X_BUZINA": {
    "descricao": "Buzina",
@@ -1373,8 +1373,8 @@
    ],
    "saida": "D",
    "pendencias": [
-    "Medir: com +12 V e terra ligados, sinal no terra (0 Ω) leva o ponteiro a cheio (F) ou vazio (E)? Se andar devagar (20–30 s), é térmico.",
-    "Medir a bobina (desligado): sinal ↔ +12 V. Abaixo de ~120 Ω os resistores da escada esquentam demais (trocar por mais fortes ou PWM se térmico)."
+    "Medido: sinal no terra (0 Ω) = vazio; o sensor está invertido (vazio 190 Ω, cheio 0 Ω), o firmware converte.",
+    "Rabicho de 5 fios: preto massa, vermelho +12 V, azul sinal, amarelo iluminação (+12 V, emendar no vermelho), branco ajuste/cor (isolar)."
    ]
   },
   {

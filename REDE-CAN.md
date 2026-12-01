@@ -31,7 +31,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Sensores de neutro e de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
 | Setas traseiras E/D, luz de freio | traseira | chaves PROFET comandadas pelo ESP32 de trás |
 | Luz de freio pelo pedal traseiro | traseira | interruptor ligado direto na lâmpada (funciona sem eletrônica) |
-| Mostrador de combustível (aba do tanque) | traseira | escada de 8 degraus (sensor virtual 0–190 Ω) por um 74HC595; a leitura do sensor nem passa pela rede. Sensor medido no tanque: **vazio = 190 Ω, cheio = 0 Ω** (montado invertido); o firmware converte para a escala do mostrador |
+| Mostrador de combustível (aba do tanque) | traseira | escada de 8 degraus (sensor virtual 0–190 Ω) por um 74HC595; a leitura do sensor nem passa pela rede. Sensor medido no tanque: **vazio = 190 Ω, cheio = 0 Ω** (montado invertido). Mostrador eletrônico de 52 mm (9–32 V, ≤100 mA) na escala 0–190 Ω com **0 Ω = vazio** (testado): o firmware inverte a leitura. Rabicho de 5 fios: preto massa, vermelho +12 V, azul sinal, amarelo iluminação (emendado no vermelho), branco ajuste de cor (isolado) |
 | Buzina (no quadro, perto do mostrador) | traseira | chave PROFET U14; o botão do punho é lido pela frente e chega pela rede |
 | Farol baixo / alto, posição | frente | chaves PROFET; o farol baixo fica **ligado por padrão** no hardware |
 | Setas dianteiras E/D | frente | chaves PROFET; o ESP32 da frente faz o pisca e avisa a traseira a cada troca |
@@ -126,8 +126,5 @@ Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO
 
 - Firmware das duas placas (não começado).
 - Placa ESP32 real: medidas e posição dos pinos (footprint provisório nas duas caixas).
-- Mostrador de combustível, duas medidas:
-  1. **Sentido:** com +12 V e terra ligados, encostar o sinal no terra (0 Ω): o ponteiro vai para cheio (F) ou vazio (E)? Define a conversão no firmware (o sensor já está medido: vazio 190 Ω, cheio 0 Ω).
-  2. **Bobina:** desligado, medir a resistência entre sinal e +12 V. Abaixo de ~120 Ω os resistores da escada (0,5 W) esquentam demais (ver simulação, item 7): trocar por resistores mais fortes ou, se o mostrador for térmico (ponteiro anda devagar, 20–30 s), por 1 transistor com PWM.
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.
 - Pino 3 do J9 (punho esquerdo) ligado ao ACC_F como no desenho original: confirmar a função no punho da Crosser 150.

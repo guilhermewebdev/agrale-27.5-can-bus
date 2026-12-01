@@ -319,17 +319,17 @@ def mostrador():
     T = TRAS
     r = valor(T, "R30")
     degraus = [r * k for k in range(9)]            # FET k ligado: o mostrador vê k resistores; nenhum ligado = 8
-    # mostrador desconhecido: modelo de bobina em série com o sensor, alimentada pelo ACC (14,5 V)
+    # mostrador eletrônico (mede a resistência com corrente própria); pior caso: fonte de 14,5 V por um resistor de 100–470 Ω
     linhas = []
     fig, ax = plt.subplots(figsize=(8, 4.2))
-    for rb, cor in ((30, CORES[3]), (60, CORES[1]), (120, CORES[0])):
+    for rb, cor in ((100, CORES[3]), (220, CORES[1]), (470, CORES[0])):
         i = [14.5 / (rb + R) for R in degraus]
         p = [ii ** 2 * r for ii in i]             # potência em cada resistor em uso
-        ax.plot(degraus, p, "o-", color=cor, lw=1.5, label=f"bobina do mostrador {rb} Ω")
+        ax.plot(degraus, p, "o-", color=cor, lw=1.5, label=f"corrente do mostrador por {rb} Ω")
         linhas.append((rb, max(p), max(i)))
     ax.axhline(0.5, color="#999", ls=":"); ax.text(2, 0.52, "limite do resistor 2010 (0,5 W)", fontsize=8, color="#666")
     ax.set(xlabel="Resistência vista pelo mostrador (Ω)", ylabel="Potência por resistor (W)",
-           title="Escada do mostrador: aquecimento dos resistores (bobina do mostrador ainda não medida)")
+           title="Escada do mostrador: aquecimento dos resistores (pior caso do mostrador eletrônico)")
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(os.path.join(SAIDA, "7-mostrador.png"), dpi=130); plt.close(fig)
     return dict(degraus=degraus, linhas=linhas)
@@ -357,14 +357,14 @@ def main():
          f"(~{comb['mv_por_ohm'] * 190 / 0.8:.0f} passos do ADC na faixa toda); corrente no sensor {comb['corrente_mA']:.1f} mA | OK |",
          f"| 6 | Tensão da bateria | 14,5 V → {b['v145']:.2f} V; linear até {b['vmax_linear']:.1f} V | {ok(b['vmax_linear'] >= 16)} |",
          f"| 7 | Escada do mostrador | degraus de {m['degraus'][1]:.1f} Ω até {m['degraus'][-1]:.0f} Ω; potência máxima por resistor: "
-         + "; ".join(f"{p:.2f} W com bobina de {rb} Ω" for rb, p, _ in m["linhas"]) + f" | {ok(max(p for _, p, _ in m['linhas']) < 0.5)} (depende do mostrador) |",
+         + "; ".join(f"{p:.2f} W com {rb} Ω" for rb, p, _ in m["linhas"]) + f" | {ok(max(p for _, p, _ in m['linhas']) < 0.5)} (pior caso) |",
          "", "## Notas", "",
          "- **Modelos:** NTC pela curva medida (B ≈ 4984, 2,2 Ω a 100 °C); amplificador e comparador ideais com saída limitada às alimentações; "
          "2N7002 com limiar de 1 a 2,5 V (faixa do datasheet); chaves PROFET como entrada de 100 kΩ com limiar de 2 V.",
          "- **Fora da simulação:** a rede CAN, as chaves PROFET em curto/sobrecarga, o aquecimento das trilhas e o firmware — "
          "esses vão para os testes de firmware no computador e para o protótipo de bancada.",
-         "- **Mostrador:** a bobina do mostrador ainda não foi medida; o gráfico 7 mostra o aquecimento dos resistores para bobinas de 30, 60 e 120 Ω. "
-         "Medir a resistência entre o pino de sinal e o +12 V do mostrador define se 0,5 W basta.",
+         "- **Mostrador:** é eletrônico (≤100 mA) e mede a resistência com corrente própria, de poucos mA; o gráfico 7 usa um pior caso "
+         "exagerado (14,5 V por 100, 220 e 470 Ω) e mesmo assim os resistores de 0,5 W bastam.",
          "- **Farol (nota do item 4):** a tensão na entrada IN acompanha a linha; confirmar no datasheet do BTS7008-1EPP o máximo da entrada "
          "(e a corrente que o resistor de 10 kΩ limita) para os picos de 18–33 V.", ""]
     for i, nome in enumerate(sorted(os.listdir(SAIDA))):
