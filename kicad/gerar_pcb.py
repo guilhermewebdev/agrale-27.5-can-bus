@@ -5,6 +5,7 @@ As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as l
 Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) + do projeto: placa ESP32-PICO-KIT V4.1
 (medidas da Espressif) e módulo buck (provisório, conferir com a peça real).
 """
+import math
 import os
 import re
 import subprocess
@@ -56,6 +57,28 @@ ESP_KIT_J2 = {4: "GPIO21", 5: "GPIO22", 6: "GPIO19", 7: "GPIO23", 8: "GPIO18", 9
 ESP_KIT_J3 = {4: "GPIO36", 5: "GPIO39", 6: "GPIO25", 7: "GPIO26", 8: "GPIO32", 9: "GPIO33", 10: "GPIO27", 11: "GPIO14", 12: "GPIO12",
               13: "GPIO13", 14: "GPIO15", 15: "GPIO2", 16: "GPIO4", 17: "GPIO0", 18: "3V3", 19: "GND", 20: "5V"}
 ESP_KIT_FILA = 17.78 / 2
+ESP_KIT_ANTENA = 9.0      # mm livres de cobre e de peças a partir da ponta da antena (lado oposto ao USB)
+
+
+def area_antena(board):
+    """Área proibida (trilhas, vias, plano de cobre e peças) embaixo da antena de cada placa ESP32-PICO-KIT:
+    cobre logo abaixo da antena desafina e abafa o Bluetooth."""
+    for fp in board.GetFootprints():
+        if str(fp.GetFPID().GetLibItemName()) != ESP_KIT:     # (UTF8 do pcbnew não tem != confiável)
+            continue
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
+        z.SetDoNotAllowPads(True); z.SetDoNotAllowFootprints(False)
+        z.SetZoneName(f"Antena {fp.GetReference()}")
+        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
+        ol = z.Outline(); ol.NewOutline()
+        x1, y1 = 26.0 + 0.5, 20.3 / 2 + 0.5
+        for lx, ly in ((x1 - ESP_KIT_ANTENA - 0.5, -y1), (x1, -y1), (x1, y1), (x1 - ESP_KIT_ANTENA - 0.5, y1)):
+            t = math.radians(fp.GetOrientationDegrees())      # KiCad: ângulo positivo = anti-horário com y para baixo
+            rx, ry = lx * math.cos(t) + ly * math.sin(t), -lx * math.sin(t) + ly * math.cos(t)
+            ol.Append(fp.GetPosition().x + pcbnew.FromMM(rx), fp.GetPosition().y + pcbnew.FromMM(ry))
+        board.Add(z)
 
 
 def _esp_kit():
@@ -250,13 +273,14 @@ def preencher(caminho):
 class Placa:
     """Uma placa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivo de saída."""
 
-    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None):
+    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None, radio=False):
         self.nome, self.pasta, self.tabela, self.raiz, self.folha = nome, pasta, tabela, raiz, folha
         self.blocos, self.gnd, self.titulo = blocos, gnd, titulo
         self.principal, self.potencia = principal, potencia        # redes de trilha larga (1,5 mm e 1,0 mm)
         self.prefixo = f"/{folha_nome}/"                           # redes locais da folha da placa
         self.sch = sch or os.path.join(pasta, nome + ".kicad_sch")   # esquema do projeto (nomes das redes)
         self.pcb = os.path.join(pasta, nome + ".kicad_pcb")
+        self.radio = radio      # Bluetooth ligado nesta placa: área livre embaixo da antena da ESP32
 
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
@@ -351,7 +375,7 @@ def gerar(P=TRASEIRA):
         w2, h2, cx2, cy2 = medir(esp)
         baixos = [r for r in rs if r != esp and footprint_de(por_ref[r]).startswith(("R_", "C_", "SOT-23", "D_SOD"))]
         outros = [r for r in rs if r != esp and r not in baixos]
-        dentro, _, _, sobra = prateleiras(baixos, w2 - 4, hmax=h2 - 2 * 3.4)
+        dentro, _, _, sobra = prateleiras(baixos, w2 - 4 - (ESP_KIT_ANTENA if P.radio else 0), hmax=h2 - 2 * 3.4)   # nada embaixo da antena
         fora, wf, hf, _ = prateleiras(outros + sobra, w2)
         itens = [(esp, 0, 1 + cx2, TITULO + cy2)]
         itens += [(r, a, 1 + 2 + x, TITULO + 3.4 + y) for r, a, x, y in dentro]
@@ -496,6 +520,8 @@ def gerar(P=TRASEIRA):
     r.SetWidth(pcbnew.FromMM(0.1))
     board.Add(r)
     plano_gnd(board, net_de(*P.gnd, "GND"))
+    if P.radio:
+        area_antena(board)
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)

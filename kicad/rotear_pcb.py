@@ -57,9 +57,10 @@ def rotear(P=None, passes=100):
     classes(board, P)
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
     # o plano volta depois da importação, como reforço
-    gnd = next(z.GetNet() for z in board.Zones())
+    gnd = next(z.GetNet() for z in board.Zones() if not z.GetIsRuleArea())
     for z in list(board.Zones()):
-        board.Remove(z)
+        if not z.GetIsRuleArea():          # a área da antena (regra) fica
+            board.Remove(z)
     # faixa proibida para trilhas e vias junto da borda (o Freerouting não usa a folga cobre–borda do KiCad)
     faixas = []
     bb = board.GetBoardEdgesBoundingBox()

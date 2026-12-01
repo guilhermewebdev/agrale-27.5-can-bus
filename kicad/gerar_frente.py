@@ -311,7 +311,7 @@ def placa():
     return gerar_pcb.Placa("frente", PASTA, FRENTE, RAIZ, F_PCB, blocos, ("J5", "2"), "Caixa da frente",
                            principal=["FRENTE_12V"],
                            potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
-                           folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"))
+                           folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"), radio=True)   # o Bluetooth fica nesta caixa
 
 
 FRENTE = g.Tabela(dict(c, ref=N(c["ref"])) for c in ORIG)   # tabela do projeto (placa, verificação, fabricação)
