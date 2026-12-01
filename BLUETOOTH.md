@@ -14,10 +14,11 @@ Nada disso exige hardware novo. A luz de alerta continua avisando sozinha, sem o
 
 O Bluetooth fica **desligado por padrão**. Liga só quando você pede, e desliga sozinho.
 
-**Para ligar** (chave ligada, motor parado): **segure o manete do freio dianteiro e mova o seletor de farol
-alto–baixo 3 vezes em até 5 segundos.**
+**Para ligar** (chave ligada, motor parado): **segure o manete do freio dianteiro e aperte o lampejador
+(botão de ultrapassagem) 3 vezes em até 5 segundos.** Mover o seletor de farol alto–baixo 3 vezes tem o mesmo efeito:
+a caixa lê os dois como o fio do farol alto.
 - Usa só comandos que já existem nos punhos e são lidos pela caixa da frente: não precisa de fio nem botão novo.
-- É uma combinação que não acontece sem querer (com o motor parado, ninguém alterna o farol segurando o freio).
+- É uma combinação que não acontece sem querer (com o motor parado, ninguém pisca o farol segurando o freio).
 - **Confirmação:** a luz de alerta dá 3 piscadas rápidas ao ligar e 1 piscada longa ao desligar (padrão diferente dos avisos de falha).
 
 **Desliga sozinho:**

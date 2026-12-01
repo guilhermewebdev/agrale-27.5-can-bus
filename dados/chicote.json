@@ -1338,6 +1338,15 @@
      }
     },
     {
+     "lib": "Switch:SW_Push",
+     "valor": "Botão de ultrapassagem (lampejador)",
+     "rot": 90,
+     "pinos": {
+      "1": "J9.3",
+      "2": "J10.2"
+     }
+    },
+    {
      "caixa": [
       "COM",
       "ESQ",
@@ -1364,7 +1373,10 @@
     -842,
     1030
    ],
-   "saida": "D"
+   "saida": "D",
+   "pendencias": [
+    "Conferir com o multímetro: apertando o lampejador, o pino 3 do J9 fecha com o fio do farol alto (J10 pino 2). Modelos 2015–16 podem não ter lampejador."
+   ]
   },
   {
    "regiao": "Frente",
