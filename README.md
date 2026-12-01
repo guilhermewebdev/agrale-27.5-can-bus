@@ -36,4 +36,6 @@ Pendências do projeto aparecem em vermelho nas folhas do KiCad (no chicote, den
 
 Bluetooth (diagnóstico de falhas, parâmetros, horímetro e manutenção): especificação em [BLUETOOTH.md](BLUETOOTH.md).
 
+Compras (tudo o que falta comprar, para um pedido único): [COMPRAS.md](COMPRAS.md). Firmware: **Rust** (esp-idf-hal), ainda não começado.
+
 Requisitos: Docker (o resto vem na imagem de ferramentas).
