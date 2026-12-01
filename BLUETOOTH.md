@@ -18,7 +18,23 @@ O Bluetooth fica **desligado por padrão**. Liga só quando você pede, e deslig
 alto–baixo 3 vezes em até 5 segundos.**
 - Usa só comandos que já existem nos punhos e são lidos pela caixa da frente: não precisa de fio nem botão novo.
 - É uma combinação que não acontece sem querer (com o motor parado, ninguém alterna o farol segurando o freio).
-- **Confirmação:** a luz de alerta dá 3 piscadas rápidas ao ligar e 1 piscada longa ao desligar (padrão diferente dos avisos de falha).
+- **Confirmação:** a luz de alerta (vermelha, no painel) mostra o estado do Bluetooth com piscadas que não se confundem
+  com os avisos de falha (fixa = grave, piscando a cada 0,5 s = leve). Ver a tabela abaixo.
+
+**Sinais da luz de alerta para o Bluetooth:**
+
+| Momento | Luz |
+|---|---|
+| Bluetooth **ligou** | **3 piscadas rápidas** (0,1 s acesa, 0,1 s apagada) |
+| Ligado, esperando celular (pareamento de celular novo aberto nos 2 primeiros minutos) | uma piscada curta (0,1 s) a cada **3 s** |
+| **Celular conectou** | **2 piscadas rápidas**; depois a luz fica apagada enquanto o celular estiver conectado |
+| Celular desconectou (Bluetooth continua ligado) | volta a piscada curta a cada 3 s |
+| **Vai desligar sozinho** em 1 minuto (10 min sem celular) | **2 piscadas longas** (0,5 s); repetir a combinação mantém ligado |
+| Bluetooth **desligou** (pela combinação, sozinho ou na partida) | **1 piscada longa** (1 s) |
+
+- Os avisos de falha têm prioridade: se surgir uma falha, a luz mostra a falha e os sinais do Bluetooth param
+  (o estado continua visível no app).
+- Ao desligar a chave não há sinal, porque a luz se apaga junto com a moto.
 
 **Desliga sozinho:**
 - ao desligar a chave;
