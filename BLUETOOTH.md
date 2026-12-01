@@ -147,8 +147,9 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 
 | Parâmetro | Padrão | Faixa aceita |
 |---|---|---|
-| Ventoinha: liga / desliga | 95 / 90 °C | 80–104 °C (abaixo do comparador de ~106 °C) |
-| Alerta de temperatura alta | 105 °C | 95–110 °C |
+| Ventoinha: liga / desliga | 82 / 75 °C | 70–95 °C (abaixo do comparador de ~99 °C) |
+| Alerta de temperatura alta | 92 °C | 85–98 °C |
+| Aviso de motor frio (não acelerar forte) | abaixo de 45 °C | 35–55 °C |
 | Sem carga: tensão mínima com o motor girando | 13,0 V | 12,5–13,5 V |
 | Sobrecarga: tensão máxima | 15,2 V | 14,8–15,8 V |
 | Pulsos do estator por volta | a definir | 1–12 |
@@ -158,7 +159,7 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 | Ligar o Bluetooth com a chave (só celulares pareados) | desligado | ligado / desligado |
 
 - **Mudanças só com o motor parado**, e cada valor é conferido contra a faixa antes de gravar.
-- As **proteções de hardware** não dependem de parâmetros: o comparador da ventoinha a ~106 °C, o farol baixo
+- As **proteções de hardware** não dependem de parâmetros: o comparador da ventoinha a ~99 °C, o farol baixo
   ligado por padrão e o corta-corrente direto no CDI.
 
 ## Segurança
@@ -180,7 +181,7 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 ← {"ativas":[{"cod":"SEM_CARGA","grav":"leve","vbat":12.6,"rpm":4200,"desde_h":512.4}]}
 → {"cmd":"ao_vivo","periodo_ms":500}
 ← {"agua":82,"vbat":14.1,"carga":"ok","rpm":3900,"ventoinha":0,"cx_tras":41,"cx_frente":38}
-→ {"cmd":"set","param":"ventoinha_liga","valor":93}
+→ {"cmd":"set","param":"ventoinha_liga","valor":80}
 ← {"ok":true}
 → {"cmd":"manut_add","data":"2026-12-01","itens":["vela","oleo_cambio"],"obs":"NGK B8ES"}
 ← {"ok":true,"horimetro":512.7}

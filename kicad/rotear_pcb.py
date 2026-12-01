@@ -89,6 +89,7 @@ def rotear(P=None, passes=300):
         assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
         shutil.move(saida, ses)
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"
+    remover_pontas_soltas(board)
     for z in faixas:
         board.Remove(z)
     gerar_pcb.plano_gnd(board, gnd)
@@ -102,6 +103,35 @@ def rotear(P=None, passes=300):
     m = re.findall(r"\((\d+) unrouted and (\d+) violations\)", log)
     print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
 
+
+
+def remover_pontas_soltas(board):
+    """Apaga pedaços de trilha que o Freerouting às vezes deixa com uma ponta solta (sem pad, via ou outra trilha):
+    não ligam nada e o DRC acusa como "track_dangling". Repete até não sobrar nenhum."""
+    def chave(p):
+        return (round(p.x / 1000), round(p.y / 1000))          # 1 µm
+    while True:
+        pontos = {}
+        for t in board.GetTracks():
+            if t.GetClass() == "PCB_VIA":
+                pontos[chave(t.GetPosition())] = pontos.get(chave(t.GetPosition()), 0) + 2
+            else:
+                for p in (t.GetStart(), t.GetEnd()):
+                    pontos[chave(p)] = pontos.get(chave(p), 0) + 1
+        pads = [pd for fp in board.GetFootprints() for pd in fp.Pads()]
+        soltas = []
+        for t in board.GetTracks():
+            if t.GetClass() == "PCB_VIA":
+                continue
+            for p in (t.GetStart(), t.GetEnd()):
+                if pontos[chave(p)] == 1 and not any(pd.HitTest(p) and pd.IsOnLayer(t.GetLayer()) for pd in pads) \
+                        and not any(o is not t and o.GetLayer() == t.GetLayer() and o.HitTest(p) for o in board.GetTracks()
+                                    if o.GetClass() != "PCB_VIA"):          # junção em T no meio de outra trilha
+                    soltas.append(t); break
+        if not soltas:
+            return
+        for t in soltas:
+            board.Remove(t)
 
 def drc(P):
     """DRC com conferência contra o esquema. O projeto tem uma folha por caixa e uma placa por caixa: numa cópia

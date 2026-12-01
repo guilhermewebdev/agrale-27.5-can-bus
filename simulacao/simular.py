@@ -387,7 +387,7 @@ def main():
          f"| 1 | Termômetro (traseira) | faixa útil do ADC de {t['faixa'][0]:.0f} a {t['faixa'][1]:.0f} °C; 60 °C = {t['v60']:.2f} V, "
          f"100 °C = {t['v100']:.2f} V; {t['sens']:.0f} mV/°C perto de 100 °C | {ok(t['faixa'][0] <= 62 and t['faixa'][1] >= 115)} |",
          f"| 2 | Ventoinha sem ESP32 (U8) | liga a {c['liga']:.1f} °C, desliga a {c['desliga']:.1f} °C (histerese {c['liga'] - c['desliga']:.1f} °C); "
-         f"entrada da chave chega a {c['vmax']:.1f} V | {ok(100 <= c['liga'] <= 108 and c['liga'] - c['desliga'] >= 1.5)} |",
+         f"entrada da chave chega a {c['vmax']:.1f} V | {ok(95 <= c['liga'] <= 102 and c['liga'] - c['desliga'] >= 1.5)} |",
          f"| 3a | Entrada de punho (frente) | reconhece o contato a partir de {e['punho_limiar_2.5']:.1f} V na linha (pior 2N7002); "
          f"porta a {e['punho_porta_33V']:.1f} V com 33 V na linha; corrente de limpeza {e['punho_limpeza_mA']:.1f} mA; "
          f"R140 dissipa {e['punho_pot_mW']:.0f} mW | {ok(e['punho_limiar_2.5'] < 8 and e['punho_porta_33V'] < 20 and e['punho_pot_mW'] < 125)} |",

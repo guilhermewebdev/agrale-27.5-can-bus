@@ -246,10 +246,10 @@ comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
 profet("U6", "BTS7008-1EPP", "FAN_F", "COOLER", "U6_IN", "U6_DEN", None, "R103", "C83")
 comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
 comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
-# reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~100–105 °C (limite fixo)
+# reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~99 °C (limite fixo; 2 tempos trabalha a 60–75 °C)
 comp("U8", "Comparator:LMV331", "LMV331", 0, 0, {"1": "TERMO_REF", "3": "ADC_NTC", "5": "+5V", "2": "GND", "4": "TERMO_OUT"})
-comp("R120", "Device:R", "100k", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # 0,43 V na saída do amplificador ≈ 105 °C
-comp("R121", "Device:R", "15k", 0, 0, {"1": "TERMO_REF", "2": "GND"})
+comp("R120", "Device:R", "100k", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # 0,55 V na saída do amplificador ≈ 99 °C
+comp("R121", "Device:R", "20k", 0, 0, {"1": "TERMO_REF", "2": "GND"})
 comp("R122", "Device:R", "1M", 0, 0, {"1": "TERMO_OUT", "2": "TERMO_REF"})      # histerese
 comp("R123", "Device:R", "1k", 0, 0, {"1": "+5V", "2": "TERMO_OUT"})            # pull-up da saída (vence o FAN_CTL em zero)
 comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U6_IN", "2": "TERMO_OUT"})
@@ -339,7 +339,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
             "Sensores de neutro e óleo: entradas do ESP32 (Q50/Q51), enviadas para o painel pela rede. "
-            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~105 °C (desliga ~102 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
+            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
             "Conectores: Deutsch DT04-12PA (J1), DT04-4P (J2), DTP04-2P (J3, cabo da bateria) e M12 de painel (J6, CAN) na parede da caixa; rabichos de fio GXL soldados na placa em J1, J2, J3 e J6, cada um passando por um furo de ancoragem; os fios são presos de novo na caixa, antes do conector. Placa com verniz protetor. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO15; aviso pela rede (o painel fica na frente).")

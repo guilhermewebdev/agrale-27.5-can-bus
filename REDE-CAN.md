@@ -26,7 +26,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Função | Caixa | Como |
 |---|---|---|
 | Ignição (chave principal U3), fusíveis, bateria (J3, cabo próprio) | traseira | como antes |
-| Ventoinha (PWM) + comparador de reserva a ~105 °C | traseira | o comparador continua independente do ESP32 |
+| Ventoinha (PWM) + comparador de reserva a ~99 °C | traseira | o comparador continua independente do ESP32 |
 | Termômetro, sensor de combustível, tensão da bateria, temperatura da caixa | traseira | leituras do ESP32 de trás, enviadas pela rede |
 | Motor girando, rotação e carga da bateria | traseira | pulsos da fase do estator (ramal com resistor de proteção, entrada no GPIO35) + tensão da bateria; ver "Alertas" |
 | Neutro (fio N do sensor de marcha) e sensor de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
@@ -85,7 +85,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 |---|---|
 | Rede CAN cai ou rompe | Cada caixa segue sozinha. Frente: farol baixo (ou alto, pelo seletor) e setas dianteiras funcionam; luzes do painel que dependem de trás apagam e a luz de alerta pisca (código: rede perdida). Trás: setas traseiras, freio pelo manete e buzina param; freio pelo pedal funciona |
 | ESP32 da frente trava | Farol baixo liga sozinho (hardware). Painel e setas dianteiras param; buzina para (o botão é lido pela frente) |
-| ESP32 de trás trava | Ventoinha liga pelo comparador acima de ~105 °C. Ignição e freio pelo pedal funcionam. Setas traseiras, mostrador e buzina param |
+| ESP32 de trás trava | Ventoinha liga pelo comparador acima de ~99 °C. Ignição e freio pelo pedal funcionam. Setas traseiras, mostrador e buzina param |
 | Corta-corrente | Fio direto até o CDI (só atravessa a placa da frente como cobre), nunca passa pela rede |
 
 ## Mensagens da rede (firmware, a escrever)
@@ -150,6 +150,14 @@ com os valores, aparece no **diagnóstico por Bluetooth**.
 | Caixa muito quente (> ~80 °C) | leve | NTC da caixa |
 | Lâmpada queimada (setas, válvula) | leve | corrente das chaves (IS) |
 
+- **Temperatura de trabalho do motor** (Agrale M190W, projeto Cagiva da Aletta Rossa/Elefant 200: 190 cc, 67 × 54 mm,
+  cilindro de alumínio com Nikasil): a faixa boa para um 2 tempos é **60–75 °C** na água. Referências: Cagiva Mito 125
+  (termostato a ~65 °C), Yamaha DT125R (63–67 °C), Aprilia RS250 (50 °C), Rotax 125 MAX (líquido entre 35 e 85 °C).
+  Frio demais (< ~45 °C) com carga forte: o pistão dilata antes do cilindro e pode engripar; quente demais (> ~85–90 °C):
+  detonação e engripamento a quente. Por isso: ventoinha 82/75 °C, alerta 92 °C, comparador de hardware ~99 °C
+  (os dois primeiros ajustáveis pelo app depois de medir a moto rodando).
+- **Motor frio:** abaixo de ~45 °C depois da partida o app mostra "motor frio, não acelerar forte" (não é falha: a luz
+  de alerta não acende). Lido pelo canal direto do sensor (NTC_RAW), porque o canal amplificado só cobre de 60 a 130 °C.
 - **Luz do óleo continua separada** (sensor direto; num 2 tempos, sem óleo o motor trava). A **reserva** volta a ser só combustível.
 - **Farol:** depois da primeira partida (primeiros pulsos do estator) o farol fica aceso até desligar a chave; só antes
   da partida fica a luz de posição. Nenhuma falha de carga ou do estator apaga o farol.
@@ -157,7 +165,7 @@ com os valores, aparece no **diagnóstico por Bluetooth**.
 - **Diagnóstico por Bluetooth** ([BLUETOOTH.md](BLUETOOTH.md): falhas, parâmetros, horímetro e manutenção) no ESP32 da frente (BLE "serial", lido em qualquer app de terminal Bluetooth no começo;
   depois um app próprio): falhas ativas, histórico, leituras ao vivo (temperatura, tensão, rotação, carga).
 - **Parâmetros no firmware** (sem trimpot): temperatura de ligar a ventoinha, limites de tensão.
-  Mudanças só com o motor parado, com limites conferidos; as proteções de hardware (comparador a ~106 °C) não dependem deles.
+  Mudanças só com o motor parado, com limites conferidos; as proteções de hardware (comparador a ~99 °C) não dependem deles.
 
 **Sem buzzer:** os buzzers à venda (inclusive os que já vêm com luz) têm som de alarme de ré, alto demais para um
 aviso; a luz de alto brilho no campo de visão basta. Se um dia quiser som, a caixa da frente ainda tem saídas livres
