@@ -12,8 +12,9 @@ Nada disso exige hardware novo. A luz de alerta continua avisando sozinha, sem o
 
 ## Ligar e desligar
 
-O Bluetooth fica **desligado por padrão** e **nunca liga sozinho**: nem com a chave, nem com um celular já pareado
-por perto. Só liga quando alguém faz a combinação abaixo de propósito, e desliga sozinho.
+O Bluetooth fica **desligado por padrão** e **não liga sozinho**: nem com a chave, nem com um celular já pareado
+por perto. Só liga quando alguém faz a combinação abaixo de propósito, e desliga sozinho. A exceção é a opção
+"ligar com a chave", que vem desligada e só o dono ativa pelo app (ver abaixo).
 
 **Para ligar** (chave ligada, motor parado): **segure o manete do freio dianteiro e mova o seletor de farol
 alto–baixo 3 vezes em até 5 segundos.**
@@ -42,6 +43,15 @@ alto–baixo 3 vezes em até 5 segundos.**
 - depois de **10 minutos sem celular conectado** (com o celular conectado, fica ligado o tempo que for, inclusive andando).
 
 Também dá para desligar na hora repetindo a combinação.
+
+**Opção "ligar com a chave"** (no app, **desligada de fábrica**):
+- Ativada, o Bluetooth liga sozinho ao ligar a chave, para o celular pareado conectar sem a combinação
+  (registro de viagens e "onde estacionei" automáticos).
+- Nesse modo **só celulares já pareados conectam**: o pareamento de celular novo continua exigindo a combinação.
+- As regras de desligamento são as mesmas: desligar a chave ou 10 minutos sem celular conectado (depois disso só
+  volta na próxima vez que ligar a chave, ou pela combinação).
+- Sem o sinal de "ligou" (3 piscadas) a cada partida, para não incomodar. A luz só pisca ao conectar (2 piscadas rápidas).
+- Ativar e desativar segue a regra de qualquer parâmetro: celular pareado e motor parado.
 
 **Celular novo:** o pareamento de um celular que a moto ainda não conhece só é aceito nos **2 primeiros minutos**
 depois de ligar o Bluetooth.
@@ -145,6 +155,7 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 | Intervalos de manutenção | tabela acima | por item |
 | Calibração do mostrador de combustível (vazio, reserva, cheio) | medir | — |
 | Calibração do termômetro | curva medida | — |
+| Ligar o Bluetooth com a chave (só celulares pareados) | desligado | ligado / desligado |
 
 - **Mudanças só com o motor parado**, e cada valor é conferido contra a faixa antes de gravar.
 - As **proteções de hardware** não dependem de parâmetros: o comparador da ventoinha a ~106 °C, o farol baixo
