@@ -194,6 +194,8 @@ def desenhar(pcb, globais):
     D.por("C1", "1", 238.76, 58.42)
     D.fio("C1.1", (238.76, 50.8))
     E("C1.2")
+    D.por("C2", "1", 233.68, 71.12)                 # segundo 220 µF em paralelo com o C1
+    E("C2.1", direcao=(0, -1)); E("C2.2")
     E((233.68, 50.8), rede="+12F", direcao=(0, -1))
     for i, cc in enumerate(("C88", "C87")):
         D.por(cc, "1", 259.08 - 15.24 * i, 76.2)

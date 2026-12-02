@@ -99,7 +99,7 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 - **Gravação na memória do ESP32 (NVS):**
   - a cada 5 minutos de motor girando;
   - ao desligar a chave: a queda da tensão no ACC é vista pela medição da bateria, e o capacitor de entrada da fonte
-    (470 µF) segura o ESP32 por ~40 ms, tempo de sobra para gravar;
+    (2 × 220 µF) segura o ESP32 por ~40 ms, tempo de sobra para gravar;
   - perde-se no máximo alguns segundos se faltar energia de outro jeito;
   - a memória flash aguenta essas gravações por décadas.
 - O horímetro só pode ser **ajustado** pelo app, com confirmação. Isso serve, por exemplo, para começar do valor
@@ -161,6 +161,19 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 - **Mudanças só com o motor parado**, e cada valor é conferido contra a faixa antes de gravar.
 - As **proteções de hardware** não dependem de parâmetros: o comparador da ventoinha a ~99 °C, o farol baixo
   ligado por padrão e o corta-corrente direto no CDI.
+
+## Atualização de firmware
+
+- **Pelo app, sem abrir as caixas (OTA):** memória da ESP32 dividida em duas partições de programa. O firmware novo é
+  gravado na partição livre enquanto o atual continua rodando, conferido (assinatura/hash) e só então ativado. Se o
+  novo não iniciar direito ou não confirmar que está bem nos primeiros segundos, a placa **volta sozinha para o
+  anterior** (rollback do ESP-IDF). Uma atualização interrompida não deixa a moto sem caixa.
+  - **Caixa da frente:** recebe direto pelo Bluetooth.
+  - **Caixa traseira:** o app manda o arquivo para a frente, que repassa pela rede CAN (cerca de 1–2 minutos).
+  - Só com **motor parado**, chave ligada e tensão da bateria boa; a luz de alerta pisca durante a gravação.
+- **Pelo USB da própria ESP32 (reserva):** com a caixa aberta e a **chave desligada** (a caixa alimenta a ESP32 pelo
+  pino 5V; ligar o USB com a caixa energizada põe duas fontes no mesmo 5 V). Funciona com a ESP32 soldada direto na
+  placa; o USB precisa ficar alcançável com a caixa aberta.
 
 ## Segurança
 

@@ -16,7 +16,7 @@ import gerar_pcb as gp
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
 FIACAO = set(gp.FIOS.values())   # não são peças: só pontos de solda na placa
-MANUAL = {"CP_Radial_D10.0mm_P5.00mm", "Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
+MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", "ESP32-PICO-KIT_V4.1"}
 
 
@@ -31,7 +31,7 @@ def especificacao(c, fp):
         v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
-        "C_Polarized": "Eletrolítico 470 µF 50 V 105 °C baixa ESR, radial 10 mm, passo 5 mm",
+        "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
         "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0805", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",

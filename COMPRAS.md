@@ -52,8 +52,7 @@ W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress co
 | Item | Qtd. | Observação |
 |---|---|---|
 | Módulo **buck 5 V** com entrada ≥ 40 V (ex.: LM2596**HV**, "4,5–60 V") | 2 (+1) | provisório; medir o módulo comprado para o footprint |
-| Barra de pinos **fêmea** 1 × 17, passo 2,54 mm (ou barras de 40 cortadas) | 4 | a ESP32 encaixa nelas |
-| Capacitor eletrolítico **470 µF 50 V 105 °C baixa ESR**, radial 10 mm, passo 5 mm | 2 (+1) | |
+| Barra de pinos **fêmea** 1 × 17 de pino torneado **com contato de ouro**, passo 2,54 mm | 4 | **só se a ESP32 não for soldada direto** (recomendado: soldar os pinos da ESP32 na placa, sem barra, por causa da vibração) |
 | Botão táctil 6 × 6 mm THT | 2 | botão CAL |
 | Porta-fusível mini (ATM) de placa **Keystone 3568** | 4 | ou pedir na JLCPCB (LCSC C5249699) |
 | Fusível mini (ATM) **10 A** | 2 (+2) | F2, F6 |

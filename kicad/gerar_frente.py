@@ -60,7 +60,8 @@ comp("C180", "Device:C", "100nF", 0, 0, {"1": "CAN_MALHA", "2": "GND"})        #
 comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "FRENTE_12V", "2": "GND"})            # transientes da linha
 comp("D1", "Device:D", "1N4007", 0, 0, {"1": "+12F", "2": "FRENTE_12V"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 0, 0, {"1": "+12F", "2": "GND"})
-comp("C1", "Device:C_Polarized", "470µF 50V 105°C low-ESR", 0, 0, {"1": "+12F", "2": "GND"})
+comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})
+comp("C2", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})
 comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_IN"})
 comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
 comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 0, 0, {"1": "BUCK_IN", "2": "GND", "3": "+5V"})
@@ -186,7 +187,7 @@ def desenhar(globais):
         y += 2.54 * (n + 3)
     pd.em_linha(D, ("R180", "C180"), 93.98, 251.46)
     # alimentação
-    pd.em_linha(D, ("D9", "D1", "D3", "C1", "FB1", "C88", "C87", "C21"), 93.98, 45.72)
+    pd.em_linha(D, ("D9", "D1", "D3", "C1", "C2", "FB1", "C88", "C87", "C21"), 93.98, 45.72)
     pd.ci(D, "U1", "1", 101.6, 71.12)
     # rede CAN
     pd.can(D, "U11", "C150", "C151", "R160", "R161", "C152", "D11", 101.6, 101.6)
@@ -308,7 +309,7 @@ def _blocos():
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",
                                "Q33", "R50"])],
-              [("FONTE 5 V", 60, ["U1", "D1", "D3", "D9", "C1", "FB1", "C88", "C87"])]]),
+              [("FONTE 5 V", 60, ["U1", "D1", "D3", "D9", "C1", "C2", "FB1", "C88", "C87"])]]),
     ]
 
 

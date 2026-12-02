@@ -20,7 +20,7 @@ LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
-    "CP_Radial_D10.0mm_P5.00mm": "Capacitor_THT", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
+    "CP_Elec_10x10": "Capacitor_SMD", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
@@ -197,7 +197,7 @@ def footprint_de(c):
         return ESP_KIT
     if lib.startswith("Agrale:BTS"):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
-    tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Radial_D10.0mm_P5.00mm", "Device:D": "D_SMA",
+    tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
@@ -239,7 +239,7 @@ def blocos():
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
          ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51",
                            "R200", "R201", "D12", "C200", "Q56", "R202"])],
-        [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "FB1", "C88", "C87"])],
+        [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
 
@@ -505,6 +505,28 @@ def gerar(P=TRASEIRA):
                 cresceu[lado] = True
             p = (cx, y0 + m if lado == "cima" else y1 - m)
         furos.append(p)
+    # furos extras junto das peças pesadas (placa ESP32 e módulo buck sobre pinos, porta-fusíveis): a placa fica presa
+    # perto de onde a massa está e vibra menos ali. Só onde houver lugar livre; a placa não cresce por causa deles.
+    def caixa_de(fps_):
+        bbs = [fp.GetBoundingBox(False) for fp in fps_]
+        return (min(pcbnew.ToMM(b.GetLeft()) for b in bbs), min(pcbnew.ToMM(b.GetTop()) for b in bbs),
+                max(pcbnew.ToMM(b.GetRight()) for b in bbs), max(pcbnew.ToMM(b.GetBottom()) for b in bbs))
+    nomes = {r: str(fp.GetFPID().GetLibItemName()) for r, fp in fps.items()}
+    grupos = [[fps[r]] for r in fps if nomes[r] in (ESP_KIT, "Modulo_Buck_PROVISORIO")]
+    # (os porta-fusíveis ficam na borda, junto dos furos de canto: não ganham furo extra)
+    extras = 0
+    for grupo in grupos:
+        a, b, c, d = caixa_de(grupo)
+        cx, cy, k = (a + c) / 2, (b + d) / 2, R + 0.4
+        cands = [(a - k, cy), (cx, b - k), (cx, d + k), (a - k, b - k), (a - k, d + k), (a + (c - a) / 4, b - k), (a + (c - a) / 4, d + k)]
+        if not (P.radio and str(grupo[0].GetFPID().GetLibItemName()) == ESP_KIT):
+            cands += [(c + k, cy), (c + k, b - k), (c + k, d + k)]       # lado da antena só na placa sem rádio
+        for px, py in cands:
+            if x0 + R <= px <= x1 - R and y0 + R <= py <= y1 - R and livre(px, py) and \
+                    all(abs(px - fx) + abs(py - fy) > 10 for fx, fy in furos):
+                furos.append((px, py)); extras += 1
+                break
+    P.furos_extras = extras
     for i, (fx, fy) in enumerate(furos, 1):
         fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
         fp.SetReference(f"H{i}"); fp.SetValue("Fixação M3")
@@ -526,7 +548,7 @@ def gerar(P=TRASEIRA):
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)
-    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprint provisório: fonte 5 V)")
+    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprint provisório: fonte 5 V); {len(furos)} furos de fixação ({P.furos_extras} junto das peças pesadas)")
 
 
 if __name__ == "__main__":
