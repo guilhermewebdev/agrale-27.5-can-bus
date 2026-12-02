@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placas em dois andares · Agrale</title>
+<style>
+  body { margin: 0 auto; max-width: 1200px; padding: 24px; font: 16px system-ui, sans-serif; background: #15191c; color: #f3f5f7; }
+  a { color: #a8d9ff; }
+  nav, article { display: flex; gap: 16px; flex-wrap: wrap; }
+  h1 { margin-bottom: .35em; }
+  h2 { margin-top: 1.6em; }
+  small { color: #b9c5ce; }
+  figure { flex: 1 1 340px; margin: 0; padding: 12px; background: #22292e; border-radius: 8px; }
+  img { width: 100%; display: block; }
+  figcaption { margin: .4em 0; }
+  details { margin: 0 0 12px; }
+  summary { cursor: pointer; }
+  .empilhamento { display: grid; max-width: 680px; margin: 8px auto; }
+  .empilhamento img { grid-area: 1 / 1; }
+  .empilhamento img:first-child { margin-top: 26%; }
+  .empilhamento p { margin: .25em 0; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Placas em dois andares</h1>
+<p>Estudo de posicionamento. A interligação e o roteamento ainda estão pendentes.</p>
+<nav><a href="#frente">Dianteira</a><a href="#traseira">Traseira</a></nav>
+<main></main>
+<script>
+const caixas = [
+    { id: "frente", pasta: "frente", nome: "Dianteira" },
+    { id: "traseira", pasta: "agrale", nome: "Traseira" },
+];
+const andares = [
+    { pasta: "potencia", nome: "Andar inferior · potência" },
+    { pasta: "logica", nome: "Andar superior · lógica" },
+];
+const formatar = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+for (const caixa of caixas) {
+    const base = `.rota/andares/${caixa.pasta}`;
+    const secao = document.createElement("section");
+    secao.id = caixa.id;
+    secao.innerHTML = `<h2>${caixa.nome} <small></small></h2>
+        <details><summary>Ver em dois andares</summary>
+            <div class="empilhamento">
+                <img src="${base}/potencia/placa-3d.png" alt="Andar inferior: potência">
+                <img src="${base}/logica/placa-3d.png" alt="Andar superior: lógica">
+            </div>
+            <small>Vista explodida ilustrativa. O afastamento vertical não é uma medida.</small>
+        </details><article></article>`;
+    for (const andar of andares) {
+        const pasta = `${base}/${andar.pasta}`;
+        const fig = document.createElement("figure");
+        fig.innerHTML = `<a href="${pasta}/placa-3d.png"><img src="${pasta}/placa-3d.png" alt="${caixa.nome}: ${andar.nome}"></a>
+            <figcaption><strong>${andar.nome}</strong> <small></small></figcaption>
+            <a href="${pasta}/placa-topo.png">Vista superior</a> · <a href="${base}/${andar.pasta}.kicad_pcb">Arquivo KiCad</a>`;
+        secao.querySelector("article").append(fig);
+    }
+    document.querySelector("main").append(secao);
+    fetch(`${base}/medidas.json`, { cache: "no-store" }).then(r => r.json()).then(m => {
+        secao.querySelector("h2 small").textContent =
+            `${formatar.format(m.largura_mm)} × ${formatar.format(m.altura_mm)} mm`;
+        const legendas = secao.querySelectorAll("figcaption small");
+        for (const [i, andar] of andares.entries()) legendas[i].textContent = ` · ${m[andar.pasta]} componentes`;
+    }).catch(() => {});
+}
+</script>
+</body>
+</html>

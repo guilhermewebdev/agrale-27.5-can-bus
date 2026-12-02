@@ -5,6 +5,24 @@
 #   ./kicad/renderizar.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "${1:-}" = --andares ]; then
+    ../ferramentas.sh sh -ec '
+        python3 kicad/estudar_andares.py
+        cd kicad
+        for caixa in frente agrale; do
+            for andar in potencia logica; do
+                base=".rota/andares/$caixa/$andar"
+                mkdir -p "$base"
+                kicad-cli pcb render --define-var "KICAD9_3DMODEL_DIR=$PWD/.rota/3d" --quality high \
+                    -w 1800 --height 1200 -o "$base/placa-topo.png" "$base.kicad_pcb"
+                kicad-cli pcb render --define-var "KICAD9_3DMODEL_DIR=$PWD/.rota/3d" --quality high \
+                    -w 1800 --height 1200 --rotate "-35,0,-20" --perspective --zoom 0.72 \
+                    -o "$base/placa-3d.png" "$base.kicad_pcb"
+            done
+        done
+    '
+    exit
+fi
 M=.rota/3d; URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.9
 cat agrale.kicad_pcb frente/frente.kicad_pcb | grep -oE '\(model "[^"]+"' | sed -E 's/\(model "//; s/"$//; s#\$\{KICAD9_3DMODEL_DIR\}/##' | sort -u |
 while read -r m; do

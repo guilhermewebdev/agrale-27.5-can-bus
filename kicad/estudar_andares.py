@@ -4,6 +4,7 @@ Executar depois de gerar.py. A área de interligação é uma reserva mecânica.
 arquivos de estudo não têm conector entre andares, furação ou dados de fabricação.
 """
 import csv
+import json
 from pathlib import Path
 
 import pcbnew
@@ -144,6 +145,10 @@ def gerar(placa):
     largura += 2 * MARGEM
     pasta = SAIDA / placa.nome
     pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "medidas.json").write_text(json.dumps({
+        "largura_mm": round(largura, 1), "altura_mm": round(altura, 1),
+        "potencia": len(grupos[0]), "logica": len(grupos[1]),
+    }), encoding="utf-8")
     for b, refs, (posicoes, _), nome in zip(placas, andares, layouts, ("potencia", "logica")):
         for ref, angulo, x, y in posicoes:
             refs[ref].SetOrientationDegrees(angulo)
