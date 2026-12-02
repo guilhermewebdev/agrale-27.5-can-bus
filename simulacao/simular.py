@@ -102,8 +102,8 @@ wrdata @OUT@ @VEC@
     em = lambda tt: adc[min(range(len(t)), key=lambda i: abs(t[i] - tt))]
     sens = (em(95) - em(105)) / 10 * 1000          # mV/°C perto de 100 °C
     fig, ax = plt.subplots(figsize=(8, 4.6))
-    ax.plot(t, adc, color=CORES[0], lw=2, label="ADC_NTC (amplificado, GPIO34)")
-    ax.plot(t, raw, color=CORES[1], lw=1.5, ls="--", label="NTC_RAW (direto, GPIO33)")
+    ax.plot(t, adc, color=CORES[0], lw=2, label="ADC_NTC (amplificado, GPIO1)")
+    ax.plot(t, raw, color=CORES[1], lw=1.5, ls="--", label="NTC_RAW (direto, GPIO4)")
     ax.axhspan(0.15, ADC_LIN, color="#e6fffa", zorder=0, label="faixa linear do ADC (0,15–2,45 V)")
     for tt in (60, 100, 105):
         ax.axvline(tt, color="#999", lw=0.8, ls=":")
@@ -129,7 +129,7 @@ Bop amp 0 {OPAMP}
 R124 amp fb {valor(T, 'R124')}
 R125 fb ret {valor(T, 'R125')}
 R2 amp adc {valor(T, 'R2')}
-C3 adc ret 1n
+C3 adc ret {valor(T, "C3")}
 R120 v33 ref {valor(T, 'R120')}
 R121 ref 0 {valor(T, 'R121')}
 R122 tout ref {valor(T, 'R122')}
@@ -163,7 +163,12 @@ wrdata @OUT@ @VEC@
            title="Ventoinha sem ESP32: comparador U8 (ESP32 com FAN_CTL em 0)", ylim=(-0.2, 4.5))
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(os.path.join(SAIDA, "2-ventoinha-reserva.png"), dpi=130); plt.close(fig)
-    return dict(liga=liga, desliga=desliga, vmax=max(u6))
+    falhas = {}
+    for nome, resistencia in (("aberto", 1e8), ("curto", 0.01)):
+        rede = net.replace(f"Bntc ntc ret {B_NTC}", f"Rntc ntc ret {resistencia}")
+        estado = spice(rede, ["v(u6in)", "v(ntc)"])
+        falhas[nome] = (estado["v(u6in)"][-1], estado["v(ntc)"][-1])
+    return dict(liga=liga, desliga=desliga, vmax=max(u6), falhas=falhas)
 
 
 NMOS = ".model n7002 nmos level=1 vto={vto} kp=0.3"
@@ -377,9 +382,33 @@ wrdata @OUT@ @VEC@
     return res
 
 
+def sobretensao_linha():
+    """Estima a tensão em BAT+ / FRENTE_12V na entrada dos PROFETs durante um pulso de fonte.
+
+    Modelo estático de pior tolerância do SMBJ33A. Não calcula energia do pulso ou ruptura do fusível.
+    A impedância de 2 Ω corresponde à condição do datasheet do PROFET para load dump suprimido.
+    """
+    assert TRAS["D9"]["valor"] == FRENTE["D9"]["valor"] == "SMBJ33A"
+    # Littelfuse SMBJ33A: VBR máx 40,6 V @ 1 mA; VC máx 53,3 V @ 11,3 A.
+    rede = """* Fonte equivalente e TVS da linha bruta da moto
+Vp fonte 0 DC 12
+Rfonte fonte linha 2
+Btvs linha 0 I=max(0, (V(linha)-40.6)/1.124)
+.control
+dc Vp 12 60 0.1
+wrdata @OUT@ @VEC@
+.endc
+.end
+"""
+    r = spice(rede, ["v(linha)"])
+    pontos = (14.5, 24, 28, 35, 40, 50)
+    return {v: r["v(linha)"][min(range(len(r["x"])), key=lambda i: abs(r["x"][i] - v))] for v in pontos}
+
+
 def main():
     os.makedirs(SAIDA, exist_ok=True)
     t = termometro(); c = comparador(); e = entradas(); f = farol_padrao(); comb = combustivel(); b = bateria(); m = mostrador(); est = estator()
+    surtos = sobretensao_linha()
     ok = lambda cond: "OK" if cond else "ATENÇÃO"
     L = ["# Simulação dos circuitos analógicos", "",
          "Gerado por `simulacao/simular.py` (ngspice), com os valores das tabelas das placas. Gráficos em `simulacao/resultados/`.", "",
@@ -404,20 +433,43 @@ def main():
          f"de {est[80]['gmin']:.1f} a {est[80]['gmax']:.1f} V com 80 V na fase (zener segura abaixo de 20 V); "
          f"{est[16]['pulsos']} e {est[80]['pulsos']} pulsos no GPIO8 em 3 ciclos | "
          f"{ok(all(v['gmax'] < 20 and v['gmin'] > -1.5 and v['pulsos'] == 3 for v in est.values()))} |",
+         "", "## Falha do sensor de temperatura, sem firmware", "",
+         "| Falha do NTC | Sinal bruto | Entrada da chave da ventoinha | Saída de reserva |",
+         "|---|---:|---:|---|",
+         *(f"| {falha} | {raw:.2f} V | {vin:.2f} V | {'liga' if vin >= VTH_PROFET else 'fica abaixo do limiar de acionamento garantido'} |"
+           for falha, (vin, raw) in c["falhas"].items()),
+         "",
+         "O comparador de reserva depende de um sensor íntegro. Detecção de fio partido e a resposta da ventoinha dependem do firmware na placa atual.",
+         "", "## Alimentação fora da faixa", "",
+         "| Fonte (2 Ω) | Linha dos PROFETs no modelo |", "|---:|---:|",
+         *(f"| {entrada:g} V | {linha:.1f} V |" for entrada, linha in surtos.items()),
+         "",
+         "- **SMBJ33A:** a tensão de ruptura máxima é 40,6 V a 1 mA. O modelo assume o pior limite de tolerância e não contabiliza a corrente das cargas. "
+         "A interpretação depende da duração, energia e impedância do evento. A especificação dos PROFETs dá 28 V no limite geral de alimentação "
+         "e trata 35 V separadamente, para load dump suprimido sob condições específicas. A TVS na linha atual não garante esse limite. "
+         "[TVS Littelfuse](https://www.littelfuse.com/assetdocs/tvs-diodes-smbj-series-datasheet?assetguid=ba555e99-a12d-4f72-a0b6-86b06c67171e) · "
+         "[BTG7007A-1EPW](https://www.infineon.com/assets/row/public/documents/10/49/infineon-btg7007a-1epw-datasheet-en.pdf#page=9)",
+         "- **Primeira gravação e recuperação:** a documentação da Espressif requer acesso ao GPIO0 e reset para forçar o modo de download em flash vazia. "
+         "O USB pode ligar a placa e funcionar para atualizações subsequentes. Validar num módulo virgem e prever acesso de serviço a GPIO0, EN e GND. "
+         "[Diretrizes da Espressif](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/download-guidelines.html)",
+         "- **Ensaios físicos pendentes:** bateria invertida e fusível, acionamento com carga indutiva real, curto a massa ou bateria, "
+         "falha do terra entre caixas, conectores de duas vias trocados, carga de partida e recuperação após queda de tensão.",
          "", "## Notas", "",
          "- **Modelos:** NTC pela curva medida (B ≈ 4984, 2,2 Ω a 100 °C); amplificador e comparador ideais com saída limitada às alimentações; "
          "2N7002 com limiar de 1 a 2,5 V (faixa do datasheet); chaves PROFET como entrada de 100 kΩ com limiar de 2 V.",
          "- **Fora da simulação:** a rede CAN, as chaves PROFET em curto/sobrecarga, o aquecimento das trilhas e o firmware — "
          "esses vão para os testes de firmware no computador e para o protótipo de bancada.",
          "- **Mostrador:** é eletrônico (≤100 mA) e mede a resistência com corrente própria, de poucos mA; o gráfico 7 usa um pior caso "
-         "exagerado (14,5 V por 100, 220 e 470 Ω) e mesmo assim os resistores de 0,5 W bastam.",
-         "- **Farol (nota do item 4):** a tensão na entrada IN acompanha a linha; confirmar no datasheet do BTS7008-1EPP o máximo da entrada "
-         "(e a corrente que o resistor de 10 kΩ limita) para os picos de 18–33 V.", ""]
+         "de 14,5 V por 100, 220 e 470 Ω. No caso de 100 Ω chega perto do limite nominal de 0,5 W. Medir a corrente real e aplicar a redução de potência pela temperatura.",
+         "- **Farol (nota do item 4):** a curva de tensão usa uma entrada resistiva ideal. O BTS7008-1EPP tem clamp interno "
+         "e limite de 2 mA no pino IN. Use a curva para estimar o limiar de acionamento e modele o clamp para avaliar surtos. "
+         "[BTS7008-1EPP](https://www.infineon.com/assets/row/public/documents/10/49/infineon-bts7008-1epp-datasheet-en.pdf#page=14)", ""]
     for i, nome in enumerate(sorted(os.listdir(SAIDA))):
         if nome.endswith(".png"):
             L.append(f"![{nome}](resultados/{nome})")
     open(os.path.join(AQUI, "RESULTADOS.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L[6:15]))
+    print("Sobretensão da linha dos PROFETs:", ", ".join(f"{v:g} V → {y:.1f} V" for v, y in surtos.items()))
 
 
 if __name__ == "__main__":

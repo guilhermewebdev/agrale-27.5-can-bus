@@ -105,11 +105,11 @@ Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entr
 
 ## Pinos do ESP32-S3
 
-Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo (gravação e alimentação por um cabo USB-C comum, sem botão); GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–37, 39–42, 47 e 48.
+Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo e o cabo USB-C também alimenta a placa. Para primeira gravação em flash vazia ou recuperação, a Espressif especifica forçar o modo de download pelo GPIO0 durante o reset. A revisão atual precisa prever acesso a GPIO0 e EN; GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–37, 39–42, 47 e 48.
 
 | GPIO | Traseira | Frente |
 |---|---|---|
-| 0 | BOOT via circuito USB | BOOT via circuito USB |
+| 0 | Strap de boot, sem acesso de serviço | Strap de boot, sem acesso de serviço |
 | 1 | ADC_NTC (termômetro) | SETA_SENSE (corrente das setas) |
 | 2 | ADC_COMB (combustível) | ADC_VBAT_F |
 | 4 | NTC_RAW | TEMP_CAIXA_F |

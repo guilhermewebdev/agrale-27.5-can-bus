@@ -106,7 +106,7 @@ Use a BOM gerada para referências, quantidades e códigos. Confira o código ex
 
 ## Cotação das placas
 
-O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao` e `kicad/frente/fabricacao` após a validação das placas. Use o ZIP para cotar a PCB ou stencil. Para cotar montagem, envie também BOM e CPL e confirme as peças marcadas para montagem manual.
+O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao` e `kicad/frente/fabricacao` após a validação das placas. Use o ZIP para cotar a PCB ou stencil. Para cotar montagem, envie também BOM e CPL e confirme as peças marcadas para montagem manual. Antes de encomendar, revise a proteção contra sobretensão na linha dos PROFETs e a primeira gravação do ESP32-S3 virgem. A simulação e os limites de datasheet são gerados em `simulacao/RESULTADOS.md`.
 
 ## Fora da lista
 
