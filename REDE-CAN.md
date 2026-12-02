@@ -1,6 +1,6 @@
 # Versão com rede CAN
 
-Duas caixas, cada uma com um módulo ESP32-WROOM-32E soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
+Duas caixas, cada uma com um módulo ESP32-S3-WROOM-1 soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
 As placas são `kicad/agrale.kicad_pcb` (traseira) e `kicad/frente/frente.kicad_pcb` (frente).
 
@@ -28,7 +28,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Ignição (chave principal U3), fusíveis, bateria (J3, cabo próprio) | traseira | como antes |
 | Ventoinha (PWM) + comparador de reserva a ~99 °C | traseira | o comparador continua independente do ESP32 |
 | Termômetro, sensor de combustível, tensão da bateria, temperatura da caixa | traseira | leituras do ESP32 de trás, enviadas pela rede |
-| Motor girando, rotação e carga da bateria | traseira | pulsos da fase do estator (ramal com resistor de proteção, entrada no GPIO35) + tensão da bateria; ver "Alertas" |
+| Motor girando, rotação e carga da bateria | traseira | pulsos da fase do estator (ramal com resistor de proteção, entrada no GPIO8) + tensão da bateria; ver "Alertas" |
 | Neutro (fio N do sensor de marcha) e sensor de óleo | traseira | entradas do ESP32 de trás, enviadas ao painel pela rede |
 | Setas traseiras E/D, luz de freio | traseira | chaves PROFET comandadas pelo ESP32 de trás |
 | Luz de freio pelo pedal traseiro | traseira | interruptor ligado direto na lâmpada (funciona sem eletrônica) |
@@ -103,31 +103,33 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 
 Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entra no comportamento de falha acima.
 
-## Pinos do ESP32
+## Pinos do ESP32-S3
 
-Mesmos 19 sinais nas duas caixas (GPIO6–11 são da memória do módulo; GPIO1/3 ficam para o USB-C de gravação).
+Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo (gravação e alimentação por um cabo USB-C comum, sem botão); GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–42, 47 e 48.
 
 | GPIO | Traseira | Frente |
 |---|---|---|
 | 0 | CAL (botão, BOOT) | CAL (botão, BOOT) |
-| 4 | SETA_TE_CTL | SETA_E_CTL |
-| 13 | SETA_TD_CTL | SETA_D_CTL |
-| 14 | FREIO_CTL | POSICAO_CTL |
-| 15 | TEMP_CAIXA | ENT_BUZINA |
-| 18 | ENT_NEUTRO | 595_CLK |
-| 19 | ENT_OLEO | 595_LATCH |
-| 21 | CAN_TX | CAN_TX |
-| 22 | CAN_RX | CAN_RX |
-| 23 | 595_DADOS (mostrador e buzina) | 595_DADOS (painel) |
-| 25 | 595_CLK | ALTO_CTL |
-| 26 | FAN_CTL | BAIXO_CTL (desliga o farol baixo) |
-| 27 | 595_LATCH | ENT_SETA_D |
-| 32 | ADC_COMB | ENT_ALTO |
-| 33 | NTC_RAW | ENT_SETA_E |
-| 34 | ADC_NTC | SETA_IS (corrente das setas) |
-| 35 | ENT_ESTATOR (pulsos da fase do estator) | ADC_VBAT_F |
-| 36 | ADC_VBAT | TEMP_CAIXA_F |
-| 39 | SETA_SENSE (corrente das setas) | ENT_FREIO_D |
+| 1 | ADC_NTC (termômetro) | SETA_SENSE (corrente das setas) |
+| 2 | ADC_COMB (combustível) | ADC_VBAT_F |
+| 4 | NTC_RAW | TEMP_CAIXA_F |
+| 5 | ADC_VBAT | ENT_ALTO |
+| 6 | SETA_SENSE (corrente das setas) | ENT_SETA_E |
+| 7 | TEMP_CAIXA | ENT_SETA_D |
+| 8 | ENT_ESTATOR (pulsos da fase do estator) | ENT_FREIO_D |
+| 9 | ENT_NEUTRO | ENT_BUZINA |
+| 10 | ENT_OLEO | SETA_E_CTL |
+| 11 | SETA_TE_CTL | SETA_D_CTL |
+| 12 | SETA_TD_CTL | ALTO_CTL |
+| 13 | FREIO_CTL | BAIXO_CTL (desliga o farol baixo) |
+| 14 | FAN_CTL | POSICAO_CTL |
+| 15 | CAN_TX | CAN_TX |
+| 16 | CAN_RX | CAN_RX |
+| 17 | 595_DADOS (mostrador e buzina) | 595_DADOS (painel) |
+| 18 | 595_CLK | 595_CLK |
+| 19 | USB D− | USB D− |
+| 20 | USB D+ | USB D+ |
+| 21 | 595_LATCH | 595_LATCH |
 
 ## Alertas (luz vermelha)
 
@@ -178,6 +180,6 @@ no 74HC595 e o J4 tem pinos livres.
 
 - Firmware das duas placas (não começado); os alertas acima são a especificação.
 - Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
-- ESP32: **módulo ESP32-WROOM-32E-N4** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela). Firmware: pelo **Bluetooth** no dia a dia; pela **rede CAN** na oficina (adaptador USB-CAN num "T" M12, as duas caixas por um ponto só); pelos **pontos de gravação J21** (6 furos sem conector, garra de pinos de mola) só na primeira gravação, na bancada. Códigos LCSC a conferir. As duas ESP32-PICO-KIT compradas ficam para desenvolver o firmware na bancada. Pinos livres: GPIO2, GPIO5, GPIO16, GPIO17 (evitar o GPIO12).
+- ESP32: **módulo ESP32-S3-WROOM-1-N8** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela) e **USB-C vertical** na placa: um cabo USB-C comum alimenta e grava, sem botão (USB nativo do ESP32-S3). Firmware no dia a dia pelo **Bluetooth**; pela rede CAN, opcional, na oficina. Códigos LCSC a conferir. As duas ESP32-PICO-KIT servem para começar o firmware; para os pinos e o USB finais, uma placa de desenvolvimento ESP32-S3.
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

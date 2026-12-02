@@ -86,11 +86,12 @@ class Desenho:
 
 
 def gravacao(D, x0, y0):
-    """Módulo ESP32 sem placa de desenvolvimento: 3,3 V (U20) e pontos de gravação (J21, furos sem conector) para a
-    primeira gravação. Ocupa ~85 × 45 mm a partir de (x0, y0)."""
+    """Módulo ESP32-S3: 3,3 V (U20) e USB-C de gravação (J20 vertical, D20, U21 contra ESD). Ocupa ~85 × 95 mm."""
     em_linha(D, ("C60", "C61", "C62", "C63", "R60"), x0 + 5.08, y0 + 5.08)
-    ci(D, "U20", "3", x0 + 60.96, y0 + 10.16)
-    ci(D, "J21", "1", x0 + 20.32, y0 + 30.48)
+    ci(D, "U20", "1", x0 + 60.96, y0 + 10.16)
+    ci(D, "J20", "A4", x0 + 30.48, y0 + 33.02)
+    ci(D, "U21", "1", x0 + 63.5, y0 + 45.72)
+    em_linha(D, ("R61", "R62", "D20"), x0 + 5.08, y0 + 81.28)
 
 OUTP = ("8", "9", "10", "11", "12", "13", "14")
 
@@ -221,7 +222,7 @@ def desenhar(pcb, globais):
     D.fio("R2.2", "C3.1", modo="hv")
     E("C3.2")
     E((236.22, 93.98), rede="ADC_NTC", direcao=(1, 0), dist=7.62)
-    # Sinal do estator (motor girando, rotação): divisor, zener, 2N7002 -> GPIO35
+    # Sinal do estator (motor girando, rotação): divisor, zener, 2N7002 -> GPIO8
     em_linha(D, ("R200", "R201", "D12", "C200", "R202"), 205.74, 116.84, passo=10.16)
     D.por("Q56", "1", 259.08, 124.46)
     for pn in ("1", "2", "3"):
@@ -342,13 +343,13 @@ PENDENCIAS = [
     "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2), o cabo da bateria (J3) e o M12 da rede CAN (J6) na parede.",
     "U1 (módulo buck): footprint provisório; medir o módulo real.",
-    "U2: módulo ESP32-WROOM-32E soldado pela JLCPCB; primeira gravação pelos pontos J21 (furos sem conector, garra de pinos de mola + adaptador USB-serial com auto-reset, placa com 12 V); depois pelo Bluetooth.",
+    "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
     "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
-          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 284.48, "ESP32: 3,3 V e pontos de gravação"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 330.2, "ESP32-S3: 3,3 V e USB-C de gravação"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
           (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]

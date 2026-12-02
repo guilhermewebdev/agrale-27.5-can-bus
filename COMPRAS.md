@@ -3,7 +3,7 @@
 Tudo o que falta comprar para montar o sistema, para fechar **um pedido só** (AliExpress ou equivalente) e economizar frete.
 As placas (PCB com as peças SMD) vão num pedido separado da JLCPCB, que vem de qualquer forma em outro envio.
 
-**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (ficam para desenvolver o firmware na bancada; nas caixas vai o módulo ESP32-WROOM-32E montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
+**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (servem para começar o firmware na bancada; nas caixas vai o módulo ESP32-S3-WROOM-1 montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
 sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoinha e sensores originais.
 
 ## Pedido único
@@ -65,10 +65,10 @@ da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AW
 
 | Item | Qtd. | Observação |
 |---|---|---|
+| **Cabo USB-C** comum (de celular), de preferência com dados | 1 | grava e alimenta a placa pelo USB-C vertical; sem adaptador nem botão |
+| Placa de desenvolvimento **ESP32-S3** (ex.: ESP32-S3-DevKitC-1) | 1 | firmware na bancada com o mesmo chip das caixas |
 | Adaptador **USB-CAN** (tipo CANable / candleLight) | 1 | opcional: diagnóstico e atualização pela rede CAN na oficina (o normal é pelo Bluetooth) |
 | **"T" M12 código A 5 pinos** (padrão CANopen/DeviceNet) + cabo M12 curto até o adaptador | 1 | opcional, junto com o adaptador USB-CAN |
-| Adaptador **USB-serial com auto-reset** (tipo ESP-Prog) | 1 | primeira gravação, na bancada |
-| **Garra de pinos de mola** (pogo pin clip) 6 vias, passo 2,54 mm | 1 | encosta nos pontos de gravação J21 da placa |
 
 ### Placas: peças que não vêm montadas da JLCPCB
 

@@ -121,13 +121,14 @@ def simbolo_profet(nome):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
-# módulo ESP32-WROOM-32E soldado na placa (montado pela JLCPCB): pino do símbolo/footprint oficial -> nome do sinal
-ESP_MOD = {"1": "GND", "2": "3V3", "3": "EN", "4": "GPIO36", "5": "GPIO39", "6": "GPIO34", "7": "GPIO35", "8": "GPIO32",
-           "9": "GPIO33", "10": "GPIO25", "11": "GPIO26", "12": "GPIO27", "13": "GPIO14", "14": "GPIO12", "15": "GND",
-           "16": "GPIO13", "17": None, "18": None, "19": None, "20": None, "21": None, "22": None, "23": "GPIO15",
-           "24": "GPIO2", "25": "GPIO0", "26": "GPIO4", "27": "GPIO16", "28": "GPIO17", "29": "GPIO5", "30": "GPIO18",
-           "31": "GPIO19", "32": None, "33": "GPIO21", "34": "RXD0", "35": "TXD0", "36": "GPIO22", "37": "GPIO23",
-           "38": "GND", "39": "GND"}
+# módulo ESP32-S3-WROOM-1 soldado na placa (montado pela JLCPCB): pino do símbolo/footprint oficial -> nome do sinal.
+# O ESP32-S3 tem USB próprio (GPIO19/20): um cabo USB-C comum alimenta e grava, e entra em gravação sozinho.
+ESP_MOD = {"1": "GND", "2": "3V3", "3": "EN", "4": "GPIO4", "5": "GPIO5", "6": "GPIO6", "7": "GPIO7", "8": "GPIO15",
+           "9": "GPIO16", "10": "GPIO17", "11": "GPIO18", "12": "GPIO8", "13": "USB_D-", "14": "USB_D+", "15": "GPIO3",
+           "16": "GPIO46", "17": "GPIO9", "18": "GPIO10", "19": "GPIO11", "20": "GPIO12", "21": "GPIO13", "22": "GPIO14",
+           "23": "GPIO21", "24": "GPIO47", "25": "GPIO48", "26": "GPIO45", "27": "GPIO0", "28": "GPIO35", "29": "GPIO36",
+           "30": "GPIO37", "31": "GPIO38", "32": "GPIO39", "33": "GPIO40", "34": "GPIO41", "35": "GPIO42", "36": "RXD0",
+           "37": "TXD0", "38": "GPIO2", "39": "GPIO1", "40": "GND", "41": "GND"}
 CUSTOM = {
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
     "BTS7004-1EPP": simbolo_profet("BTS7004-1EPP"),
@@ -165,20 +166,27 @@ class Tabela(list):
         self.append(dict(ref=ref, lib=lib_id, valor=valor, x=x, y=y, pinos=pinos, fp=fp, placa=True))
 
     def esp32(self, mapa):
-        """Módulo ESP32-WROOM-32E (U2) com 3,3 V próprio (U20 AMS1117-3.3, do +5V) e pontos de gravação J21: 6 furos
-        no passo de 2,54 mm, sem conector (GND, TX, RX, EN, IO0, 3V3). Usados uma vez, na bancada, para a primeira
-        gravação (garra de pinos de mola + adaptador USB-serial com auto-reset); depois o firmware vai pelo Bluetooth."""
-        fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "TXD0": "U0TXD", "RXD0": "U0RXD"}
-        self.comp("U2", "RF_Module:ESP32-WROOM-32E", "ESP32-WROOM-32E-N4", 0, 0,
+        """Módulo ESP32-S3-WROOM-1 (U2) com USB-C de gravação (J20, vertical): um cabo USB-C comum alimenta a placa
+        (por D20, com o +5V) e grava; o próprio chip entra em modo de gravação pelo USB, sem botão. 3,3 V por U20
+        (AP2112K-3.3, baixa queda: funciona só com o USB). U21 protege as linhas do USB contra descarga eletrostática."""
+        fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "USB_D-": "USB_DM", "USB_D+": "USB_DP"}
+        self.comp("U2", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N8", 0, 0,
                   {p: (fixos.get(n) or mapa.get(n)) if n else None for p, n in ESP_MOD.items()})
         self.comp("C62", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})        # desacoplamento junto do módulo
         self.comp("R60", "Device:R", "10k", 0, 0, {"1": "+3V3", "2": "ESP_EN"})       # EN: liga com atraso RC
         self.comp("C63", "Device:C", "1µF", 0, 0, {"1": "ESP_EN", "2": "GND"})
-        self.comp("U20", "Regulator_Linear:AMS1117-3.3", "AMS1117-3.3", 0, 0, {"1": "GND", "2": "+3V3", "3": "+5V"})
+        self.comp("U20", "Regulator_Linear:AP2112K-3.3", "AP2112K-3.3", 0, 0, {"1": "+5V", "2": "GND", "3": "+5V", "4": None, "5": "+3V3"})
         self.comp("C60", "Device:C", "10µF", 0, 0, {"1": "+5V", "2": "GND"})
         self.comp("C61", "Device:C", "10µF", 0, 0, {"1": "+3V3", "2": "GND"})
-        self.comp("J21", "Connector_Generic:Conn_01x06", "Pontos de gravação (sem conector)", 0, 0,
-                  {"1": "GND", "2": "U0TXD", "3": "U0RXD", "4": "ESP_EN", "5": "CAL", "6": "+3V3"})
+        usb = {"A1": "GND", "A12": "GND", "B1": "GND", "B12": "GND", "S1": "GND", "A4": "VBUS", "A9": "VBUS", "B4": "VBUS",
+               "B9": "VBUS", "A5": "USB_CC1", "B5": "USB_CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DM", "B7": "USB_DM",
+               "A8": None, "B8": None}
+        self.comp("J20", "Connector:USB_C_Receptacle_USB2.0_16P", "USB-C vertical (gravação)", 0, 0, usb)
+        self.comp("R61", "Device:R", "5.1k", 0, 0, {"1": "USB_CC1", "2": "GND"})      # identifica como dispositivo (5 V do host)
+        self.comp("R62", "Device:R", "5.1k", 0, 0, {"1": "USB_CC2", "2": "GND"})
+        self.comp("D20", "Device:D_Schottky", "SS14", 0, 0, {"1": "+5V", "2": "VBUS"})   # o USB nunca recebe corrente da moto
+        self.comp("U21", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", 0, 0,
+                  {"1": "USB_DP", "6": "USB_DP", "3": "USB_DM", "4": "USB_DM", "5": "VBUS", "2": "GND"})
 
     def profet(self, ref, parte, vs, out, inn, den, is_, rgnd, cvs, valor=None):
         """Chave PROFET+2 com o RGND e o CVS do datasheet."""
@@ -290,7 +298,7 @@ comp("R126", "Device:R", "10k", 0, 0, {"1": "NTC", "2": "NTC_RAW"})       # leit
 comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC_AMP", "2": "ADC_NTC"})
 comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "NTC_RET"})
 # sinal do estator (fase A, por um ramal com resistor de proteção de 10 kΩ na emenda): pulsos com o motor girando, mesmo
-# sem carga. Divisor 100k/100k, zener de 12 V na porta (a fase vai a −0,7 V e a dezenas de volts) e 2N7002 -> GPIO35.
+# sem carga. Divisor 100k/100k, zener de 12 V na porta (a fase vai a −0,7 V e a dezenas de volts) e 2N7002 -> GPIO8.
 # Motor girando = há pulsos; a frequência é proporcional à rotação (conta-giros). Substitui o trimpot de ajuste
 # (a temperatura da ventoinha passa a ser parâmetro do firmware).
 comp("R200", "Device:R", "100k", 0, 0, {"1": "ESTATOR_SENS", "2": "EST_G"})
@@ -340,10 +348,11 @@ for k in range(8):
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
 # rede CAN até a caixa da frente
 PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
-_ESP = {"GPIO34": "ADC_NTC", "GPIO35": "ENT_ESTATOR", "GPIO32": "ADC_COMB",
-        "GPIO33": "NTC_RAW", "GPIO36": "ADC_VBAT", "GPIO39": "SETA_SENSE", "GPIO4": "SETA_TE_CTL", "GPIO13": "SETA_TD_CTL",
-        "GPIO18": "ENT_NEUTRO", "GPIO19": "ENT_OLEO", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS", "GPIO25": "SR_CLK",
-        "GPIO26": "FAN_CTL", "GPIO27": "SR_LATCH", "GPIO14": "FREIO_CTL", "GPIO0": "CAL", "GPIO15": "TEMP_CAIXA"}
+# ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres
+_ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
+        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "SETA_TE_CTL",
+        "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
+        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO0": "CAL"}
 PCB.esp32(_ESP)
 NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
             "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "
@@ -351,7 +360,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
             "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
-            "Carga da bateria: pulsos da fase do estator (Q56, GPIO35: motor girando e rotação) + tensão da bateria (GPIO36): sem carga, sobrecarga e motor girando "
+            "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
             "vão pela rede para a luz de alerta do painel (caixa da frente). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
@@ -359,8 +368,8 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Sensores de neutro e óleo: entradas do ESP32 (Q50/Q51), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado com furo de ancoragem. ESP32: módulo ESP32-WROOM-32E na borda de cima, com a antena para fora; 3,3 V por U20; pontos de gravação J21 (furos sem conector: GND, TX, RX, EN, IO0, 3V3) para a primeira gravação. "
-            "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO15; aviso pela rede (o painel fica na frente).")
+            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado com furo de ancoragem. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
+            "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela rede (o painel fica na frente).")
 
 
 # ----------------------------------------------------------- Chicote (dados)

@@ -2,7 +2,7 @@
 disposição inicial por blocos (fusíveis na borda, chaves automotivas, alimentação, ESP32, mostrador, conectores).
 
 As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as ligações a fazer (ratsnest).
-Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty, inclusive o módulo ESP32-WROOM-32E com a
+Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty, inclusive o módulo ESP32-S3-WROOM-1 com a
 área proibida da antena) + do projeto: módulo buck (provisório, conferir com a peça real).
 """
 import math
@@ -20,7 +20,7 @@ LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
-    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-WROOM-32E": "RF_Module",
+    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
@@ -51,14 +51,14 @@ def _provisorio(nome, descr, w, h, pads):
     return "".join(linhas) + ")\n"
 
 
-# módulo ESP32-WROOM-32E na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
+# módulo ESP32-S3-WROOM-1 na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
 # fica no meio da placa. Aqui a antena encosta na borda, então basta a área livre embaixo da própria antena.
-ESP_MOD = "ESP32-WROOM-32E_Borda"
+ESP_MOD = "ESP32-S3-WROOM-1_Borda"
 ESP_CORPO = (-9.0, -12.75, 9.0, 12.75)          # corpo do módulo (18 × 25,5 mm); antena de y = -12,75 a -6,56
 
 
 def _modulo_na_borda():
-    arv = g.ler(open(os.path.join(LIB, "ESP32-WROOM-32E.kicad_mod"), encoding="utf-8").read())[0]
+    arv = g.ler(open(os.path.join(LIB, "ESP32-S3-WROOM-1.kicad_mod"), encoding="utf-8").read())[0]
     x0, y0, x1, y1 = ESP_CORPO
 
     def coords(no):
@@ -185,8 +185,6 @@ def footprint_de(c):
         return ""
     if ref in FIOS:
         return FIOS[ref]
-    if val.startswith("Pontos de gravação"):    # J21: só os furos, sem peça (primeira gravação com garra de pinos de mola)
-        return "PinHeader_1x06_P2.54mm_Vertical"
     if lib == "Agrale:Buck_5V":
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
@@ -198,9 +196,9 @@ def footprint_de(c):
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-WROOM-32E": ESP_MOD,
+              "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "Transistor_BJT:MMBT3904": "SOT-23"}
+              "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_XKB_U262-16XN-4BVC11", "Transistor_BJT:MMBT3904": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
         return "R_0805_2012Metric"
     if lib == "Device:FerriteBead":
@@ -231,7 +229,7 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
@@ -417,8 +415,8 @@ def gerar(P=TRASEIRA, folga=1.2):
     def bloco_modulo(titulo, rs):
         """Módulo ESP32 com a antena encostada na borda de cima da placa e o USB-C ao lado, com a boca para fora
         (os dois a 2 mm acima do bloco = na borda da placa, que tem 2 mm de margem). Demais peças à direita e embaixo."""
-        esp = next(r for r in rs if por_ref[r]["lib"] == "RF_Module:ESP32-WROOM-32E")
-        usb = next((r for r in rs if por_ref[r]["lib"].startswith("Connector:USB_C")), None)
+        esp = next(r for r in rs if por_ref[r]["lib"].startswith("RF_Module:ESP32"))
+        usb = None                                        # USB-C vertical: entra com as demais peças
         outros = [r for r in rs if r not in (esp, usb)]
         wm, hm, cxm, cym = medir(esp)
         topo_m = -2.0                                     # borda de cima do corpo do módulo = borda da placa
@@ -487,7 +485,7 @@ def gerar(P=TRASEIRA, folga=1.2):
             for t, _, rs in linha:
                 if t in ("CHICOTE", "CHICOTE D", "FUSÍVEIS"):
                     continue
-                tem_modulo = any(por_ref[r if not isinstance(r, tuple) else r[0]]["lib"] == "RF_Module:ESP32-WROOM-32E" for r in rs)
+                tem_modulo = any(por_ref[r if not isinstance(r, tuple) else r[0]]["lib"].startswith("RF_Module:ESP32") for r in rs)
                 resto.append(bloco_modulo(t, rs) if tem_modulo else bloco(t, rs))
     resto.sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o bloco do módulo vai primeiro: fica na borda de cima
     melhor = None

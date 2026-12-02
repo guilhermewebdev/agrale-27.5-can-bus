@@ -16,6 +16,7 @@ import gerar_pcb as gp
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
+        "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
 FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
@@ -48,9 +49,10 @@ def especificacao(c, fp):
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
-        "ESP32-WROOM-32E": "Módulo Espressif ESP32-WROOM-32E-N4 (4 MB, antena na placa), soldado na placa",
+        "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1-N8 (8 MB, sem PSRAM, antena na placa), soldado na placa",
+        "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
-        "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos, HRO TYPE-C-31-M-12", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
+        "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos vertical, XKB U262-161N-4BVC11", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
 
 

@@ -174,12 +174,10 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
 - **Pela rede CAN (oficina e diagnóstico):** um adaptador USB-CAN (tipo CANable) ligado na rede por um "T" M12 padrão
   CANopen, entre o cabo e uma das caixas, fala com **as duas caixas** por um ponto só: diagnóstico e atualização do
   firmware (mesmo esquema de duas partições e volta automática). É como as centrais de fábrica são regravadas.
-- **Primeira gravação (uma vez, na bancada):** o ESP32 vem vazio e só aceita a primeira gravação pela serial. Cada placa
-  tem os **pontos de gravação J21**: 6 furos no passo de 2,54 mm, **sem conector** (1 GND, 2 TX, 3 RX, 4 EN, 5 IO0,
-  6 3V3), como as centrais de fábrica. Com a placa alimentada com 12 V (J3 na traseira, J5 na frente), encosta-se uma
-  garra de pinos de mola de 6 vias ligada a um adaptador USB-serial com auto-reset (tipo ESP-Prog) e grava-se com
-  `cargo espflash flash --monitor`. Os mesmos furos servem para recuperar uma caixa travada (raro, com a volta
-  automática para a versão anterior).
+- **Pelo USB-C da placa (primeira gravação e recuperação):** cada placa tem um **USB-C vertical**. Um cabo USB-C comum
+  ligado no computador **alimenta a placa** (não precisa de fonte nem da moto) e **grava**: o ESP32-S3 tem USB próprio e
+  entra em modo de gravação sozinho, sem botão (`cargo espflash flash --monitor`). Abre a caixa, liga o cabo, grava.
+  O USB entra por um diodo: pode ficar ligado também com a moto ligada.
 
 ## Segurança
 

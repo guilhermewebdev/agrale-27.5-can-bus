@@ -293,7 +293,7 @@ wrdata @OUT@ @VEC@
     fig, ax = plt.subplots(figsize=(8, 4.2))
     ax.plot(x, v, color=CORES[2], lw=2)
     ax.set(xlabel="Resistência do sensor (Ω) — montado invertido: 190 Ω vazio, 0 Ω cheio", ylabel="Tensão no ADC (V)",
-           title="Sensor de combustível: tensão no ESP32 (GPIO32)")
+           title="Sensor de combustível: tensão no ESP32 (GPIO2)")
     ax.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig(os.path.join(SAIDA, "5-combustivel.png"), dpi=130); plt.close(fig)
     passo = (v[-1] - v[0]) / 190 * 1000
@@ -337,7 +337,7 @@ def mostrador():
 
 def estator():
     """Entrada do sinal do estator: fase A (tensão alternada) -> resistor do ramal 10k -> divisor 100k/100k com zener
-    de 12 V -> 2N7002 -> GPIO35. Confere a porta protegida e os pulsos no ESP32 com a fase normal (carregando, ~15 V
+    de 12 V -> 2N7002 -> GPIO8. Confere a porta protegida e os pulsos no ESP32 com a fase normal (carregando, ~15 V
     de pico) e sem carga (regulador aberto, dezenas de volts)."""
     T = TRAS
     res = {}
@@ -366,7 +366,7 @@ wrdata @OUT@ @VEC@
         ax = axs[k]
         ax.plot(t, r["v(fase)"], color="#bbb", lw=1, label="fase do estator")
         ax.plot(t, r["v(g)"], color=CORES[1], lw=1.5, label="porta do 2N7002")
-        ax.plot(t, r["v(gp)"], color=CORES[0], lw=2, label="GPIO35 (ESP32)")
+        ax.plot(t, r["v(gp)"], color=CORES[0], lw=2, label="GPIO8 (ESP32)")
         ax.set(xlabel="tempo (ms)", ylabel="V", title=titulo, ylim=(-pico * 1.1, pico * 1.1))
         ax.grid(alpha=0.3); ax.legend(fontsize=7, loc="lower right")
         gpio = r["v(gp)"]
@@ -402,7 +402,7 @@ def main():
          + "; ".join(f"{p:.2f} W com {rb} Ω" for rb, p, _ in m["linhas"]) + f" | {ok(max(p for _, p, _ in m['linhas']) < 0.5)} (pior caso) |",
          f"| 9 | Sinal do estator (motor girando) | porta do 2N7002 de {est[16]['gmin']:.1f} a {est[16]['gmax']:.1f} V carregando e "
          f"de {est[80]['gmin']:.1f} a {est[80]['gmax']:.1f} V com 80 V na fase (zener segura abaixo de 20 V); "
-         f"{est[16]['pulsos']} e {est[80]['pulsos']} pulsos no GPIO35 em 3 ciclos | "
+         f"{est[16]['pulsos']} e {est[80]['pulsos']} pulsos no GPIO8 em 3 ciclos | "
          f"{ok(all(v['gmax'] < 20 and v['gmin'] > -1.5 and v['pulsos'] == 3 for v in est.values()))} |",
          "", "## Notas", "",
          "- **Modelos:** NTC pela curva medida (B ≈ 4984, 2,2 Ω a 100 °C); amplificador e comparador ideais com saída limitada às alimentações; "

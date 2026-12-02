@@ -135,10 +135,10 @@ comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
 comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 0, 0, {"1": "CAL", "2": "GND"})
 ORIG.can("U11", "C150", "C151", "R160", "R161", "C152", "D11")
-_ESP = {"GPIO34": "SETA_SENSE", "GPIO35": "ADC_VBAT_F", "GPIO32": "ENT_ALTO",
-        "GPIO33": "ENT_SETA_E", "GPIO36": "TEMP_CAIXA", "GPIO39": "ENT_FREIO_D", "GPIO4": "SETA_E_CTL", "GPIO13": "SETA_D_CTL",
-        "GPIO18": "SR_CLK", "GPIO19": "SR_LATCH", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS",
-        "GPIO25": "ALTO_CTL", "GPIO26": "BAIXO_CTL", "GPIO27": "ENT_SETA_D", "GPIO14": "POSICAO_CTL", "GPIO0": "CAL", "GPIO15": "ENT_BUZINA"}
+_ESP = {"GPIO1": "SETA_SENSE", "GPIO2": "ADC_VBAT_F", "GPIO4": "TEMP_CAIXA", "GPIO5": "ENT_ALTO", "GPIO6": "ENT_SETA_E",
+        "GPIO7": "ENT_SETA_D", "GPIO8": "ENT_FREIO_D", "GPIO9": "ENT_BUZINA", "GPIO10": "SETA_E_CTL", "GPIO11": "SETA_D_CTL",
+        "GPIO12": "ALTO_CTL", "GPIO13": "BAIXO_CTL", "GPIO14": "POSICAO_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
+        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO0": "CAL"}
 ORIG.esp32(_ESP)
 
 NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do farol. Alimentação FRENTE_12V pelo fusível F3 (15 A) da caixa traseira, "
@@ -158,17 +158,17 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
         "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava nas bordas esquerda e direita da placa: J4 (chicote do painel), "
         "J5 (tronco: FRENTE_12V, terra, corta-corrente), J12 (rabicho do M12 de painel da rede CAN; malha no terra só por C180), "
         "e os cabos do farol (J7, J8), das setas dianteiras (J13, J14) e dos punhos (J9, J10, J11), que entram na caixa por prensa-cabo e encaixam direto, sem chicote. "
-        "O corta-corrente (J11 -> J5) só atravessa a placa. ESP32: módulo ESP32-WROOM-32E na borda de cima, com a antena para fora; pontos de gravação J21 (sem conector).")
+        "O corta-corrente (J11 -> J5) só atravessa a placa. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; USB-C de gravação J20 (vertical).")
 PENDENCIAS = [
     "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel pelo 74HC595, botão da buzina pela rede, comportamento com a rede perdida (REDE-CAN.md).",
     "U1 (módulo buck): footprint provisório; medir o módulo real.",
-    "U2: módulo ESP32-WROOM-32E soldado pela JLCPCB; primeira gravação pelos pontos J21 (furos sem conector), depois pelo Bluetooth. Antena na borda da placa, sem cobre embaixo.",
+    "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa; depois pelo Bluetooth. Antena na borda da placa, sem cobre embaixo.",
 ]
 BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: farol, punhos e setas encaixam direto)"), (83.82, 241.3, 190.5, 269.24, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 236.22, "Comandos dos punhos (inclui o botão da buzina)"),
           (198.12, 30.48, 266.7, 220.98, "Painel (74HC595: luzes de reserva, óleo e neutro)"),
-          (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"), (332.74, 30.48, 424.18, 99.06, "ESP32: 3,3 V e pontos de gravação"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"), (332.74, 30.48, 424.18, 144.78, "ESP32-S3: 3,3 V e USB-C de gravação"),
           (431.8, 30.48, 556.26, 360.68, "Chaves automotivas (PROFET+2): farol baixo/alto, posição, setas, ACC_F")]
 
 
@@ -300,7 +300,7 @@ def _blocos():
               [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
                ("ACC_F", 30, chave("U8", ["R119", "C85", "R120", "R121", "R122"]))],
               [("SETAS", 30, ["U6", "U7", "R103", "C83", "R113", "R114", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])]]),
-        (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J21", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
+        (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
               [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",
