@@ -14,6 +14,8 @@ então nada precisa estar instalado no ambiente além do Docker. O `gerar.py` ta
 
 Imagens da placa (topo, baixo, 3D e trilhas em `kicad/renders`): `./kicad/renderizar.sh`, depois do `gerar.py`.
 
+Estudo mecânico em dois andares: `./ferramentas.sh python3 kicad/estudar_andares.py`, depois de gerar a biblioteca de footprints com `gerar.py`. Os arquivos de posicionamento e as redes que cruzam entre os andares saem em `kicad/.rota/andares/`. O retângulo na camada F.Fab reserva 32 × 10 mm para a interligação. As medidas são dos contornos das PCBs. A caixa, a saída e curvatura dos cabos, o conector entre placas e os espaçadores precisam ser definidos antes do roteamento.
+
 Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das placas): `./ferramentas.sh python3 simulacao/simular.py` → `simulacao/RESULTADOS.md` e gráficos em `simulacao/resultados/`.
 
 | Etapa | Fonte (editar aqui) | Saída |
