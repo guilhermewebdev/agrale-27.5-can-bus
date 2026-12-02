@@ -21,9 +21,12 @@ import gerar_fabricacao  # noqa: E402
 gerar_kicad.gerar()
 r = subprocess.run(["kicad-cli", "sch", "erc", "--severity-error", "--exit-code-violations", "-o", "/tmp/agrale-erc.rpt",
                     os.path.join(RAIZ, "kicad", "agrale.kicad_sch")], capture_output=True, text=True)
-print("ERC:", "sem erros" if r.returncode == 0 else "HÁ ERROS — ver /tmp/agrale-erc.rpt")
+if r.returncode:
+    raise SystemExit("ERC falhou: confira /tmp/agrale-erc.rpt")
+print("ERC: sem erros")
 import verificar  # noqa: E402
-verificar.verificar()
+if not verificar.verificar():
+    raise SystemExit("A netlist diverge das fontes do projeto.")
 import rotear_pcb  # noqa: E402
 
 
@@ -34,13 +37,17 @@ def processar_placa(placa):
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
         try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
-            rotear_pcb.rotear(placa)
+            nota_rota = rotear_pcb.rotear(placa)
         except Exception as e:  # sem Docker: placa só com a disposição
             print(f"Trilhas ({placa.titulo}): não roteadas —", e)
             gerar_pcb.gerar(placa)
-        gerar_fabricacao.gerar(placa)
-        print(f"DRC ({placa.titulo}):", rotear_pcb.drc(placa))
-    return saida.getvalue()
+            nota_rota = None
+        aprovado, relatorio = rotear_pcb.drc(placa)
+        print(f"DRC ({placa.titulo}):", relatorio)
+        aprovado = aprovado and nota_rota == (0, 0)
+        if aprovado:
+            gerar_fabricacao.gerar(placa)
+    return aprovado, saida.getvalue()
 
 
 # as duas placas são independentes: roteadas ao mesmo tempo, um processo para cada (o Freerouting roteia numa linha só)
@@ -53,6 +60,8 @@ try:
 except Exception as e:  # sem processos paralelos: uma de cada vez
     print("(placas uma de cada vez:", e, ")")
     textos = [processar_placa(p) for p in placas]
-for t in textos:
-    print(t, end="")
+for aprovado, texto in textos:
+    print(texto, end="")
 gerar_montagem.gerar()
+if not all(aprovado for aprovado, _ in textos):
+    raise SystemExit("Roteamento ou DRC pendente. A exportação de fabricação exige uma placa aprovada.")

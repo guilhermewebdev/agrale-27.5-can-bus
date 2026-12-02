@@ -7,14 +7,13 @@ As placas são `kicad/agrale.kicad_pcb` (traseira) e `kicad/frente/frente.kicad_
 - **Caixa traseira** (perto da bateria): alimentação geral, ignição, ventoinha, sensores do motor e do tanque,
   luzes da rabeta (setas e freio), mostrador de combustível e buzina (os dois no quadro, na aba do tanque).
 - **Caixa da frente** (atrás do farol, gira com o guidão): farol, posição, setas dianteiras, painel e leitura dos
-  punhos. Farol, setas dianteiras e punhos **encaixam direto na caixa** (conectores Deutsch na parede, sem chicote);
-  só o painel tem um chicote curto (J4).
+  punhos. Farol, setas dianteiras e punhos usam rabichos até os conectores existentes. O painel liga ao J4.
 
 Objetivo: o mínimo de fios pela articulação do guidão. Antes eram 13 fios (~9 mm de feixe). Agora passam:
 
 | Pela articulação | Bitola | Para quê |
 |---|---|---|
-| Tronco (J5): FRENTE_12V | 1,5 mm² | Alimentação da caixa da frente (fusível F3 15 A na caixa traseira, depois da ignição) |
+| Tronco (J5): FRENTE_12V | 1,5 mm² | Alimentação da caixa da frente (Wire Guard U23 na caixa traseira, depois da ignição) |
 | Tronco (J5): GND | 1,5 mm² | Retorno da frente (emenda de terra) |
 | Tronco (J5): CDI_CORTE | 0,5 mm² | Corta-corrente: do punho direito, atravessa a placa da frente (só cobre) e vai ao CDI; desligar o motor não depende de eletrônica |
 | Cabo CAN (J12 ↔ J6) | cabo pronto | Rede CAN em cabo próprio, separado do tronco (ver abaixo) |
@@ -48,19 +47,20 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | Caixa | Conector | Liga em |
 |---|---|---|
 | traseira | J1 Mini-Fit Jr. 12 vias | sensores, luzes da rabeta, ventoinha, comando da ignição |
-| traseira | J2 Mini-Fit Jr. 6 vias | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator e AUX (pino 4: sensor de presença e botão de ignição, pelo fusível F7 de 5 A da caixa; pino 6 livre) |
+| traseira | J2 Mini-Fit Jr. 6 vias | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator e AUX (pino 4: sensor de presença e botão de ignição, pelo PTC F7 de 0,5 A da caixa; pino 6 livre) |
 | traseira | J3 soldado (2,5 mm²) | cabo da bateria (BAT+ pelo fusível principal, GND) |
-| traseira | J6 M12 5 pinos na parede → Mini-Fit Jr. 6 vias na placa | cabo CAN |
+| traseira | J6 M12 5 pinos na parede → Micro-Fit 3.0 6 vias na placa | cabo CAN |
 | frente | J4 Mini-Fit Jr. 12 vias | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
 | painel | X_ALERTA DT04-2P | luz de alerta (+ ACC_F, − alerta) |
 | frente | J5 Mini-Fit Jr. 4 vias | tronco: FRENTE_12V, GND, corta-corrente |
-| frente | J7 / J8 | farol (alto/baixo) / luz de posição — o cabo entra por prensa-cabo e encaixa no Mini-Fit |
-| frente | J13 / J14 | setas dianteiras esquerda / direita — idem |
+| frente | J7 Mini-Fit Jr. 4 vias | farol alto/baixo |
+| frente | J8 Micro-Fit 3.0 2 vias | luz de posição |
+| frente | J9 / J10 Micro-Fit 3.0 4 / 6 vias | punho esquerdo |
+| frente | J11 Micro-Fit 3.0 4 vias | punho direito |
+| frente | J12 M12 5 pinos → Micro-Fit 3.0 6 vias | cabo CAN |
+| frente | J13 / J14 Micro-Fit 3.0 2 vias | setas dianteiras esquerda / direita |
 
-Os conectores das caixas são **Molex Mini-Fit Jr.** de ângulo reto, com trava, na borda da placa. O chicote e os cabos dos componentes entram na caixa por **prensa-cabos com inserto de vários furos** (um furo por fio; prensa-cabo comum só veda cabo redondo) e encaixam na placa. Terminais HCS aceitam até 16 AWG (1,3 mm²): nos fios de 1,5 mm² (ventoinha, FRENTE_12V e GND da frente) usar 16 AWG no trecho do conector.
-| frente | J9 / J10 | punho esquerdo (Crosser 150) — encaixe direto |
-| frente | J11 | punho direito (freio dianteiro, corta-corrente) — encaixe direto |
-| frente | J12 M12 5 pinos | cabo CAN |
+Os conectores Molex ficam dentro das caixas. Os rabichos dos componentes atravessam prensa-cabos e terminam nas contrapartes dos conectores existentes. O M12 do CAN fica na parede e usa um rabicho interno curto. Veja o guia do chicote para pinagem e crimpagem.
 
 ## Cabo da rede CAN
 
@@ -105,11 +105,11 @@ Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entr
 
 ## Pinos do ESP32-S3
 
-Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo (gravação e alimentação por um cabo USB-C comum, sem botão); GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–42, 47 e 48.
+Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo (gravação e alimentação por um cabo USB-C comum, sem botão); GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–37, 39–42, 47 e 48.
 
 | GPIO | Traseira | Frente |
 |---|---|---|
-| 0 | CAL (botão, BOOT) | CAL (botão, BOOT) |
+| 0 | BOOT via circuito USB | BOOT via circuito USB |
 | 1 | ADC_NTC (termômetro) | SETA_SENSE (corrente das setas) |
 | 2 | ADC_COMB (combustível) | ADC_VBAT_F |
 | 4 | NTC_RAW | TEMP_CAIXA_F |
@@ -130,6 +130,7 @@ Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–
 | 19 | USB D− | USB D− |
 | 20 | USB D+ | USB D+ |
 | 21 | 595_LATCH | 595_LATCH |
+| 38 | LED_ST | LED_ST |
 
 ## Alertas (luz vermelha)
 

@@ -62,10 +62,15 @@ A estratégia de cada emenda está em `emendas.tsv` e no campo de cada emenda na
 
 - Malha expansível de poliéster no chicote em geral.
 - Conduíte corrugado bipartido de poliamida (~125 °C) perto do motor e onde houver atrito.
-- Entrada nas caixas: o chicote e os cabos dos componentes entram por prensa-cabos com inserto de vários furos (um por
-  fio) e encaixam nos conectores Molex Mini-Fit Jr. da placa (plugue com terminais HCS crimpados, até 16 AWG). Deixar
-  folga dentro da caixa e prender o feixe antes do prensa-cabo. Só o cabo da bateria (J3) é soldado na placa, passando
-  pelo furo de ancoragem ao lado do pad. Verniz protetor na placa depois de soldar.
+- Use prensa-cabos com inserto dimensionado para o diâmetro real do cabo ou dos fios. Deixe folga para destravar os plugues e fixe o feixe dentro da caixa. J3 usa cabo de bateria soldado com ancoragem. Aplique verniz protetor fora das áreas de contato.
+- Os conectores da moto ficam no farol, na luz de posição, nos punhos e nas setas. Faça rabichos com a contraparte correspondente de um lado e o Molex da placa do outro.
+
+## Rabichos da caixa
+
+1. Identifique a carcaça pelo passo medido entre cavidades, trava, polarização e número de vias. Confira os pinos pela numeração moldada e por continuidade no componente. A pinagem dos punhos deve ser confirmada no conjunto instalado. As cores da moto podem diferir das cores do projeto.
+2. Use `rabichos.tsv` para identificar o pino da placa, a rede e a seção prevista. Escolha um fio automotivo flexível cuja seção e **diâmetro externo medido** caibam nos dois terminais. Para o Micro-Fit, 43030-0007 atende 20–24 AWG. Para 0,75 mm² use o 43030-0038 com isolação de até 1,85 mm. A capa GXL típica da lista do chicote pode ultrapassar esse diâmetro, então confira um fio de isolação fina antes de encomendar o lote. No CAN use os terminais da bitola real do cabo e mantenha CAN_H e CAN_L trançados até perto dos contatos. [Molex 43030](https://www.molex.com/en-us/products/series-chart/43030)
+3. Prefira fio contínuo quando a mesma seção couber nas duas pontas. Quando for necessária uma transição, mantenha a seção externa e use luva de crimpagem que aceite ambas as pontas com termorretrátil adesivo. Escalone emendas e coloque-as em trecho fixo, longe da articulação do guidão. Confira se a proteção protege a menor bitola de todo o circuito.
+4. Etiquete J8, J13 e J14 em ambas as pontas. Eles têm a mesma carcaça de duas vias, mas a luz de posição tem terra no pino 1 e as setas no pino 2. Confira trava, retenção de cada terminal e continuidade pino a pino antes de energizar.
 
 ## Ferramentas e material
 

@@ -61,7 +61,7 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8)):
         notas.append((nota, folga))
         if nota == (0, 0):
             break
-    _rotear_uma(P, passes, tentativas, min(notas)[1])
+    return _rotear_uma(P, passes, tentativas, min(notas)[1])
 
 
 def _rotear_uma(P, passes, tentativas, folga):
@@ -188,7 +188,7 @@ def drc(P):
     os.symlink(os.path.join(AQUI, "Agrale.pretty"), os.path.join(tmp, "Agrale.pretty"))
     rpt = os.path.join(tmp, "drc.rpt")
     subprocess.run(["kicad-cli", "pcb", "drc", "--schematic-parity", "-o", rpt, os.path.join(tmp, g.PROJETO + ".kicad_pcb")],
-                   capture_output=True)
+                   check=True, capture_output=True)
     txt = open(rpt, encoding="utf-8").read()
     tipos = {}
     for t in re.findall(r"^\[(\w+)\]", txt, re.M):
@@ -198,7 +198,8 @@ def drc(P):
     cosm = {"silk_overlap", "silk_over_copper", "silk_edge_clearance"}
     graves = {k: v for k, v in tipos.items() if k not in cosm}
     shutil.rmtree(tmp, ignore_errors=True)
-    return (f"{'sem erros elétricos' if not graves else 'ERROS ' + str(graves)}; pads sem ligação: {desc.group(1) if desc else '?'}; "
+    aprovado = not graves and bool(desc and desc.group(1) == "0" and par and par.group(1) == "0")
+    return aprovado, (f"{'sem erros elétricos' if not graves else 'ERROS ' + str(graves)}; pads sem ligação: {desc.group(1) if desc else '?'}; "
             f"diferenças placa × esquema: {par.group(1) if par else '?'}; avisos de serigrafia: {sum(v for k, v in tipos.items() if k in cosm)}")
 
 

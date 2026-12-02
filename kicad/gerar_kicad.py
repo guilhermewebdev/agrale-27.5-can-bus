@@ -280,7 +280,7 @@ comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente
      {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
-comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0,
+comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (4 usadas): rabicho do conector M12 da rede CAN", 0, 0,
      {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
 comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})

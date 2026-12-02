@@ -7,6 +7,7 @@ e um fio de tronco ligando cada região à região central (a da caixa/PCB). Ass
 Saídas: chicote.yml/.html/.svg/.bom.tsv (montagem e lista de materiais), emendas.tsv (estratégia de cada emenda)
 e passagens.tsv (fios que atravessam cada divisa entre regiões, com o diâmetro estimado do feixe).
 """
+import csv
 import json
 import math
 import os
@@ -52,7 +53,7 @@ def topologia(dados):
     for nome, r in dados["redes"].items():
         if r.get("cabo"):
             continue                                   # cabo pronto próprio (ex.: CAN): ver cabos()
-        # encaixe direto na caixa não tem fio; pinos da mesma caixa na mesma rede se ligam pela placa
+        # Rabichos dos componentes estão em rabichos.tsv; pinos da mesma caixa na mesma rede se ligam pela placa.
         pts, vistas = [], set()
         for a, p in sorted(r["pinos"], key=lambda x: (x[0] in diretos, x[0], x[1])):
             if a in diretos:
@@ -146,8 +147,25 @@ def estrategia(rede, reg, gs):
     return est
 
 
+def gerar_rabichos(dados):
+    """Mapa dos pinos da placa. A numeração da contraparte é medida na moto."""
+    linhas = []
+    for rede, info in dados["redes"].items():
+        for ref, pino in info["pinos"]:
+            conector = dados["conectores"][ref]
+            if not conector.get("direto") and ref not in {"J6", "J12"}:
+                continue
+            bitola = info.get("bitola_pinos", {}).get(f"{ref}.{pino}", info["bitola"])
+            linhas.append((ref, pino, rede, info["cor"], bitola, conector["descricao"]))
+    with open(os.path.join(AQUI, "rabichos.tsv"), "w", encoding="utf-8", newline="") as f:
+        tabela = csv.writer(f, delimiter="\t")
+        tabela.writerow(("conector da placa", "pino", "rede", "cor do projeto", "seção (mm²)", "destino"))
+        tabela.writerows(sorted(linhas, key=lambda linha: (int(linha[0][1:]), linha[1])))
+
+
 def gerar():
     dados = carregar()
+    gerar_rabichos(dados)
     fios, emendas = topologia(dados)
     awg = {float(k): v for k, v in dados.get("fio", {}).get("awg", {}).items()}
     tipo_fio = dados.get("fio", {}).get("tipo", "").split(":")[0]

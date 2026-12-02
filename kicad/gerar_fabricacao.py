@@ -2,12 +2,15 @@
   fabricacao/bom-jlcpcb.csv  — Comment, Designator, Footprint, LCSC Part #, Montagem, Especificação
   fabricacao/cpl-jlcpcb.csv  — Designator, Mid X, Mid Y, Layer, Rotation (só peças SMD montadas pela JLCPCB)
 
-Código LCSC só onde foi conferido; nas demais a especificação basta para o casamento automático da JLCPCB.
+Confirme a correspondência entre o código LCSC, a especificação elétrica e o footprint antes de pedir a montagem.
 Peças de furo passante e módulos ficam como "manual" (soldar depois, ou montagem THT opcional da JLCPCB).
 """
 import csv
 import os
 import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
 from collections import defaultdict
 
 import gerar_kicad as g
@@ -19,6 +22,12 @@ LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "
         "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
+MPN = {"BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
+       "LMR16006YQ5": "LMR16006YQ5", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
+       "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
+       "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
+       "USB_C_Receptacle_USB2.0_16P": "U262-161N-4BVC11"}
+
 FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13)), *(f"MicroFit_{n}v" for n in range(2, 13))}
@@ -29,16 +38,16 @@ def especificacao(c, fp):
     if fp.startswith("MicroFit_"):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
         return (f"Conector Molex Micro-Fit 3.0 {m} vias, ângulo reto, com trava e pino de fixação (43045-{m:02d}00)"
-                + (f"; usa {n} vias" if n != m else "") + f"; plugue 43025-{m:02d}00 + terminais 43030 (20–26 AWG)")
+                + (f"; usa {n} vias" if n != m else "") + f"; plugue 43025-{m:02d}00 + terminais 43030 da bitola e isolação especificadas no rabicho")
     if fp.startswith("MiniFit_"):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
-        return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (39-30-10{m:02d} ou equivalente)"
-                + (f"; usa {n} vias" if n != m else "") + f"; plugue 39-01-20{m:02d} + terminais HCS (16–24 AWG)")
+        return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (5569-{m:02d}A2)"
+                + (f"; usa {n} vias" if n != m else "") + f"; plugue 39-01-2{m:02d}0 + terminais HCS (16–24 AWG)")
     tam = fp.split("_")[1] if fp.startswith(("R_", "C_", "L_")) else ""
     if lib == "R":
         if "0.5W" in val:
             return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
-        return f"Resistor {tam} {val} 1 % 0,125 W"
+        return f"Resistor {tam} {val} 1 %; conferir potência pelo circuito e pelo tamanho"
     if lib == "C":
         v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
@@ -80,7 +89,14 @@ def gerar(P=None):
     for (val, fp, lib), cs in sorted(grupos.items(), key=lambda kv: (kv[0][1] in MANUAL, kv[0][1], kv[0][0])):
         c = cs[0]
         refs = ",".join(sorted((x["ref"] for x in cs), key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):] or 0))))
-        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(lib.split(":")[1], ""),
+        simbolo = lib.split(":")[1]
+        mpn = MPN.get(simbolo, "")
+        if fp.startswith(("MicroFit_", "MiniFit_")):
+            n = int(fp.split("_")[1][:-1])
+            vias = n + n % 2
+            mpn = f"43045-{vias:02d}00" if fp.startswith("MicroFit_") else f"5569-{vias:02d}A2"
+        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo, ""),
+                       "MPN": mpn,
                        "Montagem": "manual" if fp in MANUAL else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
     with open(os.path.join(SAIDA, "bom-jlcpcb.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(linhas[0]))
@@ -101,8 +117,25 @@ def gerar(P=None):
                         "Top" if r["Side"] == "top" else "Bottom", f'{float(r["Rot"]):.0f}'])
             n += 1
     os.remove(tmp)
+    exportar_placa(P.pcb, SAIDA)
     smt = sum(len(x["Designator"].split(",")) for x in linhas if x["Montagem"].startswith("SMT"))
     print(f"Fabricação ({P.titulo}): {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")
+
+
+def exportar_placa(pcb, saida):
+    camadas = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,F.Paste,B.Paste,Edge.Cuts"
+    with tempfile.TemporaryDirectory(dir=saida) as temp:
+        pasta = Path(temp)
+        for parametros in (["gerbers", "--layers", camadas], ["drill", "--format", "excellon"]):
+            subprocess.run(["kicad-cli", "pcb", "export", *parametros, "-o", temp + os.sep, pcb], check=True)
+        zip_temporario = pasta / "gerbers-e-furacao.zip"
+        arquivos = sorted(pasta.iterdir())
+        if not any(f.suffix == ".drl" for f in arquivos) or not any(f.suffix == ".gbr" for f in arquivos):
+            raise RuntimeError("KiCad não gerou os Gerbers e a furação esperados")
+        with ZipFile(zip_temporario, "w", compression=ZIP_DEFLATED) as pacote:
+            for arquivo in arquivos:
+                pacote.write(arquivo, arquivo.name)
+        zip_temporario.replace(Path(saida) / zip_temporario.name)
 
 
 if __name__ == "__main__":

@@ -56,11 +56,7 @@ Também dá para desligar na hora repetindo a combinação.
 **Celular novo:** o pareamento de um celular que a moto ainda não conhece só é aceito nos **2 primeiros minutos**
 depois de ligar o Bluetooth.
 
-**Opcional, botão externo:** um botão pequeno à prova d'água (12 mm, IP67, de pulso) na parede da caixa da frente,
-ligado **em paralelo com o botão CAL** da placa (o mesmo pino, sem pino novo do ESP32). Segurar 3 s liga ou desliga
-o Bluetooth. Cuidado: segurar o botão **enquanto liga a chave** coloca o ESP32 em modo de gravação de firmware (o
-farol baixo continua aceso pelo hardware); basta soltar e ligar a chave de novo. Como a caixa da frente fica atrás
-do farol, a combinação nos punhos é mais prática; o botão é útil na bancada.
+O acionamento manual usa a combinação nos punhos. O LED de status das placas é comandado pelo GPIO38.
 
 ## Ideias das Yamaha conectadas
 

@@ -151,6 +151,14 @@ def preparar_biblioteca():
     for n in ("8", "9", "10", "11", "12", "13", "14"):
         var = re.sub(r'(\(pad "%s" smd rect\s*\(at [^)]*\)\s*)\(size 1\.31 0\.45\)' % n, r'\1(size 1.31 0.66)', var)
     assert var.count("(size 1.31 0.66)") == 7, "variante do TSDSO: pads de saída não encontrados"
+    # Prolonga a ponta externa dos pads em 0,24 mm; mantém o lado interno e a distância entre sinais.
+    def alongar_pad(m):
+        x = float(m[2])
+        return f"{m[1]}{x + math.copysign(0.12, x):g}{m[3]}1.55{m[4]}"
+
+    var, n_pads = re.subn(r'(\(pad "(?:[1-9]|1[0-4])" smd rect\s*\(at )(-?[\d.]+)( [^)]*\)\s*\(size )1\.31( [^)]*\))',
+                          alongar_pad, var)
+    assert n_pads == 14, "variante do TSDSO: pads dos terminais não encontrados"
     with open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22_SaidaUnida.kicad_mod"), "w", encoding="utf-8") as f:
         f.write(var)
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:
@@ -169,9 +177,9 @@ def preparar_biblioteca():
 FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
-# conectores de sinal (corrente baixa) em Molex Micro-Fit 3.0 (passo 3 mm, 13,7 mm de profundidade contra 22,2 do Mini-Fit);
-# Mini-Fit Jr. só onde passa corrente: J1 (ventoinha), J2 e J5 (alimentação da frente), J7 (farol)
-MICROFIT = {"J4", "J6", "J8", "J9", "J10", "J11", "J12", "J13", "J14"}
+# Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
+# Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
+MICROFIT = { "J6", "J8", "J9", "J10", "J11", "J12", "J13", "J14"}
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
 
@@ -422,20 +430,29 @@ def gerar(P=TRASEIRA, folga=1.2):
         return dict(titulo=titulo, w=W, h=H, itens=[(r, a, x + 1, y + TITULO) for r, a, x, y in itens])
 
     def bloco_conectores(titulo, rs, lado):
-        """Conectores do chicote empilhados numa coluna na borda da placa, com a boca para fora
-        (lado "E" = borda esquerda, "D" = direita). Mini-Fit: boca em -y no footprint; fios soldados: ancoragem em -x."""
-        itens, y, larg = [], 0.0, 0.0
+        """Alinha as bocas dos conectores ao perímetro, com espaço para puxar os plugues."""
+        if not rs:
+            return None
+        horizontal = lado == "B"
         med = []
         for r in rs:
-            minifit = footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit"))
-            ang = (90 if lado == "E" else 270) if minifit else (0 if lado == "E" else 180)
+            conector = footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit"))
+            ang = {"E": 90, "D": 270, "B": 180}[lado] if conector else 0
             w, h, cx, cy = medir(r, ang)
-            med.append((r, ang, w, h, cx, cy)); larg = max(larg, w)
+            med.append((r, ang, w, h, cx, cy))
+        larg, alt = max(m[2] for m in med), max(m[3] for m in med)
+        itens, cursor = [], 0.0
         for r, ang, w, h, cx, cy in med:
-            x = 0.0 if lado == "E" else larg - w
-            itens.append((r, ang, 1 + x + cx, TITULO + y + cy))
-            y += h + GAP
-        return dict(titulo=titulo, w=larg + 2, h=TITULO + y - GAP + 1, itens=itens)
+            if horizontal:
+                itens.append((r, ang, 1 + cursor + cx, TITULO + alt - h + cy))
+                cursor += w + GAP
+            else:
+                x = larg - w if lado == "D" else 0.0
+                itens.append((r, ang, 1 + x + cx, TITULO + cursor + cy))
+                cursor += h + GAP
+        W = cursor - GAP if horizontal else larg
+        H = alt if horizontal else cursor - GAP
+        return dict(titulo=titulo, w=W + 2, h=H + TITULO + 1, itens=itens)
 
     def bloco_modulo(titulo, rs):
         """Módulo ESP32 com a antena encostada na borda de cima da placa e o USB-C ao lado, com a boca para fora
@@ -501,18 +518,11 @@ def gerar(P=TRASEIRA, folga=1.2):
                 for t, _, rs in linha:
                     if t == titulo:
                         return rs
-    esq, dir_ = list(refs_do("CHICOTE")), list(refs_do("CHICOTE D") or [])
-    if dir_:   # duas colunas: reparte os conectores para as duas ficarem com a mesma altura (maior primeiro)
-        todos = sorted(esq + dir_, key=lambda r: -medir(r, 90)[1] if footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit")) else -medir(r)[1])
-        esq, dir_, he, hd = [], [], 0.0, 0.0
-        for r in todos:
-            h = medir(r, 90)[1] if footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit")) else medir(r)[1]
-            if he <= hd:
-                esq.append(r); he += h + GAP
-            else:
-                dir_.append(r); hd += h + GAP
-    chicote = bloco_conectores("CHICOTE", esq, "E")
-    chicote_d = bloco_conectores("CHICOTE", dir_, "D") if dir_ else None
+    esq_inicial = list(refs_do("CHICOTE"))
+    dir_inicial = list(refs_do("CHICOTE D") or [])
+    todos = sorted(esq_inicial + dir_inicial, key=lambda r: -medir(r, 90)[1]) if dir_inicial else esq_inicial
+    # Os ramais curtos podem sair pela borda inferior sem atravessar a caixa.
+    inferiores = [(), ("J13", "J14"), ("J8", "J13", "J14"), ("J7", "J8", "J13", "J14")] if dir_inicial else [()]
     fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
     resto = []
     for _, coluna in P.blocos():
@@ -525,21 +535,42 @@ def gerar(P=TRASEIRA, folga=1.2):
     resto.sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o bloco do módulo vai primeiro: fica na borda de cima
     melhor = None
     ordem = [b for b in resto if b.get("modulo")] + fusiveis + [b for b in resto if not b.get("modulo")]
-    for W in [max(b["w"] for b in ordem) + 2 * k for k in range(80)]:
-        r = skyline(ordem, W)
-        if not r:
-            continue
-        pos, H = r
-        Wt, Ht = chicote["w"] + 2 + W + (2 + chicote_d["w"] if chicote_d else 0), max(H, chicote["h"], chicote_d["h"] if chicote_d else 0)
-        pena = 0 if max(Wt / Ht, Ht / Wt) <= 2 else 1e6
-        pena += 0 if max(Wt, Ht) <= LADO_MAX else 1e5 + 100 * (max(Wt, Ht) - LADO_MAX)   # cabe em 100 × 100 mm se der
-        if melhor is None or Wt * Ht + pena < melhor[0]:
-            melhor = (Wt * Ht + pena, pos, H, W)
-    _, pos, H, Wr = melhor
+    for refs_baixo in inferiores:
+        esq, dir_, alturas = [], [], [0.0, 0.0]
+        for r in todos:
+            if r in refs_baixo:
+                continue
+            lado = int(bool(dir_inicial) and alturas[1] < alturas[0])
+            (esq, dir_)[lado].append(r)
+            alturas[lado] += medir(r, 90)[1] + GAP
+        chicote = bloco_conectores("CHICOTE", esq, "E")
+        chicote_d = bloco_conectores("CHICOTE", dir_, "D")
+        baixo = bloco_conectores("CHICOTE", refs_baixo, "B")
+        largura_min = max(b["w"] for b in ordem)
+        for k in range(80):
+            W = largura_min + 2 * k
+            r = skyline(ordem, W)
+            if not r:
+                continue
+            pos, H = r
+            Wt = chicote["w"] + 2 + W + (2 + chicote_d["w"] if chicote_d else 0)
+            Ht = max(H, chicote["h"], chicote_d["h"] if chicote_d else 0)
+            if baixo and baixo["w"] > Wt:
+                continue
+            L = Ht + (GAP + baixo["h"] if baixo else 0)
+            excesso = max(0, max(Wt, L) - LADO_MAX)
+            pena = 1e6 if max(Wt / L, L / Wt) > 2 else 0
+            pena += (1e5 + 1000 * excesso) if excesso else 0
+            custo = Wt * L + pena
+            if melhor is None or custo < melhor[0]:
+                melhor = (custo, chicote, chicote_d, baixo, pos, Ht, W, Wt)
+    _, chicote, chicote_d, baixo, pos, Ht, Wr, Wt = melhor
     colocados, contorno = set(), []
     lista = [(chicote, 0.0, 0.0)] + [(b, chicote["w"] + 2 + x, y) for b, x, y in pos]
-    if chicote_d:     # coluna de conectores da direita, encostada na borda direita
+    if chicote_d:
         lista.append((chicote_d, chicote["w"] + 2 + Wr + 2, 0.0))
+    if baixo:
+        lista.append((baixo, (Wt - baixo["w"]) / 2, Ht + GAP))
     for b, bx, by in lista:
         for ref, ang, ix, iy in b["itens"]:
             fps[ref].SetOrientationDegrees(ang)

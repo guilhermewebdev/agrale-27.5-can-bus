@@ -18,6 +18,7 @@ kicad/frente/
 chicote-montagem/chicote.*
 chicote-montagem/emendas.tsv
 chicote-montagem/passagens.tsv
+chicote-montagem/rabichos.tsv
 chicote-montagem/*.png
 simulacao/resultados/
 simulacao/RESULTADOS.md

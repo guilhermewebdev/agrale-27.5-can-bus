@@ -1,7 +1,7 @@
 # Lista de compras
 
 Tudo o que falta comprar para montar o sistema, para fechar **um pedido só** (AliExpress ou equivalente) e economizar frete.
-As placas (PCB com as peças SMD) vão num pedido separado da JLCPCB, que vem de qualquer forma em outro envio.
+As duas PCBs de quatro camadas vão em cotação separada. A lista de montagem atende soldagem local ou orçamento de montagem SMT.
 
 **Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (servem para começar o firmware na bancada; nas caixas vai o módulo ESP32-S3-WROOM-1 montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
 sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoinha e sensores originais.
@@ -21,7 +21,7 @@ sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoin
 
 Cada par = plugue **DT06** (lado do chicote) + receptáculo **DT04** (lado do componente), **com as travas (wedgelock)**:
 W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress costumam vir com travas e contatos.
-As caixas não usam Deutsch: o chicote entra por prensa-cabo e encaixa nos Mini-Fit da placa (abaixo).
+As caixas não usam Deutsch: o chicote entra por prensa-cabo e encaixa nos Molex da placa (abaixo).
 
 | Tamanho | Pares |
 |---|---|
@@ -39,20 +39,22 @@ As caixas não usam Deutsch: o chicote entra por prensa-cabo e encaixa nos Mini-
 | Tampão de cavidade **114017** | 10 | 7 cavidades vazias + reserva |
 | Alicate de crimpar Deutsch (tipo HDT-48-00) | 1 | se ainda não tiver |
 
-### Entrada do chicote nas caixas (Molex Mini-Fit Jr. + prensa-cabos)
+### Conectores das placas e dos rabichos
 
-Os conectores de placa (Mini-Fit Jr. de ângulo reto com pinos de fixação, 5569-xxA2) vão na placa: montagem manual ou THT
-da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AWG; nos fios de 1,5 mm² usar 16 AWG no trecho do conector).
+| Conector na placa e carcaça do rabicho | Qtd. | Onde |
+|---|---:|---|
+| Mini-Fit Jr. 12 vias 5569-12A2 + 39-01-2120 | 2 | J1 e J4 |
+| Mini-Fit Jr. 6 vias 5569-06A2 + 39-01-2060 | 1 | J2 |
+| Mini-Fit Jr. 4 vias 5569-04A2 + 39-01-2040 | 2 | J5 e J7 |
+| Micro-Fit 3.0 6 vias 43045-0600 + 43025-0600 | 3 | J6, J10 e J12 |
+| Micro-Fit 3.0 4 vias 43045-0400 + 43025-0400 | 2 | J9 e J11 |
+| Micro-Fit 3.0 2 vias 43045-0200 + 43025-0200 | 3 | J8, J13 e J14 |
+| Terminais Mini-Fit Jr. | conforme o pino | selecionar por bitola e isolação; HCS nos pinos de potência |
+| Terminais Micro-Fit 43030-0007, 20–24 AWG | conforme o pino | fios de até 0,5 mm² com isolação compatível |
+| Terminais Micro-Fit 43030-0038, 0,75 mm² | conforme o pino | confecção local com ferramenta compatível ou rabichos pré-crimpados |
+| Contrapartes dos conectores da moto e prensa-cabos | medir na moto | farol, posição, punhos e setas; conferir trava, chave e tamanho do inserto |
 
-| Item | Qtd. | Observação |
-|---|---|---|
-| Conector de placa Mini-Fit Jr. **12 vias** ângulo reto com pinos (5569-12A2) + plugue 39-01-2120 | 2 | J1 (traseira), J4 (frente) |
-| Mini-Fit Jr. **6 vias** (5569-06A2) + plugue 39-01-2060 | 4 | J2, J6 (traseira); J10, J12 (frente) |
-| Mini-Fit Jr. **4 vias** (5569-04A2) + plugue 39-01-2040 | 4 | J5, J7, J9, J11 (frente) |
-| Mini-Fit Jr. **2 vias** (5569-02A2) + plugue 39-01-2020 | 3 | J8, J13, J14 (frente) |
-| Terminal fêmea Mini-Fit **HCS** (16–20 AWG) | 100 | 70 vias + reserva |
-| Alicate para terminais Mini-Fit (Molex 63819-0900 ou genérico compatível) | 1 | |
-| **Prensa-cabo com inserto de vários furos** (furos de ~2,5–3 mm para fio GXL), IP68 | ~3 na traseira, ~5 na frente | ex.: M25 com 12 furos (J1, J4, punho esquerdo), M20 com 4–6 furos (J2, tronco J5, farol, punho direito), M16 com 2 furos (cabo da bateria J3, setas); fio solto num prensa-cabo comum **não veda** |
+O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação e como selecionar a isolação. A compra de pares Deutsch para os componentes depende de quais conectores existentes precisam de substituição.
 
 ### Rede CAN
 
@@ -70,16 +72,16 @@ da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AW
 | Adaptador **USB-CAN** (tipo CANable / candleLight) | 1 | opcional: diagnóstico e atualização pela rede CAN na oficina (o normal é pelo Bluetooth) |
 | **"T" M12 código A 5 pinos** (padrão CANopen/DeviceNet) + cabo M12 curto até o adaptador | 1 | opcional, junto com o adaptador USB-CAN |
 
-### Placas: peças que não vêm montadas da JLCPCB
+### Placas: componentes específicos
 
-| Item | Qtd. | Observação |
-|---|---|---|
-| Módulo **buck 5 V** com entrada ≥ 40 V (ex.: LM2596**HV**, "4,5–60 V") | 2 (+1) | provisório; medir o módulo comprado para o footprint |
-| Botão táctil 6 × 6 mm THT | 2 | botão CAL |
-| Porta-fusível mini (ATM) de placa **Keystone 3568** | 4 | ou pedir na JLCPCB (LCSC C5249699) |
-| Fusível mini (ATM) **10 A** | 2 (+2) | F2, F6 |
-| Fusível mini (ATM) **15 A** | 1 (+2) | F3 (alimentação da caixa da frente) |
-| Fusível mini (ATM) **5 A** | 1 (+2) | F7 (AUX: sensor de presença e botão de ignição) |
+| Item | Onde |
+|---|---|
+| Infineon BTG7007A-1EPW (Wire Guard) | traseira: ACC, alimentação da frente e ventoinha |
+| PTC Littelfuse 1812L050/30PR, 0,5 A / 30 V | traseira: AUX |
+| TI LMR16006YQ5, indutor 10 µH, SS14 e capacitores do conversor | ambas as placas |
+| LED verde 0603 | uma unidade por placa |
+
+Use a BOM gerada para referências, quantidades e códigos. Confira o código exato dos componentes de potência antes da compra.
 
 ### Chicote
 
@@ -102,14 +104,9 @@ da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AW
 > **Os comprimentos dos fios ainda não foram medidos na moto**: as quantidades acima são estimativas com folga
 > (cerca de 90 fios). Medir o caminho de cada ramal antes de cortar.
 
-## Pedido separado: placas (JLCPCB)
+## Cotação das placas
 
-- **PCB das duas caixas com as peças SMD montadas** (lista e posicionamento em `kicad/fabricacao` e
-  `kicad/frente/fabricacao`, gerados pelo `gerar.py`).
-- **Ainda não dá para pedir:**
-  - falta exportar os Gerbers e a furação;
-  - faltam os códigos LCSC da maioria das peças;
-  - falta confirmar a tensão máxima na entrada das chaves PROFET.
+O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao` e `kicad/frente/fabricacao` após a validação das placas. Use o ZIP para cotar a PCB ou stencil. Para cotar montagem, envie também BOM e CPL e confirme as peças marcadas para montagem manual.
 
 ## Fora da lista
 
