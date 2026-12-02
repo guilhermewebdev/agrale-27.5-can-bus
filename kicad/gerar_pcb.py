@@ -350,7 +350,7 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  folha_nome="Caixa traseira (PCB)")
 
 
-def gerar(P=TRASEIRA, folga=1.2):
+def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
     preparar_biblioteca()
     for c in P.tabela:
         c["fp"] = ("Agrale:" + footprint_de(c)) if not c["ref"].startswith("#") else ""
@@ -413,20 +413,31 @@ def gerar(P=TRASEIRA, folga=1.2):
             x += w + GAP; usada = max(usada, x - GAP); alt = max(alt, h)
         return itens, usada, (y + alt if itens else 0.0), sobras
 
-    TITULO = 3.2
+    compacto = variante_compacta and P.nome == "frente"
+    TITULO = 2.2 if compacto else 3.2
+    verso = set()
 
     def bloco(titulo, rs):
-        """Escolhe a largura que dá a menor área (proporção até 3:1)."""
+        """Ajusta a largura do bloco e distribui resistores de comando nas duas faces."""
+        traseiros = []
+        if compacto and titulo in ("COMANDOS", "PAINEL"):
+            resistores = [r for r in rs if isinstance(r, str) and footprint_de(por_ref[r]) == "R_0603_1608Metric"]
+            traseiros = resistores[::2]
+        frente = [r for r in rs if r not in traseiros]
         minw = max(medir(*(r if isinstance(r, tuple) else (r, 0)))[0] for r in rs)
         melhor = None
-        for k in range(60):
-            itens, w, h, _ = prateleiras(rs, minw + 1.5 * k)
-            W, H = w + 2, h + TITULO + 1
-            pena = 0 if max(W / H, H / W) <= 3 else 1e6     # proporção > 3:1 só se não houver outra
+        passo = 1.0 if compacto else 1.5
+        for k in range(round(90 / passo)):
+            limite = minw + passo * k
+            topo, w, h, _ = prateleiras(frente, limite)
+            base, wb, hb, _ = prateleiras(traseiros, limite)
+            W, H = max(w, wb) + 2, max(h, hb) + TITULO + 1
+            pena = 0 if max(W / H, H / W) <= 3 else 1e6
             if melhor is None or W * H + pena < melhor[0] - 1e-6:
-                melhor = (W * H + pena, W, H, itens)
+                melhor = (W * H + pena, W, H, topo + base)
         _, W, H, itens = melhor
-        W = max(W, len(titulo) * 0.9 + 2)          # cabe o título
+        verso.update(traseiros)
+        W = max(W, len(titulo) * 0.9 + 2)
         return dict(titulo=titulo, w=W, h=H, itens=[(r, a, x + 1, y + TITULO) for r, a, x, y in itens])
 
     def bloco_conectores(titulo, rs, lado):
@@ -484,7 +495,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         itens += [(r, a, 1 + x, ybase + GAP + y) for r, a, x, y in fora]
         return dict(titulo=titulo, w=W, h=H, itens=itens, modulo=True)
 
-    def skyline(bls, W, G=1.5):
+    def skyline(bls, W):
         """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris)."""
         ceu, pos = [(0.0, W, 0.0)], []
         for b in bls:
@@ -499,7 +510,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                 return None
             x, y = melhor
             pos.append((b, x, y))
-            topo, novo_ceu = y + b["h"] + G, []
+            topo, novo_ceu = y + b["h"] + (1.0 if compacto else 1.5), []
             for x_, w_, sy in ceu:
                 a, c = x_, x_ + w_
                 if c <= x + 1e-6 or a >= x + b["w"] - 1e-6:
@@ -522,7 +533,13 @@ def gerar(P=TRASEIRA, folga=1.2):
     dir_inicial = list(refs_do("CHICOTE D") or [])
     todos = sorted(esq_inicial + dir_inicial, key=lambda r: -medir(r, 90)[1]) if dir_inicial else esq_inicial
     # Os ramais curtos podem sair pela borda inferior sem atravessar a caixa.
-    inferiores = [(), ("J13", "J14"), ("J8", "J13", "J14"), ("J7", "J8", "J13", "J14")] if dir_inicial else [()]
+    inferiores = [()]
+    if dir_inicial:
+        inferiores += [("J13", "J14"), ("J8", "J13", "J14"), ("J7", "J8", "J13", "J14")]
+        if compacto:
+            inferiores += [("J7", "J4"), ("J7", "J4", "J8"), ("J4", "J8", "J13", "J14"),
+                           ("J5", "J7", "J13", "J14"), ("J5", "J7", "J8", "J13", "J14"),
+                           ("J12", "J13", "J14"), ("J12", "J7", "J8", "J13", "J14"), ("J9", "J10", "J11")]
     fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
     resto = []
     for _, coluna in P.blocos():
@@ -547,8 +564,9 @@ def gerar(P=TRASEIRA, folga=1.2):
         chicote_d = bloco_conectores("CHICOTE", dir_, "D")
         baixo = bloco_conectores("CHICOTE", refs_baixo, "B")
         largura_min = max(b["w"] for b in ordem)
-        for k in range(80):
-            W = largura_min + 2 * k
+        passo = 1 if compacto else 2
+        for k in range(160 // passo):
+            W = largura_min + passo * k
             r = skyline(ordem, W)
             if not r:
                 continue
@@ -573,8 +591,14 @@ def gerar(P=TRASEIRA, folga=1.2):
         lista.append((baixo, (Wt - baixo["w"]) / 2, Ht + GAP))
     for b, bx, by in lista:
         for ref, ang, ix, iy in b["itens"]:
-            fps[ref].SetOrientationDegrees(ang)
-            fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
+            fp = fps[ref]
+            if ref in verso:
+                fp.Flip(fp.GetPosition(), False)
+            fp.SetOrientationDegrees(ang)
+            fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
+            if compacto and footprint_de(por_ref[ref]) in {"R_0603_1608Metric", "C_0603_1608Metric"}:
+                # Com os passivos juntos, mantenha as referências no desenho de montagem.
+                fp.Reference().SetLayer(pcbnew.B_Fab if ref in verso else pcbnew.F_Fab)
             colocados.add(ref)
         contorno.append((b["titulo"], bx, by, b["w"], b["h"]))
     faltam = set(fps) - colocados
@@ -594,12 +618,15 @@ def gerar(P=TRASEIRA, folga=1.2):
         t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
         t.SetTextThickness(pcbnew.FromMM(0.15))
         t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
-        t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + 1.6)))
+        t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + TITULO / 2)))
         board.Add(t)
     # contorno da placa e furos de fixação (M3, sem cobre: a placa fica isolada da caixa)
     xs = [b[1] for b in contorno] + [b[1] + b[3] for b in contorno]
     ys = [b[2] for b in contorno] + [b[2] + b[4] for b in contorno]
-    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2
+    margem_lateral = 1.5 if compacto else 2.0
+    margem_inferior = 1.3 if compacto else 2.0
+    x0, x1 = min(xs) - margem_lateral, max(xs) + margem_lateral
+    y0, y1 = min(ys) - 2, max(ys) + margem_inferior
     caixas = []
     for fp in fps.values():
         bb = fp.GetBoundingBox(False)

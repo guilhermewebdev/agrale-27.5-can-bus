@@ -452,6 +452,10 @@ def main():
          "- **Primeira gravação e recuperação:** a documentação da Espressif requer acesso ao GPIO0 e reset para forçar o modo de download em flash vazia. "
          "O USB pode ligar a placa e funcionar para atualizações subsequentes. Validar num módulo virgem e prever acesso de serviço a GPIO0, EN e GND. "
          "[Diretrizes da Espressif](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/download-guidelines.html)",
+         "- **Acesso físico ao USB:** a documentação do projeto descreve o conector XKB como vertical, mas o catálogo do footprint "
+         "o descreve como angular. Confira a orientação com o desenho da peça C319148 ou com uma amostra e defina a abertura da caixa em função dela. "
+         "[Biblioteca KiCad](https://kicad.github.io/footprints/Connector_USB.html) · "
+         "[Desenho XKB](https://xonstorage.z8.web.core.windows.net/pdf/xkb_u262161n4bvc11_apr22_xonlink.pdf)",
          "- **Ensaios físicos pendentes:** bateria invertida e fusível, acionamento com carga indutiva real, curto a massa ou bateria, "
          "falha do terra entre caixas, conectores de duas vias trocados, carga de partida e recuperação após queda de tensão.",
          "", "## Notas", "",

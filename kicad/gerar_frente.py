@@ -141,7 +141,7 @@ _ESP = {"GPIO1": "SETA_SENSE", "GPIO2": "ADC_VBAT_F", "GPIO4": "TEMP_CAIXA", "GP
         "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH"}
 ORIG.esp32(_ESP)
 
-NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do farol. Alimentação FRENTE_12V pelo fusível F3 (15 A) da caixa traseira, "
+NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do farol. Alimentação FRENTE_12V pelo Wire Guard U23 da caixa traseira, "
         "depois da ignição; ESP32 pelo mesmo conjunto de proteção da traseira (D1, TVS, ferrite, buck). "
         "Chaves automotivas Infineon BTS7008-1EPP: U3 farol baixo, U4 farol alto, U5 posição, U6/U7 setas dianteiras, U8 ACC_F "
         "(punhos e painel), com RGND 47 Ω e CVS 100 nF conforme datasheet. "

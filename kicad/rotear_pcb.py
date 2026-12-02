@@ -55,20 +55,24 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8)):
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
     notas = []
-    for folga in folgas:
+    layouts = [(folga, False) for folga in folgas]
+    if P.nome == "frente":
+        layouts = [(0.75, True), (1.0, True), (1.2, True)] + layouts
+    for folga, compacta in layouts:
         with contextlib.redirect_stdout(io.StringIO()):
-            nota = _rotear_uma(P, passes, tentativas, folga)
-        notas.append((nota, folga))
+            nota = _rotear_uma(P, passes, tentativas, folga, compacta)
+        notas.append((nota, len(notas), folga, compacta))
         if nota == (0, 0):
             break
-    return _rotear_uma(P, passes, tentativas, min(notas)[1])
+    _, _, folga, compacta = min(notas)
+    return _rotear_uma(P, passes, tentativas, folga, compacta)
 
 
-def _rotear_uma(P, passes, tentativas, folga):
+def _rotear_uma(P, passes, tentativas, folga, compacta=True):
     os.makedirs(ROTA, exist_ok=True)
     import gerar_pcb
     PLACA = P.pcb
-    gerar_pcb.gerar(P, folga)              # parte sempre da disposição limpa (sem trilhas)
+    gerar_pcb.gerar(P, folga, compacta)    # parte sempre da disposição limpa (sem trilhas)
     board = pcbnew.LoadBoard(PLACA)
     classes(board, P)
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
@@ -108,11 +112,12 @@ def _rotear_uma(P, passes, tentativas, folga):
             assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
             shutil.move(saida, ses)
         arq = os.path.join(ROTA, chave + ".log")
-        fim = re.findall(r"\((\d+) unrouted and (\d+) violations\)", open(arq).read() if os.path.exists(arq) else "")
+        log = open(arq).read() if os.path.exists(arq) else ""
+        fim = re.findall(r"\((\d+) unrouted and (\d+) violations\)", log)
         nota = (int(fim[-1][1]), int(fim[-1][0])) if fim else (0, 0)     # violações pesam mais que ligação sem rota
         if melhor is None or nota < melhor[0]:
             melhor = (nota, chave, ses)
-        if nota == (0, 0):
+        if nota == (0, 0) or "has not improved by more than" in log:
             break
     _, chave, ses = melhor                  # fica a melhor tentativa, não a última
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"

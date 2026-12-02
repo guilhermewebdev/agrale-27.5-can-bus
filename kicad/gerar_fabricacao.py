@@ -23,7 +23,7 @@ LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
 MPN = {"BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
-       "LMR16006YQ5": "LMR16006YQ5", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
+       "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
        "USB_C_Receptacle_USB2.0_16P": "U262-161N-4BVC11"}
@@ -66,10 +66,10 @@ def especificacao(c, fp):
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
         "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1-N8 (8 MB, sem PSRAM, antena na placa), soldado na placa",
         "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5",
-        "LMR16006YQ5": "Regulador chaveado TI LMR16006YQ5 (4–40 V, 0,6 A, 5 V fixo), SOT-23-6",
+        "LMR16006YQ5": "Regulador chaveado TI LMR16006YQ5DDCRQ1 (4–40 V, 0,6 A, 5 V fixo), SOT-23-6",
         "L": "Indutor 10 µH ≥ 1 A, 4 × 4 mm (Sunlord SWPA4020S100MT ou equivalente)", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
-        "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos vertical, XKB U262-161N-4BVC11", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
+        "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos, XKB U262-161N-4BVC11; confirmar orientação na caixa", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
 
 
@@ -126,7 +126,7 @@ def exportar_placa(pcb, saida):
     camadas = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,F.Paste,B.Paste,Edge.Cuts"
     with tempfile.TemporaryDirectory(dir=saida) as temp:
         pasta = Path(temp)
-        for parametros in (["gerbers", "--layers", camadas], ["drill", "--format", "excellon"]):
+        for parametros in (["gerbers", "--layers", camadas, "--no-protel-ext"], ["drill", "--format", "excellon", "--excellon-separate-th"]):
             subprocess.run(["kicad-cli", "pcb", "export", *parametros, "-o", temp + os.sep, pcb], check=True)
         zip_temporario = pasta / "gerbers-e-furacao.zip"
         arquivos = sorted(pasta.iterdir())
