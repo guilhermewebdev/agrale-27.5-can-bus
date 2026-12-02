@@ -236,7 +236,6 @@ def desenhar(pcb, globais):
     D.fio("R21.2", "C20.1", modo="hv")
     E("C20.2")
     E((236.22, 162.56), rede="ADC_COMB", direcao=(1, 0), dist=7.62)
-    # Botão CAL
     # Amplificador do termômetro (U9) e leitura direta (R126)
     D.por("U9", "1", 297.18, 182.88)
     for pn in ("3", "4", "1"):
@@ -249,8 +248,7 @@ def desenhar(pcb, globais):
     for i, rr in enumerate(("R130", "R131", "C92")):
         D.por(rr, "1", 279.4 + 10.16 * i, 223.52)
         E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
-    D.por("SW1", "1", 210.82, 195.58)
-    E("SW1.1", direcao=(-1, 0)); E("SW1.2")
+    em_linha(D, ("R78", "D22"), 210.82, 190.5)              # LED de status (no lugar do botão CAL)
     # Tensão da bateria (divisor no ACC)
     D.por("R71", "1", 210.82, 220.98)
     E("R71.1", direcao=(0, -1))

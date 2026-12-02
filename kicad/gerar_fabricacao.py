@@ -44,9 +44,9 @@ def especificacao(c, fp):
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
-        "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
+        "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A", "LED": "LED verde 0603",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
-        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0805", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
+        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0603", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14",
         "BTG7007A-1EPW": "Fusível eletrônico Infineon PROFET Wire Guard BTG7007A-1EPW (XUMA2 de preferência; conferir estoque), PG-TSDSO-14",
         "Polyfuse": "Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",

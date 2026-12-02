@@ -202,7 +202,9 @@ class Tabela(list):
         """Módulo ESP32-S3-WROOM-1 (U2) com USB-C de gravação (J20, vertical): um cabo USB-C comum alimenta a placa
         (por D20, com o +5V) e grava; o próprio chip entra em modo de gravação pelo USB, sem botão. 3,3 V por U20
         (AP2112K-3.3, baixa queda: funciona só com o USB). U21 protege as linhas do USB contra descarga eletrostática."""
-        fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "USB_D-": "USB_DM", "USB_D+": "USB_DP"}
+        fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "USB_D-": "USB_DM", "USB_D+": "USB_DP", "GPIO38": "LED_ST"}
+        self.comp("R78", "Device:R", "1k", 0, 0, {"1": "LED_ST", "2": "LED_A"})          # LED de status (no lugar do botão:
+        self.comp("D22", "Device:LED", "LED verde", 0, 0, {"1": "GND", "2": "LED_A"})    # a gravação entra sozinha pelo USB)
         self.comp("U2", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N8", 0, 0,
                   {p: (fixos.get(n) or mapa.get(n)) if n else None for p, n in ESP_MOD.items()})
         self.comp("C62", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})        # desacoplamento junto do módulo
@@ -375,7 +377,6 @@ comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
 comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
 comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
-comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 213.36, 238.76, {"1": "CAL", "2": "GND"})
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
@@ -405,7 +406,7 @@ PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
 _ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
         "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "SETA_TE_CTL",
         "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
-        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO0": "CAL"}
+        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH"}
 PCB.esp32(_ESP)
 NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
             "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "

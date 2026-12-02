@@ -20,7 +20,7 @@ R='kicad-cli pcb render --define-var KICAD9_3DMODEL_DIR=$PWD/.rota/3d --quality 
 \$R -w 2400 --height 1300 -o $out/placa-topo.png $pcb >/dev/null 2>&1
 \$R -w 2400 --height 1300 --side bottom -o $out/placa-baixo.png $pcb >/dev/null 2>&1
 \$R -w 2000 --height 1200 --rotate '-35,0,-20' --perspective --zoom 0.72 -o $out/placa-3d.png $pcb >/dev/null 2>&1
-kicad-cli pcb export svg --layers F.Cu,B.Cu,Edge.Cuts,F.SilkS --mode-single --page-size-mode 2 --exclude-drawing-sheet \
+kicad-cli pcb export svg --layers F.Cu,In1.Cu,In2.Cu,B.Cu,Edge.Cuts,F.SilkS --mode-single --page-size-mode 2 --exclude-drawing-sheet \
     -o $out/trilhas.svg $pcb >/dev/null 2>&1
 rsvg-convert -w 2600 -b white $out/trilhas.svg -o $out/trilhas.png && rm -f $out/trilhas.svg" &
 done

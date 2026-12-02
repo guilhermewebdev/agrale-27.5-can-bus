@@ -134,12 +134,11 @@ comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT_F", "2": "GND"})
 comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
 comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
-comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 0, 0, {"1": "CAL", "2": "GND"})
 ORIG.can("U11", "C150", "C151", "R160", "R161", "C152", "D11")
 _ESP = {"GPIO1": "SETA_SENSE", "GPIO2": "ADC_VBAT_F", "GPIO4": "TEMP_CAIXA", "GPIO5": "ENT_ALTO", "GPIO6": "ENT_SETA_E",
         "GPIO7": "ENT_SETA_D", "GPIO8": "ENT_FREIO_D", "GPIO9": "ENT_BUZINA", "GPIO10": "SETA_E_CTL", "GPIO11": "SETA_D_CTL",
         "GPIO12": "ALTO_CTL", "GPIO13": "BAIXO_CTL", "GPIO14": "POSICAO_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
-        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO0": "CAL"}
+        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH"}
 ORIG.esp32(_ESP)
 
 NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do farol. Alimentação FRENTE_12V pelo fusível F3 (15 A) da caixa traseira, "
@@ -209,8 +208,7 @@ def desenhar(globais):
     pd.gravacao(D, 337.82, 40.64)
     pd.em_linha(D, ("R71", "R72", "C71", "R130", "R131"), 279.4, 175.26)
     pd.em_linha(D, ("C92",), 279.4, 198.12)
-    D.por("SW1", "1", 289.56, 213.36)
-    E("SW1.1", direcao=(-1, 0)); E("SW1.2")
+    pd.em_linha(D, ("R78", "D22"), 289.56, 210.82)          # LED de status
     # chaves
     xc = 497.84
     for k, args in enumerate((("U3", "R105", None, "R110", "R100", "C80"),
@@ -301,7 +299,7 @@ def _blocos():
               [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
                ("ACC_F", 30, chave("U8", ["R119", "C85", "R120", "R121", "R122"]))],
               [("SETAS", 30, ["U6", "U7", "R103", "C83", "R113", "R114", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])]]),
-        (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
+        (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "C21", "R78", "D22", "R71", "R72", "C71", "R130", "R131", "C92"])],
               [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",

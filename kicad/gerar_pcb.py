@@ -20,6 +20,7 @@ LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
+    "R_0603_1608Metric": "Resistor_SMD", "C_0603_1608Metric": "Capacitor_SMD", "LED_0603_1608Metric": "LED_SMD",
     "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
@@ -54,6 +55,7 @@ def _provisorio(nome, descr, w, h, pads):
 
 # módulo ESP32-S3-WROOM-1 na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
 # fica no meio da placa. Aqui a antena encosta na borda, então basta a área livre embaixo da própria antena.
+LADO_MAX = 96.0       # placa até ~100 × 100 mm (a borda e os furos somam uns 4 mm): faixa mais barata de fabricação
 ESP_MOD = "ESP32-S3-WROOM-1_Borda"
 ESP_CORPO = (-9.0, -12.75, 9.0, 12.75)          # corpo do módulo (18 × 25,5 mm); antena de y = -12,75 a -6,56
 
@@ -207,7 +209,7 @@ def footprint_de(c):
         return "D_SMA"
     if lib.startswith(("Agrale:BTS", "Agrale:BTG")):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
-    tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
+    tabela = {"Device:C": "C_0603_1608Metric", "Device:LED": "LED_0603_1608Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1812_4532Metric",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
@@ -216,13 +218,13 @@ def footprint_de(c):
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_XKB_U262-16XN-4BVC11", "Transistor_BJT:MMBT3904": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
-        return "R_0805_2012Metric"
+        return "R_0603_1608Metric"
     if lib == "Device:FerriteBead":
         return "L_1206_3216Metric"
     if lib == "Device:C" and "µF" in val and val.split("µF")[0].strip() not in ("1",):
         return "C_1206_3216Metric"
     if lib == "Device:R":
-        return "R_2010_5025Metric" if "0.5W" in val else "R_0805_2012Metric"
+        return "R_2010_5025Metric" if "0.5W" in val else "R_0603_1608Metric"   # 0603: ~45 % menos área que 0805
     if lib.startswith("Transistor_FET:"):
         return "SOT-23"
     return tabela[lib]
@@ -245,7 +247,7 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
@@ -256,22 +258,29 @@ def blocos():
     return [(4, bornes), (22, potencia), (88, logica)]
 
 
+# 4 camadas: as duas de dentro dão espaço às trilhas (com 2 camadas a caixa traseira compacta não fechava o roteamento)
+# e levam o plano de terra; custo pequeno para placas de até 100 × 100 mm
+CAMADAS = 4
+
+
 def plano_gnd(board, net):
-    """Plano de GND no lado de baixo, ocupando a placa toda (pads de furo passante ligados direto, sem raios térmicos)."""
+    """Plano de GND na camada de baixo e na primeira interna, ocupando a placa toda (pads de furo passante ligados
+    direto, sem raios térmicos)."""
     bb = board.GetBoardEdgesBoundingBox()
     m = pcbnew.FromMM(0.5)
-    z = pcbnew.ZONE(board)
-    z.SetLayer(pcbnew.B_Cu)
-    z.SetNet(net)
-    z.SetMinThickness(pcbnew.FromMM(0.25))
-    z.SetLocalClearance(pcbnew.FromMM(0.4))
-    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-    ol = z.Outline()
-    ol.NewOutline()
-    for px, py in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
-                   (bb.GetRight() - m, bb.GetBottom() - m), (bb.GetLeft() + m, bb.GetBottom() - m)):
-        ol.Append(px, py)
-    board.Add(z)
+    for camada in ((pcbnew.B_Cu, pcbnew.In1_Cu) if board.GetCopperLayerCount() >= 4 else (pcbnew.B_Cu,)):
+        z = pcbnew.ZONE(board)
+        z.SetLayer(camada)
+        z.SetNet(net)
+        z.SetMinThickness(pcbnew.FromMM(0.25))
+        z.SetLocalClearance(pcbnew.FromMM(0.4))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        ol = z.Outline()
+        ol.NewOutline()
+        for px, py in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
+                       (bb.GetRight() - m, bb.GetBottom() - m), (bb.GetLeft() + m, bb.GetBottom() - m)):
+            ol.Append(px, py)
+        board.Add(z)
 
 
 def preencher(caminho):
@@ -329,7 +338,7 @@ class Placa:
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "BUCK_IN", "+12F", "BUZINA"],
+                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)")
 
 
@@ -348,7 +357,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"', m.group(2)):
             nome_kicad[(ref, pin)] = m.group(1)
     board = pcbnew.BOARD()
-    board.SetCopperLayerCount(2)
+    board.SetCopperLayerCount(CAMADAS)
     ds = board.GetDesignSettings()
     nets = {}
     def net_de(ref, pin, rede):
@@ -492,8 +501,18 @@ def gerar(P=TRASEIRA, folga=1.2):
                 for t, _, rs in linha:
                     if t == titulo:
                         return rs
-    chicote = bloco_conectores("CHICOTE", refs_do("CHICOTE"), "E")
-    chicote_d = bloco_conectores("CHICOTE", refs_do("CHICOTE D"), "D") if refs_do("CHICOTE D") else None
+    esq, dir_ = list(refs_do("CHICOTE")), list(refs_do("CHICOTE D") or [])
+    if dir_:   # duas colunas: reparte os conectores para as duas ficarem com a mesma altura (maior primeiro)
+        todos = sorted(esq + dir_, key=lambda r: -medir(r, 90)[1] if footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit")) else -medir(r)[1])
+        esq, dir_, he, hd = [], [], 0.0, 0.0
+        for r in todos:
+            h = medir(r, 90)[1] if footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit")) else medir(r)[1]
+            if he <= hd:
+                esq.append(r); he += h + GAP
+            else:
+                dir_.append(r); hd += h + GAP
+    chicote = bloco_conectores("CHICOTE", esq, "E")
+    chicote_d = bloco_conectores("CHICOTE", dir_, "D") if dir_ else None
     fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
     resto = []
     for _, coluna in P.blocos():
@@ -513,6 +532,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         pos, H = r
         Wt, Ht = chicote["w"] + 2 + W + (2 + chicote_d["w"] if chicote_d else 0), max(H, chicote["h"], chicote_d["h"] if chicote_d else 0)
         pena = 0 if max(Wt / Ht, Ht / Wt) <= 2 else 1e6
+        pena += 0 if max(Wt, Ht) <= LADO_MAX else 1e5 + 100 * (max(Wt, Ht) - LADO_MAX)   # cabe em 100 × 100 mm se der
         if melhor is None or Wt * Ht + pena < melhor[0]:
             melhor = (Wt * Ht + pena, pos, H, W)
     _, pos, H, Wr = melhor
@@ -576,7 +596,15 @@ def gerar(P=TRASEIRA, folga=1.2):
     cresceu = {"cima": False, "baixo": False}
     for (cx, cy), d1, d2 in pedidos:
         p = colocar(cx, cy, *d1) or colocar(cx, cy, *d2)
-        if p is None:             # sem lugar: o furo vai para uma faixa nova na borda (cada lado cresce uma vez só)
+        if p is None:             # sem lugar na borda: procura o espaço livre mais próximo dentro da placa
+            livres = [(abs(px - cx) + abs(py - cy), px, py)
+                      for px in [x0 + R + 1.0 * k for k in range(int(x1 - x0 - 2 * R))]
+                      for py in [y0 + R + 1.0 * k for k in range(int(y1 - y0 - 2 * R))]
+                      if livre(px, py) and all(abs(px - fx) + abs(py - fy) > 25 for fx, fy in furos)]
+            if livres:
+                _, px, py = min(livres)
+                p = (px, py)
+        if p is None:             # sem lugar nenhum: o furo vai para uma faixa nova na borda (cada lado cresce uma vez só)
             lado = "cima" if cy < (y0 + y1) / 2 else "baixo"
             if lado == "cima" and any(b.get("modulo") for b in resto):
                 lado = "baixo"    # a borda de cima é da antena e do USB-C: a placa não cresce para cima

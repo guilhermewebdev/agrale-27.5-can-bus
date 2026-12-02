@@ -86,7 +86,7 @@ def _rotear_uma(P, passes, tentativas, folga):
         z = pcbnew.ZONE(board)
         z.SetIsRuleArea(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
-        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
+        z.SetLayerSet(pcbnew.LSET.AllCuMask(board.GetCopperLayerCount()))
         ol = z.Outline(); ol.NewOutline()
         for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
             ol.Append(px, py)
