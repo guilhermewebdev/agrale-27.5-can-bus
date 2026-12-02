@@ -17,12 +17,12 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+LCSC = {"YC124": "C136853", "2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
-MPN = {"BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
+MPN = {"YC124": "YC124-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
        "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
@@ -52,6 +52,8 @@ def especificacao(c, fp):
         v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
+        "YC124": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 0804 (4 × 0402)",
+        "2N7002BKS": "MOSFET duplo Nexperia 2N7002BKS,115, SOT-363",
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A", "LED": "LED verde 0603",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",

@@ -153,14 +153,17 @@ def can(D, u, cvcc, cvio, r1, r2, ct, d, x, y):
         D.etiqueta(f"{d}.{pn}", 2.54)
 
 
-def entradas(D, celulas, x, y):
-    """Entradas de chave (resistor de limpeza, divisor, 2N7002, pull-up): uma linha por entrada."""
-    for k, (rl, rs, rg, rp, q) in enumerate(celulas):
-        yk = y + 20.32 * k
-        em_linha(D, (rl, rs, rg, rp), x, yk)
-        D.por(q, "1", x + 50.8, yk + 2.54)
-        for pn in ("1", "2", "3"):
-            D.etiqueta(f"{q}.{pn}", 2.54)
+def entradas(D, refs, x, y):
+    """Resistores de limpeza, redes isoladas e chaves das entradas."""
+    limpeza = [r for r in refs if r.startswith("R") and not r.startswith("RN")]
+    redes = [r for r in refs if r.startswith("RN")]
+    mosfets = [r for r in refs if r.startswith("Q")]
+    for i, ref in enumerate(limpeza):
+        em_linha(D, (ref,), x, y + i * 17.78)
+    for i, ref in enumerate(redes):
+        ci(D, ref, "1", x + 27.94, y + i * 22.86, 2.54)
+    for i, ref in enumerate(mosfets):
+        ci(D, ref, "1", x + 63.5, y + i * 20.32, 2.54)
 
 
 def desenhar(pcb, globais):
@@ -270,7 +273,7 @@ def desenhar(pcb, globais):
     # ======================= Rede CAN e entradas (área da esquerda, abaixo dos conectores)
     can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
     em_linha(D, ("R180", "R181"), 167.64, 116.84)
-    entradas(D, [("R140", "R141", "R142", "R143", "Q50"), ("R144", "R145", "R146", "R147", "Q51")], 101.6, 134.62)
+    entradas(D, g.ENTRADAS, 93.98, 134.62)
     # ======================= Mostrador (escada de 8 degraus) e buzina
     xr = 360.68
     for k in range(8):

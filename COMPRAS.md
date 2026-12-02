@@ -83,6 +83,15 @@ O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação
 
 Use a BOM gerada para referências, quantidades e códigos. Confira o código exato dos componentes de potência antes da compra.
 
+Os seguintes componentes agrupados são usados na branch `placas-dois-andares`.
+
+| Componente | Frente | Traseira | Fornecedores |
+|---|---:|---:|---|
+| YAGEO YC124-FR-0710KL, 4 × 10 kΩ isolados, ±1% | 4 | 2 | [LCSC C136853](https://www.lcsc.com/product-detail/C136853.html) · [DigiKey, fita cortada](https://www.digikey.com/en/products/detail/yageo/YC124-FR-0710KL/12707922) |
+| Nexperia 2N7002BKS,115, MOSFET N duplo, SOT-363 | 2 | 1 | [LCSC C68181](https://www.lcsc.com/product-detail/C68181.html) · [DigiKey, fita cortada](https://www.digikey.com/en/products/detail/nexperia-usa-inc/2N7002BKS-115/2405956) |
+
+Os resistores de limpeza de 3,3 kΩ permanecem discretos. A dianteira mantém também um 2N7002 simples porque tem cinco entradas. Confira o estoque e o lote mínimo no pedido.
+
 ### Chicote
 
 | Item | Qtd. | Observação |

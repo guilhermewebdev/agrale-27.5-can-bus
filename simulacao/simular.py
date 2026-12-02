@@ -29,8 +29,8 @@ import gerar_kicad as g  # noqa: E402
 import gerar_frente as gf  # noqa: E402
 
 SAIDA = os.path.join(AQUI, "resultados")
-TRAS = {c["ref"]: c for c in g.PCB}
-FRENTE = {c["ref"]: c for c in gf.ORIG}          # numeração local da frente (sem a série 200)
+TRAS = {c["ref"]: c for c in g.PCB} | g.ENTRADAS_EQUIVALENTES
+FRENTE = {c["ref"]: c for c in gf.ORIG} | gf.ENTRADAS_EQUIVALENTES          # numeração local da frente (sem a série 200)
 NTC_B, NTC_R100 = 4984, 2.2                      # termômetro medido: B ≈ 4984, ~2,2 Ω a 100 °C
 MEDIDAS_NTC = [(13, 140), (30, 41.5), (40, 12), (83, 4.3)]   # (°C, Ω) medidos; o de 40 °C fica fora da curva, mas a faixa que importa (80–110 °C) tem 83 e 100 °C
 VTH_PROFET = 2.0                                 # nível alto mínimo garantido na entrada IN das PROFET+2
