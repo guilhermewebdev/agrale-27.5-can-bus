@@ -178,25 +178,24 @@ def desenhar(pcb, globais):
             else:
                 D.nc(f"{ref}.{p}")
     # ======================= Fusíveis
-    # BAT+ -> F6 (ventoinha) / F7 (AUX: sensor de presença e botão de ignição, ligados antes da chave)
-    D.por("F6", "1", 167.64, 50.8)
-    D.por("F7", "1", 182.88, 50.8)
-    for f in ("F6", "F7"):
+    # fusíveis eletrônicos (Wire Guard): IGN -> U22 -> ACC ; IGN -> U23 -> FRENTE_12V ; BAT+ -> F7 (PTC) -> AUX
+    chave(D, "U22", 121.92, 40.64, "R89", None, "R80", "R82", "C66")
+    chave(D, "U23", 121.92, 66.04, "R79", None, "R83", "R85", "C67")
+    for u in ("U22", "U23"):
+        E(f"{u}.5", 5.08); D.nc(f"{u}.6"); D.nc(f"{u}.7")
+        E(f"{u}.1", 2.54, direcao=(1, 0))                # nomeia o terra do chip (também vai ao R da curva I²t)
+    em_linha(D, ("R81", "R84", "R86", "R87"), 162.56, 63.5, passo=7.62)
+    D.por("F7", "1", 182.88, 40.64)
+    for f in ("F7",):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
-    D.por("F2", "1", 121.92, 50.8)          # IGN -> F2 -> ACC ; IGN -> F3 -> FAROL_COM
-    D.por("F3", "1", 142.24, 50.8)
-    D.fio("F2.1", "F3.1", via=[(121.92, 45.72), (142.24, 45.72)])
-    E((132.08, 45.72), rede="IGN", direcao=(0, -1))
-    E("F2.2", direcao=(0, 1))
-    E("F3.2", direcao=(0, 1))
     # ======================= Alimentação
     D.por("D1", "2", 213.36, 50.8, my=True)        # ACC -> D1 -> +12F
     E("D1.2")
-    D.por("U1", "1", 254.0, 50.8)
+    ci(D, "U1", "5", 254.0, 50.8)
+    em_linha(D, ("R66", "C65", "L1", "D21"), 139.7, 309.88)   # peças da fonte (U1) no espaço livre do bloco da ESP32
     D.por("FB1", "1", 243.84, 50.8, rot=90)       # ferrite entre o +12F e a entrada do buck
     D.fio("D1.1", "FB1.1")
-    D.fio("FB1.2", "U1.1")
-    E((251.46, 50.8), rede="BUCK_IN", direcao=(0, 1), dist=10.16)
+    E("FB1.2")
     D.por("D3", "1", 228.6, 58.42, rot=270)        # TVS do +12F para GND
     D.fio("D3.1", (228.6, 50.8), rede="+12F")
     E("D3.2")
@@ -209,8 +208,6 @@ def desenhar(pcb, globais):
     for i, cc in enumerate(("C88", "C87")):
         D.por(cc, "1", 259.08 - 15.24 * i, 76.2)
         E(cc + ".1", direcao=(0, -1)); E(cc + ".2")
-    E("U1.2", direcao=(0, 1))
-    E("U1.3")
     # ======================= Entradas
     # NTC
     D.por("R1", "1", 210.82, 83.82)
@@ -304,6 +301,9 @@ def desenhar(pcb, globais):
                               ("U6", "R113", None, "R114", "R103", "C83"),
                               ("U7", "R115", None, "R116", "R104", "C84"))):
         chave(D, args[0], xc, 55.88 + 50.8 * k, *args[1:])
+    E("U6.5", 5.08); D.nc("U6.6"); D.nc("U6.7")          # U6 é Wire Guard: curva I²t (R88), OCT e IDL abertos
+    E("U6.1", 2.54, direcao=(1, 0))
+    em_linha(D, ("R88",), xc + 45.72, 55.88 + 3 * 50.8 - 5.08)
     # U7: leitura da corrente das setas (RSENSE, proteção e grampo do ADC)
     y = 55.88 + 4 * 50.8 + 25.4
     for i, rr in enumerate(("R117", "R118")):
@@ -312,7 +312,7 @@ def desenhar(pcb, globais):
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
     E((xc - 12.7, 55.88 + 3 * 50.8 - 2.54), rede="U6_IN", direcao=(0, -1))   # entrada de U6 (recebe também o comparador)
-    for i, fl in enumerate(("#FLG01", "#FLG02")):
+    for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
         D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
         E(fl + ".1", direcao=(0, 1))
     # Reserva da ventoinha: comparador independente do ESP32
@@ -342,9 +342,7 @@ def desenhar(pcb, globais):
 PENDENCIAS = [
     "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2), o cabo da bateria (J3) e o M12 da rede CAN (J6) na parede.",
-    "U1 (módulo buck): footprint provisório; medir o módulo real.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
-    "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),

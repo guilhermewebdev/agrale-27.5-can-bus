@@ -20,9 +20,10 @@ LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
-    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
+    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
+    **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
@@ -154,9 +155,10 @@ def preparar_biblioteca():
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
     with open(os.path.join(LIB, ESP_MOD + ".kicad_mod"), "w", encoding="utf-8") as f:
         f.write(_modulo_na_borda())
-    for n in sorted({v for v in FIOS_N.values()}):
-        with open(os.path.join(LIB, f"MiniFit_{n}v.kicad_mod"), "w", encoding="utf-8") as f:
-            f.write(_minifit(n))
+    for ref, n in FIOS_N.items():
+        nome = FIOS[ref]
+        with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
+            f.write(_microfit(n) if nome.startswith("MicroFit") else _minifit(n))
     _BIBLIOTECA_PRONTA = True
 
 
@@ -165,7 +167,21 @@ def preparar_biblioteca():
 FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
-FIOS = {k: v if isinstance(v, str) else f"MiniFit_{v}v" for k, v in FIOS.items()}
+# conectores de sinal (corrente baixa) em Molex Micro-Fit 3.0 (passo 3 mm, 13,7 mm de profundidade contra 22,2 do Mini-Fit);
+# Mini-Fit Jr. só onde passa corrente: J1 (ventoinha), J2 e J5 (alimentação da frente), J7 (farol)
+MICROFIT = {"J4", "J6", "J8", "J9", "J10", "J11", "J12", "J13", "J14"}
+FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
+
+
+def _microfit(n):
+    """Micro-Fit 3.0 de n vias, ângulo reto com pino plástico de fixação (43045-xx00); vias que sobram sem número."""
+    m = n + n % 2
+    base = f"Molex_Micro-Fit_3.0_43045-{m:02d}00_2x{m // 2:02d}_P3.00mm_Horizontal"
+    txt = open(os.path.join(LIB, base + ".kicad_mod"), encoding="utf-8").read()
+    txt = txt.replace(f'(footprint "{base}"', f'(footprint "MicroFit_{n}v"', 1)
+    for k in range(n + 1, m + 1):
+        txt = txt.replace(f'(pad "{k}" ', '(pad "" ', 1)
+    return txt
 
 
 def _minifit(n):
@@ -189,14 +205,14 @@ def footprint_de(c):
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
         return "D_SMA"
-    if lib.startswith("Agrale:BTS"):
+    if lib.startswith(("Agrale:BTS", "Agrale:BTG")):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
-              "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568",
+              "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1812_4532Metric",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
+              "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Regulator_Switching:LMR16006YQ5": "SOT-23-6", "Device:L": "L_Sunlord_SWPA4020S", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_XKB_U262-16XN-4BVC11", "Transistor_BJT:MMBT3904": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
@@ -221,11 +237,11 @@ def blocos():
         [("CHICOTE", 16, ["J1", "J2", "J6", "J3"])],
     ]
     potencia = [
-        [("FUSÍVEIS", 62, ["F2", "F3", "F6", "F7", "D9"])],
+        [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7", "D9"])],
         [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
          ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
         [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
-         ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
+         ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
@@ -235,7 +251,7 @@ def blocos():
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
          ("ENTRADAS", 30, ["R140", "R141", "R142", "R143", "Q50", "R144", "R145", "R146", "R147", "Q51",
                            "R200", "R201", "D12", "C200", "Q56", "R202"])],
-        [("FONTE 5 V", 60, ["U1", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
+        [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
 
@@ -313,7 +329,7 @@ class Placa:
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "FAN_F", "COOLER", "BUCK_IN", "+12F", "BUZINA"],
+                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "BUCK_IN", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)")
 
 
@@ -402,7 +418,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         itens, y, larg = [], 0.0, 0.0
         med = []
         for r in rs:
-            minifit = footprint_de(por_ref[r]).startswith("MiniFit")
+            minifit = footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit"))
             ang = (90 if lado == "E" else 270) if minifit else (0 if lado == "E" else 180)
             w, h, cx, cy = medir(r, ang)
             med.append((r, ang, w, h, cx, cy)); larg = max(larg, w)
@@ -622,7 +638,7 @@ def gerar(P=TRASEIRA, folga=1.2):
     os.makedirs(os.path.join(P.pasta, "renders"), exist_ok=True)     # lido pelas páginas de visualização
     _json.dump({"placa": P.titulo, "largura_mm": round(x1 - x0, 1), "altura_mm": round(y1 - y0, 1), "componentes": len(fps)},
                open(os.path.join(P.pasta, "renders", "medidas.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprint provisório: fonte 5 V); {len(furos)} furos de fixação ({P.furos_extras} junto das peças pesadas)")
+    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas); {len(furos)} furos de fixação ({P.furos_extras} junto das peças pesadas)")
 
 
 if __name__ == "__main__":

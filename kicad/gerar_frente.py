@@ -37,22 +37,22 @@ comp, profet = ORIG.comp, ORIG.profet
 FRENTE = ORIG                                  # trocada pela tabela renumerada no fim do módulo
 
 # ------------------------------------------------------------------ conectores (Mini-Fit Jr. na borda da placa)
-comp("J4", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: chicote do painel", 0, 0, {
+comp("J4", "Connector_Generic:Conn_01x12", "Micro-Fit 3.0 12 vias: chicote do painel", 0, 0, {
     "1": "SETA_E", "2": "SETA_D", "3": "ACC_F", "4": "RESERVA", "5": "IND_OLEO", "6": "IND_NEUTRO", "7": "FAROL_ALTO", "8": "POSICAO",
     "9": "IND_ALERTA", "10": None, "11": None, "12": None})
 comp("J5", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): tronco para o centro", 0, 0, {
     "1": "FRENTE_12V", "2": "GND", "3": "CDI_CORTE"})
 # farol, setas dianteiras e punhos encaixam direto na caixa (DT04 de painel); o corta-corrente só atravessa a placa
 comp("J7", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): farol", 0, 0, {"1": "FAROL_ALTO", "2": "GND", "3": "FAROL_BAIXO"})
-comp("J8", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: luz de posição", 0, 0, {"1": "GND", "2": "POSICAO"})
-comp("J9", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): punho esquerdo", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
-comp("J10", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: punho esquerdo", 0, 0, {
+comp("J8", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: luz de posição", 0, 0, {"1": "GND", "2": "POSICAO"})
+comp("J9", "Connector_Generic:Conn_01x03", "Micro-Fit 3.0 4 vias (3 usadas): punho esquerdo", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
+comp("J10", "Connector_Generic:Conn_01x06", "Micro-Fit 3.0 6 vias: punho esquerdo", 0, 0, {
     "1": None, "2": "SEL_ALTO", "3": "SW_SETA_D", "4": "SW_SETA_E", "5": "ACC_F", "6": "SW_BUZINA"})
-comp("J11", "Connector_Generic:Conn_01x04", "Mini-Fit Jr. 4 vias: punho direito", 0, 0, {
+comp("J11", "Connector_Generic:Conn_01x04", "Micro-Fit 3.0 4 vias: punho direito", 0, 0, {
     "1": "ACC_F", "2": "FREIO_D", "3": "GND", "4": "CDI_CORTE"})
-comp("J13", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira esquerda", 0, 0, {"1": "SETA_E", "2": "GND"})
-comp("J14", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira direita", 0, 0, {"1": "SETA_D", "2": "GND"})
-comp("J12", "Connector_Generic:Conn_01x05", "Mini-Fit Jr. 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0, {
+comp("J13", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: seta dianteira esquerda", 0, 0, {"1": "SETA_E", "2": "GND"})
+comp("J14", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: seta dianteira direita", 0, 0, {"1": "SETA_D", "2": "GND"})
+comp("J12", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0, {
     "1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
 comp("C180", "Device:C", "100nF", 0, 0, {"1": "CAN_MALHA", "2": "GND"})        # malha aterrada só na traseira (aqui só em RF)
@@ -64,10 +64,11 @@ comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F"
 comp("C2", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})
 comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_IN"})
 comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
-comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 0, 0, {"1": "BUCK_IN", "2": "GND", "3": "+5V"})
+ORIG.fonte5v()
 comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
 comp("C21", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("#FLG04", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
+comp("#FLG05", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "BUCK_IN"})
 # ------------------------------------------------------------------ chaves automotivas (PROFET+2 BTS7008-1EPP, VS = FRENTE_12V)
 # farol baixo à prova de falha: entrada puxada para ligado pelo 12 V da placa (+12F, divisor 10k/4,7k);
 # o ESP32 (BAIXO_CTL -> Q43) desliga para a luz de posição (motor parado) ou quando o seletor está no alto
@@ -162,7 +163,6 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
 PENDENCIAS = [
     "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel pelo 74HC595, botão da buzina pela rede, comportamento com a rede perdida (REDE-CAN.md).",
-    "U1 (módulo buck): footprint provisório; medir o módulo real.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa; depois pelo Bluetooth. Antena na borda da placa, sem cobre embaixo.",
 ]
 BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: farol, punhos e setas encaixam direto)"), (83.82, 241.3, 190.5, 269.24, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
@@ -188,7 +188,8 @@ def desenhar(globais):
     pd.em_linha(D, ("R180", "C180"), 93.98, 251.46)
     # alimentação
     pd.em_linha(D, ("D9", "D1", "D3", "C1", "C2", "FB1", "C88", "C87", "C21"), 93.98, 45.72)
-    pd.ci(D, "U1", "1", 101.6, 71.12)
+    pd.ci(D, "U1", "5", 101.6, 60.96)
+    pd.em_linha(D, ("R66", "C65", "L1", "D21"), 139.7, 63.5)
     # rede CAN
     pd.can(D, "U11", "C150", "C151", "R160", "R161", "C152", "D11", 101.6, 101.6)
     # comandos dos punhos
@@ -237,7 +238,7 @@ def desenhar(globais):
     pd.em_linha(D, ("R117", "R118"), 449.58, y, passo=12.7)
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
-    for i, fl in enumerate(("#FLG04",)):
+    for i, fl in enumerate(("#FLG04", "#FLG05")):
         D.por(fl, "1", 510.54 + 10.16 * i, 353.06)
         E(fl + ".1", direcao=(0, 1))
     faltam = [f"{c['ref']}.{p}" for c in ORIG for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
@@ -305,7 +306,7 @@ def _blocos():
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",
                                "Q33", "R50"])],
-              [("FONTE 5 V", 60, ["U1", "D1", "D3", "D9", "C1", "C2", "FB1", "C88", "C87"])]]),
+              [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "D9", "C1", "C2", "FB1", "C88", "C87"])]]),
     ]
 
 

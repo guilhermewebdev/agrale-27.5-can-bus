@@ -14,18 +14,22 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
 FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13))}
+          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13)), *(f"MicroFit_{n}v" for n in range(2, 13))}
 
 
 def especificacao(c, fp):
     lib, val = c["lib"].split(":")[1], c["valor"]
+    if fp.startswith("MicroFit_"):
+        n = int(fp.split("_")[1][:-1]); m = n + n % 2
+        return (f"Conector Molex Micro-Fit 3.0 {m} vias, ângulo reto, com trava e pino de fixação (43045-{m:02d}00)"
+                + (f"; usa {n} vias" if n != m else "") + f"; plugue 43025-{m:02d}00 + terminais 43030 (20–26 AWG)")
     if fp.startswith("MiniFit_"):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
         return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (39-30-10{m:02d} ou equivalente)"
@@ -43,14 +47,18 @@ def especificacao(c, fp):
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
         "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0805", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
-        "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
+        "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14",
+        "BTG7007A-1EPW": "Fusível eletrônico Infineon PROFET Wire Guard BTG7007A-1EPW (XUMA2 de preferência; conferir estoque), PG-TSDSO-14",
+        "Polyfuse": "Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
         "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
         "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1-N8 (8 MB, sem PSRAM, antena na placa), soldado na placa",
-        "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
+        "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5",
+        "LMR16006YQ5": "Regulador chaveado TI LMR16006YQ5 (4–40 V, 0,6 A, 5 V fixo), SOT-23-6",
+        "L": "Indutor 10 µH ≥ 1 A, 4 × 4 mm (Sunlord SWPA4020S100MT ou equivalente)", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
         "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos vertical, XKB U262-161N-4BVC11", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"

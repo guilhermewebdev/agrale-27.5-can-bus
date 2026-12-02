@@ -101,6 +101,27 @@ def simbolo_custom(nome, ref, largura, esquerda, direita):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
+def simbolo_wireguard(nome):
+    """PROFET Wire Guard 12V (BTG7007A-1EPW, PG-TSDSO-14): fusível eletrônico com proteção I²t do fio por hardware
+    (1 GND, 2 IN, 3 DEN, 4 IS, 5 I2t, 6 IDL, 7 OCT, 11 n.c., 8-10/12-14 OUT, ilha térmica = VS). Mesma disposição
+    da PROFET (IN/DEN/IS à esquerda, VS/OUT à direita) mais I2t embaixo à esquerda e OCT/IDL à direita."""
+    def pino(num, nomep, x, y, ang, oculto=False):
+        return ["pin", "passive", "line", ["at", f2(x), f2(y), ang], ["length", "2.54"]] + (["hide"] if oculto else []) + \
+               [["name", q(nomep), FONTE], ["number", q(num), FONTE]]
+    pinos = [pino("2", "IN", -10.16, 2.54, "0"), pino("3", "DEN", -10.16, 0, "0"), pino("4", "IS", -10.16, -2.54, "0"),
+             pino("5", "I2t", -10.16, -5.08, "0"), pino("15", "VS", 10.16, 2.54, "180"), pino("7", "OCT", 10.16, 0, "180"),
+             pino("6", "IDL", 10.16, -5.08, "180"), pino("1", "GND", 0, -10.16, "90")]
+    pinos += [pino(n, "OUT", 10.16, -2.54, "180", oculto=(n != "8")) for n in ("8", "9", "10", "11", "12", "13", "14")]
+    return ["symbol", q("Agrale:" + nome), ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"],
+            ["property", '"Reference"', '"U"', ["at", "0", "8.89", "0"], FONTE],
+            ["property", '"Value"', q(nome), ["at", "0", "6.35", "0"], FONTE],
+            ["property", '"Footprint"', '""', ["at", "0", "0", "0"], FONTE + ["hide"]],
+            ["property", '"Datasheet"', '""', ["at", "0", "0", "0"], FONTE + ["hide"]],
+            ["symbol", q(f"{nome}_0_1"), ["rectangle", ["start", "-7.62", "5.08"], ["end", "7.62", "-7.62"],
+                                         ["stroke", ["width", "0.254"], ["type", "default"]], ["fill", ["type", "background"]]]],
+            ["symbol", q(f"{nome}_1_1")] + pinos]
+
+
 def simbolo_profet(nome):
     """PROFET+2 12V de 1 canal (BTS7004-1EPP / BTS7008-1EPP, PG-TSDSO-14): pinagem conforme datasheet Infineon
     (1 GND, 2 IN, 3 DEN, 4 IS, 5-7/11 n.c., 8-10/12-14 OUT, ilha térmica = VS). Pinos OUT empilhados (só o 8 aparece)."""
@@ -133,6 +154,7 @@ CUSTOM = {
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
     "BTS7004-1EPP": simbolo_profet("BTS7004-1EPP"),
     "BTS7008-1EPP": simbolo_profet("BTS7008-1EPP"),
+    "BTG7007A-1EPW": simbolo_wireguard("BTG7007A-1EPW"),
 }
 
 
@@ -165,6 +187,17 @@ class Tabela(list):
     def comp(self, ref, lib_id, valor, x, y, pinos, fp=""):
         self.append(dict(ref=ref, lib=lib_id, valor=valor, x=x, y=y, pinos=pinos, fp=fp, placa=True))
 
+    def fonte5v(self):
+        """Fonte de 5 V na placa (no lugar do módulo buck de 44 × 21 mm): TI LMR16006YQ5 (4–40 V, 0,6 A, saída fixa de
+        5 V, SOT-23-6), indutor de 10 µH (Sunlord SWPA4020S100MT, 4 × 4 mm), diodo Schottky SS14, bootstrap 100 nF.
+        A entrada (BUCK_IN) já tem C88 e o +5V tem C87; o SMBJ18A limita a entrada abaixo de ~29 V."""
+        self.comp("U1", "Regulator_Switching:LMR16006YQ5", "LMR16006YQ5", 0, 0,
+                  {"1": "BUCK_CB", "2": "GND", "3": "+5V", "4": "BUCK_EN", "5": "BUCK_IN", "6": "BUCK_SW"})
+        self.comp("R66", "Device:R", "100k", 0, 0, {"1": "BUCK_IN", "2": "BUCK_EN"})
+        self.comp("C65", "Device:C", "100nF", 0, 0, {"1": "BUCK_CB", "2": "BUCK_SW"})
+        self.comp("L1", "Device:L", "10µH 1A", 0, 0, {"1": "BUCK_SW", "2": "+5V"})
+        self.comp("D21", "Device:D_Schottky", "SS14", 0, 0, {"1": "BUCK_SW", "2": "GND"})
+
     def esp32(self, mapa):
         """Módulo ESP32-S3-WROOM-1 (U2) com USB-C de gravação (J20, vertical): um cabo USB-C comum alimenta a placa
         (por D20, com o +5V) e grava; o próprio chip entra em modo de gravação pelo USB, sem botão. 3,3 V por U20
@@ -187,6 +220,20 @@ class Tabela(list):
         self.comp("D20", "Device:D_Schottky", "SS14", 0, 0, {"1": "+5V", "2": "VBUS"})   # o USB nunca recebe corrente da moto
         self.comp("U21", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", 0, 0,
                   {"1": "USB_DP", "6": "USB_DP", "3": "USB_DM", "4": "USB_DM", "5": "VBUS", "2": "GND"})
+
+    def wireguard(self, ref, vs, out, inn, den, ri2t, curva, rgnd, cvs, rden=None):
+        """Fusível eletrônico PROFET Wire Guard BTG7007A-1EPW: protege o fio sozinho (curva I²t escolhida por R entre o
+        pino I2t e o GND), desliga e fica travado até o IN ficar baixo por > 100 ms (chave desligada e religada).
+        OCT e IDL abertos (maior limite de sobrecorrente, para a partida das lâmpadas); IS sem uso."""
+        r_i2t = {1: "9.76k", 2: "14.7k", 3: "21.5k", 4: "32.4k", 5: "46.4k", 6: "68.1k"}[curva]
+        pinos = {"15": vs, "1": f"{ref}_GND", "2": inn, "3": den, "4": None, "5": f"{ref}_I2T", "6": None, "7": None}
+        pinos.update({n: out for n in OUTP})
+        self.comp(ref, "Agrale:BTG7007A-1EPW", "BTG7007A-1EPW", 0, 0, pinos)
+        self.comp(ri2t, "Device:R", r_i2t, 0, 0, {"1": f"{ref}_I2T", "2": f"{ref}_GND"})    # curva I²t (datasheet)
+        self.comp(rgnd, "Device:R", "47", 0, 0, {"1": f"{ref}_GND", "2": "GND"})
+        self.comp(cvs, "Device:C", "100nF", 0, 0, {"1": vs, "2": "GND"})
+        if rden:
+            self.comp(rden, "Device:R", "4.7k", 0, 0, {"1": "GND", "2": den})
 
     def profet(self, ref, parte, vs, out, inn, den, is_, rgnd, cvs, valor=None):
         """Chave PROFET+2 com o RGND e o CVS do datasheet."""
@@ -231,21 +278,26 @@ comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente
      {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
 # rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
 # ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
-comp("J6", "Connector_Generic:Conn_01x05", "Mini-Fit Jr. 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0,
+comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0,
      {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
 comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
 comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (cabo da bateria, entra por prensa-cabo)", 0, 0, {"1": "BAT+", "2": "GND"})
-for i, (ref, val, a, b) in enumerate([
-        ("F2", "10A", "IGN", "ACC"), ("F3", "15A", "IGN", "FRENTE_12V"),
-        ("F6", "10A", "BAT+", "FAN_F"), ("F7", "5A", "BAT+", "AUX")]):   # F7: sensor de presença e botão de ignição (antes da chave)
-    # fusível mini (ATM) em porta-fusível de placa Keystone 3568 (LCSC C5249699), sob a tampa vedada da caixa
-    comp(ref, "Device:Fuse", f"{val} ATM", 101.6 + 30.48 * (i % 3), 66.04 + 30.48 * (i // 3), {"1": a, "2": b})
+# sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
+# e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
+# O fusível principal de 25 A, junto da bateria, continua (protege o cabo e cobre a falha em curto de um desses chips).
+PCB.wireguard("U22", "IGN", "ACC", "U22_IN", "U22_DEN", "R81", 6, "R82", "C66", rden="R80")          # ACC: desarma ~7 A
+PCB.wireguard("U23", "IGN", "FRENTE_12V", "U23_IN", "U23_DEN", "R84", 2, "R85", "C67", rden="R83")   # frente: ~10 A
+comp("R86", "Device:R", "22k", 0, 0, {"1": "IGN", "2": "WG_IN"})        # IN alto com a ignição (~4 V com 14 V)
+comp("R87", "Device:R", "10k", 0, 0, {"1": "WG_IN", "2": "GND"})        # e baixo (< 0,8 V) sem ela: rearma o fusível
+comp("R89", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U22_IN"})
+comp("R79", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U23_IN"})
+comp("F7", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})   # AUX (presença, botão de ignição)
 comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
 comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 248.92, 76.2, {"1": "+12F", "2": "GND"})
 comp("C2", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})   # 2 × 220 µF em paralelo (SMD 10 mm, menos massa por peça)
-comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)", 233.68, 101.6, {"1": "BUCK_IN", "2": "GND", "3": "+5V"})
+PCB.fonte5v()
 # filtro de entrada do buck (segura picos da linha e o ruído de chaveamento do próprio buck) e reserva nos 5 V da placa ESP32
 comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_IN"})
 comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
@@ -272,7 +324,7 @@ profet("U5", "BTS7008-1EPP", "ACC", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102"
 comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
 comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
 # ventoinha (PWM do ESP32)
-profet("U6", "BTS7008-1EPP", "FAN_F", "COOLER", "U6_IN", "U6_DEN", None, "R103", "C83")
+PCB.wireguard("U6", "BAT+", "COOLER", "U6_IN", "U6_DEN", "R88", 1, "R103", "C83")   # ventoinha: PWM + proteção do fio (~11 A)
 comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
 comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
 # reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~99 °C (limite fixo; 2 tempos trabalha a 60–75 °C)
@@ -286,6 +338,7 @@ comp("C85", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 # U8 tem pinos de alimentação: marca +5V (buck U1) e GND (J3) como fontes para o ERC
 comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
 comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
+comp("#FLG03", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "BUCK_IN"})   # entrada da fonte (vem pela ferrite)
 comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})            # DZ2 (datasheet): transientes da bateria
 # termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000): R1 alimenta o sensor com ~15 mA
 # e U9 amplifica 16× a tensão entre o sinal e o retorno próprio do sensor (60–110 °C -> 2,5–0,4 V no ADC)
