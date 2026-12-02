@@ -18,7 +18,7 @@ LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
-FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")}   # não são peças: só pontos de solda na placa
+FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13))}
 

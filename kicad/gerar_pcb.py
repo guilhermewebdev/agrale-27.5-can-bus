@@ -22,7 +22,8 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "CP_Elec_10x10": "Capacitor_SMD", "ESP32-WROOM-32E": "RF_Module",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
-    **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)}, "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
+    **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
+    "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
@@ -184,6 +185,8 @@ def footprint_de(c):
         return ""
     if ref in FIOS:
         return FIOS[ref]
+    if val.startswith("Pontos de gravação"):    # J21: só os furos, sem peça (primeira gravação com garra de pinos de mola)
+        return "PinHeader_1x06_P2.54mm_Vertical"
     if lib == "Agrale:Buck_5V":
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
@@ -228,8 +231,7 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R63", "C64",
-                        "Q60", "R64", "Q61", "R65", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
@@ -575,6 +577,8 @@ def gerar(P=TRASEIRA, folga=1.2):
                     y1 += 2 * R
                 cresceu[lado] = True
             p = (cx, y0 + m if lado == "cima" else y1 - m)
+            if any(abs(p[0] - fx) + abs(p[1] - fy) < 12 for fx, fy in furos):
+                continue          # já há um furo ali (veio de outro pedido): não repete
         furos.append(p)
     # furos extras junto das peças pesadas (placa ESP32 e módulo buck sobre pinos, porta-fusíveis): a placa fica presa
     # perto de onde a massa está e vibra menos ali. Só onde houver lugar livre; a placa não cresce por causa deles.

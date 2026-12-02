@@ -99,6 +99,7 @@ Como os fios do cabo são soldados na placa, trocar o tipo de conector da parede
 | 0x100 | trás | motor girando e rotação (estator), carga da bateria (normal / sem carga / sobrecarga), neutro, óleo, reserva, temperatura da água, tensão da bateria, falhas ativas | 100 ms |
 | 0x200 | frente | seletor de farol, setas E/D, freio dianteiro, botão da buzina, pisca aceso agora (sincroniza as setas traseiras) | 50 ms e a cada mudança |
 | 0x7xx | ambas | diagnóstico (lâmpada queimada, temperatura das caixas, versão do firmware) | 1 s |
+| 0x7E0–0x7EF | ferramenta ↔ caixa | serviço: pedido e resposta de diagnóstico e atualização do firmware (ISO-TP: o arquivo vai em blocos para a partição livre; só com o motor parado) | sob demanda |
 
 Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entra no comportamento de falha acima.
 
@@ -177,6 +178,6 @@ no 74HC595 e o J4 tem pinos livres.
 
 - Firmware das duas placas (não começado); os alertas acima são a especificação.
 - Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
-- ESP32: **módulo ESP32-WROOM-32E-N4** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela) e **USB-C de gravação** na placa (CH340C, gravação automática). O USB entra por um diodo: pode ficar ligado com a caixa energizada. Códigos LCSC do módulo e do circuito USB a conferir. As duas ESP32-PICO-KIT compradas ficam para desenvolver o firmware na bancada. Pinos livres: GPIO2, GPIO5, GPIO16, GPIO17 (evitar o GPIO12).
+- ESP32: **módulo ESP32-WROOM-32E-N4** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela). Firmware: pelo **Bluetooth** no dia a dia; pela **rede CAN** na oficina (adaptador USB-CAN num "T" M12, as duas caixas por um ponto só); pelos **pontos de gravação J21** (6 furos sem conector, garra de pinos de mola) só na primeira gravação, na bancada. Códigos LCSC a conferir. As duas ESP32-PICO-KIT compradas ficam para desenvolver o firmware na bancada. Pinos livres: GPIO2, GPIO5, GPIO16, GPIO17 (evitar o GPIO12).
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

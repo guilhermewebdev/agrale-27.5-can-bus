@@ -61,6 +61,15 @@ da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AW
 | Conector **M12 código A, 5 pinos**, de painel (fixação por rosca na parede da caixa) | 2 | J6 (traseira) e J12 (frente); um macho e um fêmea, ou conforme o cabo |
 | **Cabo M12 5 pinos pronto, blindado, PUR** (tipo CANopen/DeviceNet/NMEA 2000), macho–fêmea | 1 | **~2 m** (medir o caminho caixa traseira → caixa da frente pela coluna de direção) |
 
+### Ferramentas de gravação e diagnóstico (uma vez)
+
+| Item | Qtd. | Observação |
+|---|---|---|
+| Adaptador **USB-CAN** (tipo CANable / candleLight) | 1 | opcional: diagnóstico e atualização pela rede CAN na oficina (o normal é pelo Bluetooth) |
+| **"T" M12 código A 5 pinos** (padrão CANopen/DeviceNet) + cabo M12 curto até o adaptador | 1 | opcional, junto com o adaptador USB-CAN |
+| Adaptador **USB-serial com auto-reset** (tipo ESP-Prog) | 1 | primeira gravação, na bancada |
+| **Garra de pinos de mola** (pogo pin clip) 6 vias, passo 2,54 mm | 1 | encosta nos pontos de gravação J21 da placa |
+
 ### Placas: peças que não vêm montadas da JLCPCB
 
 | Item | Qtd. | Observação |
