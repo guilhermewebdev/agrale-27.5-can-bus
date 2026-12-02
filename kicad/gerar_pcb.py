@@ -620,6 +620,10 @@ def gerar(P=TRASEIRA, folga=1.2):
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)
+    import json as _json
+    os.makedirs(os.path.join(P.pasta, "renders"), exist_ok=True)     # lido pelas páginas de visualização
+    _json.dump({"placa": P.titulo, "largura_mm": round(x1 - x0, 1), "altura_mm": round(y1 - y0, 1), "componentes": len(fps)},
+               open(os.path.join(P.pasta, "renders", "medidas.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas; footprint provisório: fonte 5 V); {len(furos)} furos de fixação ({P.furos_extras} junto das peças pesadas)")
 
 
