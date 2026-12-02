@@ -108,6 +108,7 @@ ORIG.entrada(("R144", "R145", "R146", "R147", "Q51"), "FREIO_D", "ENT_FREIO_D", 
 ORIG.entrada(("R148", "R149", "R150", "R151", "Q52"), "SW_SETA_E", "ENT_SETA_E", "ACC_F", False)
 ORIG.entrada(("R152", "R153", "R154", "R155", "Q53"), "SW_SETA_D", "ENT_SETA_D", "ACC_F", False)
 ORIG.entrada(("R156", "R157", "R158", "R159", "Q54"), "SW_BUZINA", "ENT_BUZINA", "ACC_F", False)   # a buzina fica no quadro: aviso pela rede
+ENTRADAS, ENTRADAS_EQUIVALENTES = ORIG.agrupar_entradas(range(140, 160, 4))
 # ------------------------------------------------------------------ luzes do painel por um 74HC595 (3 pinos do ESP32)
 comp("U9", "74xx:74HC595", "74HC595", 0, 0, {"16": "+3V3", "8": "GND", "14": "SR_DADOS", "11": "SR_CLK", "12": "SR_LATCH",
                                          "13": "GND", "10": "+3V3", "9": None, "15": "RES_CTL", "1": "OLEO_G", "2": "NEUTRO_G",
@@ -192,9 +193,7 @@ def desenhar(globais):
     # rede CAN
     pd.can(D, "U11", "C150", "C151", "R160", "R161", "C152", "D11", 101.6, 101.6)
     # comandos dos punhos
-    pd.entradas(D, [("R140", "R141", "R142", "R143", "Q50"), ("R144", "R145", "R146", "R147", "Q51"),
-                    ("R148", "R149", "R150", "R151", "Q52"), ("R152", "R153", "R154", "R155", "Q53"),
-                    ("R156", "R157", "R158", "R159", "Q54")], 93.98, 142.24)
+    pd.entradas(D, ENTRADAS, 93.98, 142.24)
     # painel: 74HC595 em cadeia, reserva (P-MOSFET), óleo e neutro
     pd.ci(D, "U9", "14", 213.36, 50.8)
     pd.em_linha(D, ("C90", "R41", "R45", "R44", "R42"), 205.74, 152.4)
@@ -301,7 +300,7 @@ def _blocos():
               [("SETAS", 30, ["U6", "U7", "R103", "C83", "R113", "R114", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])]]),
         (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "C21", "R78", "D22", "R71", "R72", "C71", "R130", "R131", "C92"])],
               [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
-               ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
+               ("COMANDOS", 30, ENTRADAS)],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",
                                "Q33", "R50"])],
               [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "D9", "C1", "C2", "FB1", "C88", "C87"])]]),

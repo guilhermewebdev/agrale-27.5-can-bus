@@ -151,6 +151,8 @@ ESP_MOD = {"1": "GND", "2": "3V3", "3": "EN", "4": "GPIO4", "5": "GPIO5", "6": "
            "30": "GPIO37", "31": "GPIO38", "32": "GPIO39", "33": "GPIO40", "34": "GPIO41", "35": "GPIO42", "36": "RXD0",
            "37": "TXD0", "38": "GPIO2", "39": "GPIO1", "40": "GND", "41": "GND"}
 CUSTOM = {
+    "YC124": simbolo_custom("YC124", "RN", 10.16, ["R1A", "R2A", "R3A", "R4A"], ["R4B", "R3B", "R2B", "R1B"]),
+    "2N7002BKS": simbolo_custom("2N7002BKS", "Q", 10.16, ["S1", "G1", "D2"], ["S2", "G2", "D1"]),
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
     "BTS7004-1EPP": simbolo_profet("BTS7004-1EPP"),
     "BTS7008-1EPP": simbolo_profet("BTS7008-1EPP"),
@@ -256,6 +258,43 @@ class Tabela(list):
         self.comp(rg, "Device:R", "10k", 0, 0, {"1": f"{sinal}_G", "2": "GND"})
         self.comp(q, "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": f"{sinal}_G", "2": "GND", "3": sinal})
         self.comp(rp, "Device:R", "10k", 0, 0, {"1": "+3V3", "2": sinal})
+
+    def agrupar_entradas(self, primeiras):
+        """Agrupa só divisores/pull-ups de 10 kΩ e MOSFETs de entrada.
+
+        Devolve as peças físicas do bloco e os equivalentes discretos para a simulação.
+        """
+        por_ref = {c["ref"]: c for c in self}
+        limpeza = [f"R{n}" for n in primeiras]
+        # Agrupa primeiro os resistores que têm a mesma função em cada canal.
+        resistores = [por_ref[f"R{n + k}"] for canais in (primeiras[:4], primeiras[4:])
+                      for k in (1, 2, 3) for n in canais]
+        mosfets = [por_ref[f"Q{50 + k}"] for k in range(len(primeiras))]
+        equivalentes = {c["ref"]: c for c in resistores + mosfets}
+        for c in resistores + mosfets:
+            self.remove(c)
+        fisicos = list(limpeza)
+        for i in range(0, len(resistores), 4):
+            grupo = resistores[i:i + 4]
+            pinos = dict.fromkeys(map(str, range(1, 9)))
+            for k, r in enumerate(grupo, 1):
+                assert r["valor"] == "10k"
+                pinos[str(k)] = r["pinos"]["1"]
+                pinos[str(9 - k)] = r["pinos"]["2"]
+            ref = f"RN{140 + i // 4}"
+            self.comp(ref, "Agrale:YC124", "YC124-FR-0710KL", 0, 0, pinos)
+            fisicos.append(ref)
+        for i in range(0, len(mosfets), 2):
+            q1 = mosfets[i]
+            if i + 1 == len(mosfets):
+                self.append(q1)
+                fisicos.append(q1["ref"])
+                continue
+            a, b = q1["pinos"], mosfets[i + 1]["pinos"]
+            pinos = dict(zip(map(str, range(1, 7)), (a["2"], a["1"], b["3"], b["2"], b["1"], a["3"])))
+            self.comp(q1["ref"], "Agrale:2N7002BKS", "2N7002BKS,115", 0, 0, pinos)
+            fisicos.append(q1["ref"])
+        return fisicos, equivalentes
 
     def can(self, u, cvcc, cvio, r1, r2, ct, d):
         """Transceptor CAN TJA1051T/3 (5 V, lógica 3,3 V pelo VIO), terminação dividida 2 × 60,4 Ω + 4,7 nF e protetor NUP2105L."""
@@ -380,6 +419,7 @@ comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
+ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144))
 # buzina (no quadro, junto do mostrador): o botão do punho chega pela rede; chave automotiva no ACC
 profet("U14", "BTS7008-1EPP", "ACC", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
 comp("R191", "Device:R", "4.7k", 0, 0, {"1": "BUZ_CTL", "2": "U14_IN"})
@@ -419,7 +459,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
-            "Sensores de neutro e óleo: entradas do ESP32 (Q50/Q51), enviadas para o painel pela rede. "
+            "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
             "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado com furo de ancoragem. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
