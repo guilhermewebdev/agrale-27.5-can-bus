@@ -24,13 +24,35 @@ r = subprocess.run(["kicad-cli", "sch", "erc", "--severity-error", "--exit-code-
 print("ERC:", "sem erros" if r.returncode == 0 else "HÁ ERROS — ver /tmp/agrale-erc.rpt")
 import verificar  # noqa: E402
 verificar.verificar()
-for placa in (gerar_pcb.TRASEIRA, gerar_frente.placa()):
-    try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
-        import rotear_pcb  # noqa: E402
-        rotear_pcb.rotear(placa)
-    except Exception as e:  # sem Docker: placa só com a disposição
-        print(f"Trilhas ({placa.titulo}): não roteadas —", e)
-        gerar_pcb.gerar(placa)
-    gerar_fabricacao.gerar(placa)
-    print(f"DRC ({placa.titulo}):", rotear_pcb.drc(placa))
+import rotear_pcb  # noqa: E402
+
+
+def processar_placa(placa):
+    """Disposição, trilhas, fabricação e DRC de uma placa; devolve o texto que seria impresso."""
+    import contextlib
+    import io
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
+            rotear_pcb.rotear(placa)
+        except Exception as e:  # sem Docker: placa só com a disposição
+            print(f"Trilhas ({placa.titulo}): não roteadas —", e)
+            gerar_pcb.gerar(placa)
+        gerar_fabricacao.gerar(placa)
+        print(f"DRC ({placa.titulo}):", rotear_pcb.drc(placa))
+    return saida.getvalue()
+
+
+# as duas placas são independentes: roteadas ao mesmo tempo, um processo para cada (o Freerouting roteia numa linha só)
+placas = (gerar_pcb.TRASEIRA, gerar_frente.placa())
+try:
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=len(placas), mp_context=multiprocessing.get_context("fork")) as ex:
+        textos = list(ex.map(processar_placa, placas))
+except Exception as e:  # sem processos paralelos: uma de cada vez
+    print("(placas uma de cada vez:", e, ")")
+    textos = [processar_placa(p) for p in placas]
+for t in textos:
+    print(t, end="")
 gerar_montagem.gerar()

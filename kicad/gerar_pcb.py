@@ -2,8 +2,8 @@
 disposição inicial por blocos (fusíveis na borda, chaves automotivas, alimentação, ESP32, mostrador, conectores).
 
 As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as ligações a fazer (ratsnest).
-Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty) + do projeto: placa ESP32-PICO-KIT V4.1
-(medidas da Espressif) e módulo buck (provisório, conferir com a peça real).
+Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty, inclusive o módulo ESP32-WROOM-32E com a
+área proibida da antena) + do projeto: módulo buck (provisório, conferir com a peça real).
 """
 import math
 import os
@@ -20,7 +20,9 @@ LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
-    "CP_Elec_10x10": "Capacitor_SMD", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
+    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-WROOM-32E": "RF_Module",
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
+    **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)}, "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
@@ -48,72 +50,40 @@ def _provisorio(nome, descr, w, h, pads):
     return "".join(linhas) + ")\n"
 
 
-# placa ESP32-PICO-KIT V4.1 (Espressif), vista de cima com o USB à esquerda: 52 × 20,3 mm, duas fileiras de 20 posições
-# (passo 2,54 mm, 17,78 mm entre fileiras); as posições 1–3 de cada fileira (flash, ao lado da antena) não têm pino.
-# J2 embaixo (pino 20 = 3V3 junto do USB), J3 em cima (pino 20 = 5V junto do USB). Fonte: guia do usuário da Espressif.
-ESP_KIT = "ESP32-PICO-KIT_V4.1"
-ESP_KIT_J2 = {4: "GPIO21", 5: "GPIO22", 6: "GPIO19", 7: "GPIO23", 8: "GPIO18", 9: "GPIO5", 10: "GPIO10", 11: "GPIO9", 12: "RXD0",
-              13: "TXD0", 14: "GPIO35", 15: "GPIO34", 16: "GPIO38", 17: "GPIO37", 18: "EN", 19: "GND", 20: "3V3"}
-ESP_KIT_J3 = {4: "GPIO36", 5: "GPIO39", 6: "GPIO25", 7: "GPIO26", 8: "GPIO32", 9: "GPIO33", 10: "GPIO27", 11: "GPIO14", 12: "GPIO12",
-              13: "GPIO13", 14: "GPIO15", 15: "GPIO2", 16: "GPIO4", 17: "GPIO0", 18: "3V3", 19: "GND", 20: "5V"}
-ESP_KIT_FILA = 17.78 / 2
-ESP_KIT_ANTENA = 9.0      # mm livres de cobre e de peças a partir da ponta da antena (lado oposto ao USB)
+# módulo ESP32-WROOM-32E na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
+# fica no meio da placa. Aqui a antena encosta na borda, então basta a área livre embaixo da própria antena.
+ESP_MOD = "ESP32-WROOM-32E_Borda"
+ESP_CORPO = (-9.0, -12.75, 9.0, 12.75)          # corpo do módulo (18 × 25,5 mm); antena de y = -12,75 a -6,56
 
 
-def area_antena(board):
-    """Área proibida (trilhas, vias, plano de cobre e peças) embaixo da antena de cada placa ESP32-PICO-KIT:
-    cobre logo abaixo da antena desafina e abafa o Bluetooth."""
-    for fp in board.GetFootprints():
-        if str(fp.GetFPID().GetLibItemName()) != ESP_KIT:     # (UTF8 do pcbnew não tem != confiável)
-            continue
-        z = pcbnew.ZONE(board)
-        z.SetIsRuleArea(True)
-        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
-        z.SetDoNotAllowPads(True); z.SetDoNotAllowFootprints(False)
-        z.SetZoneName(f"Antena {fp.GetReference()}")
-        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.F_Cu); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
-        ol = z.Outline(); ol.NewOutline()
-        x1, y1 = 26.0 + 0.5, 20.3 / 2 + 0.5
-        for lx, ly in ((x1 - ESP_KIT_ANTENA - 0.5, -y1), (x1, -y1), (x1, y1), (x1 - ESP_KIT_ANTENA - 0.5, y1)):
-            t = math.radians(fp.GetOrientationDegrees())      # KiCad: ângulo positivo = anti-horário com y para baixo
-            rx, ry = lx * math.cos(t) + ly * math.sin(t), -lx * math.sin(t) + ly * math.cos(t)
-            ol.Append(fp.GetPosition().x + pcbnew.FromMM(rx), fp.GetPosition().y + pcbnew.FromMM(ry))
-        board.Add(z)
+def _modulo_na_borda():
+    arv = g.ler(open(os.path.join(LIB, "ESP32-WROOM-32E.kicad_mod"), encoding="utf-8").read())[0]
+    x0, y0, x1, y1 = ESP_CORPO
 
-
-def _esp_kit():
-    """Footprint da placa sobre barras de pinos fêmea (1 × 17 de cada lado). Os pads levam o número do pino do símbolo
-    (ESP_ESQ + ESP_DIR); pinos da placa sem uso no projeto ficam sem número (só o furo da barra)."""
-    nome, w, h = ESP_KIT, 52.0, 20.3
-    num = {n: str(i + 1) for i, n in enumerate(g.ESP_ESQ + g.ESP_DIR)}
-    usados = set()
-    pads = []
-    for fila, y in ((ESP_KIT_J2, ESP_KIT_FILA), (ESP_KIT_J3, -ESP_KIT_FILA)):
-        for k, n in fila.items():
-            x = -w / 2 + 1.27 + (20 - k) * 2.54
-            pads.append((num.get(n, ""), x, y, 1.7, 1.0))
-            usados.add(n)
-    faltam = set(num) - usados
-    assert not faltam, f"pinos do símbolo que não existem na ESP32-PICO-KIT: {faltam}"
-    linhas = [f'(footprint "{nome}"\n\t(version 20241229)\n\t(generator "agrale")\n\t(layer "F.Cu")\n'
-              f'\t(descr "Espressif ESP32-PICO-KIT V4.1 (52 x 20,3 mm) em barras de pinos fêmea 1x17 (2,54 mm), fileiras a 17,78 mm; USB à esquerda")\n',
-              f'\t(property "Reference" "REF**" (at 0 {-h / 2 - 1.5:.2f} 0) (layer "F.SilkS") (uuid "{g.U("ref", nome)}") '
-              f'(effects (font (size 1 1) (thickness 0.15))))\n',
-              f'\t(property "Value" "{nome}" (at 0 {h / 2 + 1.5:.2f} 0) (layer "F.Fab") (uuid "{g.U("val", nome)}") '
-              f'(effects (font (size 1 1) (thickness 0.15))))\n', '\t(attr through_hole)\n']
-    for camada, larg in (("F.SilkS", 0.12), ("F.Fab", 0.1)):
-        linhas.append(f'\t(fp_rect (start {-w / 2:.2f} {-h / 2:.2f}) (end {w / 2:.2f} {h / 2:.2f}) '
-                      f'(stroke (width {larg}) (type solid)) (fill none) (layer "{camada}") (uuid "{g.U("r", nome, camada)}"))\n')
-    # placa montada em barras fêmea: só as fileiras ocupam a placa de baixo (peças SMD baixas cabem entre elas)
-    for yy in (-ESP_KIT_FILA, ESP_KIT_FILA):
-        linhas.append(f'\t(fp_rect (start {-w / 2:.2f} {yy - 1.6:.2f}) (end {w / 2:.2f} {yy + 1.6:.2f}) (stroke (width 0.05) (type solid)) '
-                      f'(fill none) (layer "F.CrtYd") (uuid "{g.U("cy", nome, yy)}"))\n')
-    linhas.append(f'\t(fp_text user "USB" (at {-w / 2 + 3:.2f} 0 90) (layer "F.SilkS") (uuid "{g.U("usb", nome)}") '
-                  f'(effects (font (size 1.2 1.2) (thickness 0.18))))\n')
-    linhas.append(f'\t(fp_text user "ANTENA" (at {w / 2 - 3:.2f} 0 90) (layer "F.SilkS") (uuid "{g.U("ant", nome)}") '
-                  f'(effects (font (size 1.2 1.2) (thickness 0.18))))\n')
-    linhas += [_pad(*p) for p in pads]
-    return "".join(linhas) + ")\n"
+    def coords(no):
+        out = []
+        if isinstance(no, list):
+            if no and no[0] in ("start", "end", "xy", "center", "mid") and len(no) >= 3:
+                out.append((float(no[1]), float(no[2])))
+            for x in no:
+                out += coords(x)
+        return out
+    novo = []
+    for x in arv:
+        if isinstance(x, list) and x and x[0] in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle"):
+            if any(not (x0 - 0.6 <= px <= x1 + 0.6 and y0 - 0.6 <= py <= y1 + 1.0) for px, py in coords(x)):
+                continue                      # contorno da área livre grande: sai
+        if isinstance(x, list) and x and x[0] == "zone":
+            for k, y in enumerate(x):         # área livre só embaixo da antena (até a borda da placa)
+                if isinstance(y, list) and y and y[0] == "polygon":
+                    x[k] = ["polygon", ["pts", ["xy", "-9.25", "-12.95"], ["xy", "9.25", "-12.95"],
+                                              ["xy", "9.25", "-6.3"], ["xy", "-9.25", "-6.3"]]]
+        novo.append(x)
+    novo[1] = '"' + ESP_MOD + '"'
+    novo.append(["fp_rect", ["start", "-9.45", "-12.95"], ["end", "9.45", "13.75"], ["stroke", ["width", "0.05"], ["type", "solid"]],
+                 ["fill", "none"], ["layer", '"F.CrtYd"'], ["uuid", '"' + g.U("cy", ESP_MOD) + '"']])
+    txt = g.escrever(novo).replace("(drill 0.2)", "(drill 0.3)")     # vias térmicas no mínimo do fabricante
+    return txt + "\n"
 
 
 def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
@@ -140,7 +110,13 @@ def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
     return "".join(linhas) + ")\n"
 
 
+_BIBLIOTECA_PRONTA = False
+
+
 def preparar_biblioteca():
+    global _BIBLIOTECA_PRONTA
+    if _BIBLIOTECA_PRONTA:      # já preparada nesta execução (as placas rodam em paralelo e não podem regravar)
+        return
     os.makedirs(LIB, exist_ok=True)
     for nome, pasta in OFICIAIS.items():
         destino = os.path.join(LIB, nome + ".kicad_mod")
@@ -165,8 +141,6 @@ def preparar_biblioteca():
     for nome, (descr, w, h, pads) in prov.items():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_provisorio(nome, descr, w, h, pads))
-    with open(os.path.join(LIB, ESP_KIT + ".kicad_mod"), "w", encoding="utf-8") as f:
-        f.write(_esp_kit())
     # variante das chaves PROFET: pads 8–14 (saída; o 11 é n.c.) alargados até se tocarem -> barra única de saída
     orig = open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
     var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_SaidaUnida"', 1)
@@ -177,12 +151,31 @@ def preparar_biblioteca():
         f.write(var)
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
+    with open(os.path.join(LIB, ESP_MOD + ".kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(_modulo_na_borda())
+    for n in sorted({v for v in FIOS_N.values()}):
+        with open(os.path.join(LIB, f"MiniFit_{n}v.kicad_mod"), "w", encoding="utf-8") as f:
+            f.write(_minifit(n))
+    _BIBLIOTECA_PRONTA = True
 
 
-# rabichos do chicote soldados na placa (furo de ancoragem), por conector
+# conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
+# e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado com furo de ancoragem
 FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
-FIOS = {k: v if isinstance(v, str) else f"Fios_Soldados_{v}x1.5mm2" for k, v in FIOS.items()}
+FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
+FIOS = {k: v if isinstance(v, str) else f"MiniFit_{v}v" for k, v in FIOS.items()}
+
+
+def _minifit(n):
+    """Mini-Fit Jr. de n vias: carcaça oficial com o número par de vias logo acima; os pinos que sobram ficam sem número."""
+    m = n + n % 2
+    base = f"Molex_Mini-Fit_Jr_5569-{m:02d}A2_2x{m // 2:02d}_P4.20mm_Horizontal"
+    txt = open(os.path.join(LIB, base + ".kicad_mod"), encoding="utf-8").read()
+    txt = txt.replace(f'(footprint "{base}"', f'(footprint "MiniFit_{n}v"', 1)
+    for k in range(n + 1, m + 1):
+        txt = txt.replace(f'(pad "{k}" ', '(pad "" ', 1)
+    return txt
 
 
 def footprint_de(c):
@@ -193,8 +186,8 @@ def footprint_de(c):
         return FIOS[ref]
     if lib == "Agrale:Buck_5V":
         return "Modulo_Buck_PROVISORIO"
-    if lib == "Agrale:ESP32-PICO-D4_Placa":
-        return ESP_KIT
+    if lib == "Device:D_Schottky" and val.startswith("SS"):
+        return "D_SMA"
     if lib.startswith("Agrale:BTS"):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Device:C": "C_0805_2012Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
@@ -202,7 +195,9 @@ def footprint_de(c):
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Power_Protection:NUP2105L": "SOT-23"}
+              "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-WROOM-32E": ESP_MOD,
+              "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
+              "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_HRO_TYPE-C-31-M-12", "Transistor_BJT:MMBT3904": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
         return "R_0805_2012Metric"
     if lib == "Device:FerriteBead":
@@ -219,10 +214,10 @@ def footprint_de(c):
 # blocos da placa em duas colunas; cada coluna tem linhas de blocos (título, largura mm, refs). As alturas saem do conteúdo.
 def blocos():
     """Colunas da esquerda para a direita, cada uma com linhas de blocos (título, largura mm, refs).
-    Uma ref pode vir como (ref, ângulo). Os fios do chicote são soldados na borda esquerda, com furo de ancoragem."""
+    Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, ["J3", "J2", "J6", "J1"])],
+        [("CHICOTE", 16, ["J1", "J2", "J6", "J3"])],
     ]
     potencia = [
         [("FUSÍVEIS", 62, ["F2", "F3", "F6", "F7", "D9"])],
@@ -233,7 +228,8 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C21", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R63", "C64",
+                        "Q60", "R64", "Q61", "R65", "SW1", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
         [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
@@ -269,6 +265,37 @@ def preencher(caminho):
     b.BuildListOfNets(); b.BuildConnectivity()
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(caminho)
+    ordenar_footprints(caminho)
+
+
+def ordenar_footprints(caminho):
+    """O KiCad dá um identificador aleatório a cada footprint e grava nessa ordem: a mesma placa sai com as peças em
+    ordem diferente a cada execução, e o Freerouting (sensível à ordem) traça diferente e o cache de rotas não serve.
+    Regrava o arquivo com os footprints em ordem de referência: mesma fonte, mesmo arquivo, mesmas trilhas."""
+    import re as _re
+    linhas = open(caminho, encoding="utf-8").read().split("\n")
+    saida, blocos, i = [], [], 0
+    while i < len(linhas):
+        if linhas[i].startswith("\t(footprint "):
+            j = i + 1
+            while linhas[j] != "\t)":
+                j += 1
+            bloco = linhas[i:j + 1]
+            m = _re.search(r'\(property "Reference" "([^"]*)"', "\n".join(bloco))
+            ref = m.group(1) if m else ""
+            chave = (_re.sub(r"\d+", "", ref), int(_re.sub(r"\D", "", ref) or 0), ref)
+            if not blocos:
+                saida.append(None)                 # lugar dos footprints no arquivo
+            blocos.append((chave, bloco))
+            i = j + 1
+            continue
+        saida.append(linhas[i])
+        i += 1
+    if not blocos:
+        return
+    k = saida.index(None)
+    saida[k:k + 1] = [l for _, b in sorted(blocos, key=lambda x: x[0]) for l in b]
+    open(caminho, "w", encoding="utf-8").write("\n".join(saida))
 
 
 class Placa:
@@ -290,7 +317,7 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  folha_nome="Caixa traseira (PCB)")
 
 
-def gerar(P=TRASEIRA):
+def gerar(P=TRASEIRA, folga=1.2):
     preparar_biblioteca()
     for c in P.tabela:
         c["fp"] = ("Agrale:" + footprint_de(c)) if not c["ref"].startswith("#") else ""
@@ -315,7 +342,6 @@ def gerar(P=TRASEIRA):
             board.Add(nets[nome])
         return nets[nome]
     por_ref = {c["ref"]: c for c in P.tabela if not c["ref"].startswith("#")}
-    esps = {r for r, c in por_ref.items() if c["lib"] == "Agrale:ESP32-PICO-D4_Placa"}   # placa ESP32 em barras de pinos
     fps = {}
     for ref, c in por_ref.items():
         fp = pcbnew.FootprintLoad(LIB, c["fp"].split(":")[1])
@@ -331,7 +357,7 @@ def gerar(P=TRASEIRA):
         board.Add(fp)
         fps[ref] = fp
     # ---------------- disposição compacta
-    GAP = 1.2
+    GAP = folga          # espaço entre peças (o roteamento pode pedir um pouco mais)
 
     def medir(ref, ang=0):
         fp = fps[ref]
@@ -370,18 +396,51 @@ def gerar(P=TRASEIRA):
         W = max(W, len(titulo) * 0.9 + 2)          # cabe o título
         return dict(titulo=titulo, w=W, h=H, itens=[(r, a, x + 1, y + TITULO) for r, a, x, y in itens])
 
-    def bloco_esp(titulo, rs):
-        """Placa ESP32 sobre barras de pinos fêmea: componentes SMD baixos ficam embaixo dela, entre as fileiras."""
-        esp = next(r for r in rs if r in esps)
-        w2, h2, cx2, cy2 = medir(esp)
-        baixos = [r for r in rs if r != esp and footprint_de(por_ref[r]).startswith(("R_", "C_", "SOT-23", "D_SOD"))]
-        outros = [r for r in rs if r != esp and r not in baixos]
-        dentro, _, _, sobra = prateleiras(baixos, w2 - 4 - (ESP_KIT_ANTENA if P.radio else 0), hmax=h2 - 2 * 3.4)   # nada embaixo da antena
-        fora, wf, hf, _ = prateleiras(outros + sobra, w2)
-        itens = [(esp, 0, 1 + cx2, TITULO + cy2)]
-        itens += [(r, a, 1 + 2 + x, TITULO + 3.4 + y) for r, a, x, y in dentro]
-        itens += [(r, a, 1 + x, TITULO + h2 + GAP + y) for r, a, x, y in fora]
-        return dict(titulo=titulo, w=w2 + 2, h=TITULO + h2 + GAP + hf + 1, itens=itens)
+    def bloco_conectores(titulo, rs, lado):
+        """Conectores do chicote empilhados numa coluna na borda da placa, com a boca para fora
+        (lado "E" = borda esquerda, "D" = direita). Mini-Fit: boca em -y no footprint; fios soldados: ancoragem em -x."""
+        itens, y, larg = [], 0.0, 0.0
+        med = []
+        for r in rs:
+            minifit = footprint_de(por_ref[r]).startswith("MiniFit")
+            ang = (90 if lado == "E" else 270) if minifit else (0 if lado == "E" else 180)
+            w, h, cx, cy = medir(r, ang)
+            med.append((r, ang, w, h, cx, cy)); larg = max(larg, w)
+        for r, ang, w, h, cx, cy in med:
+            x = 0.0 if lado == "E" else larg - w
+            itens.append((r, ang, 1 + x + cx, TITULO + y + cy))
+            y += h + GAP
+        return dict(titulo=titulo, w=larg + 2, h=TITULO + y - GAP + 1, itens=itens)
+
+    def bloco_modulo(titulo, rs):
+        """Módulo ESP32 com a antena encostada na borda de cima da placa e o USB-C ao lado, com a boca para fora
+        (os dois a 2 mm acima do bloco = na borda da placa, que tem 2 mm de margem). Demais peças à direita e embaixo."""
+        esp = next(r for r in rs if por_ref[r]["lib"] == "RF_Module:ESP32-WROOM-32E")
+        usb = next((r for r in rs if por_ref[r]["lib"].startswith("Connector:USB_C")), None)
+        outros = [r for r in rs if r not in (esp, usb)]
+        wm, hm, cxm, cym = medir(esp)
+        topo_m = -2.0                                     # borda de cima do corpo do módulo = borda da placa
+        cy_m = topo_m - pcbnew.ToMM(fps[esp].GetBoundingBox(False).GetTop() - fps[esp].GetPosition().y) - 0.225
+        itens = [(esp, 0, 1 + cxm, cy_m)]
+        fim_m = cy_m - cym + hm                           # fundo do módulo no bloco
+        xr, yr = 1 + wm + GAP, 0.0
+        if usb:
+            wu, hu, cxu, cyu = medir(usb, 180)
+            itens.append((usb, 180, xr + cxu, -2.0 + cyu))   # boca do USB-C na borda de cima
+            yr = -2.0 + hu + GAP
+        melhor = None
+        for k in range(40):
+            wr = max(12.0, (medir(usb, 180)[0] if usb else 0)) + 2.0 * k
+            dentro, _, hd, sobra = prateleiras(outros, wr, hmax=max(0.0, fim_m - yr))
+            fora, wf, hf, _ = prateleiras(sobra, xr - 1 + wr)
+            W = xr + wr + 1
+            H = max(fim_m, yr + hd) + (GAP + hf if sobra else 0) + 1
+            if melhor is None or W * H < melhor[0]:
+                melhor = (W * H, W, H, dentro, fora, max(fim_m, yr + hd))
+        _, W, H, dentro, fora, ybase = melhor
+        itens += [(r, a, xr + x, yr + y) for r, a, x, y in dentro]
+        itens += [(r, a, 1 + x, ybase + GAP + y) for r, a, x, y in fora]
+        return dict(titulo=titulo, w=W, h=H, itens=itens, modulo=True)
 
     def skyline(bls, W, G=1.5):
         """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris)."""
@@ -417,29 +476,35 @@ def gerar(P=TRASEIRA):
                 for t, _, rs in linha:
                     if t == titulo:
                         return rs
-    chicote = bloco("CHICOTE", refs_do("CHICOTE"))
+    chicote = bloco_conectores("CHICOTE", refs_do("CHICOTE"), "E")
+    chicote_d = bloco_conectores("CHICOTE", refs_do("CHICOTE D"), "D") if refs_do("CHICOTE D") else None
     fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
     resto = []
     for _, coluna in P.blocos():
         for linha in coluna:
             for t, _, rs in linha:
-                if t in ("CHICOTE", "FUSÍVEIS"):
+                if t in ("CHICOTE", "CHICOTE D", "FUSÍVEIS"):
                     continue
-                resto.append(bloco_esp(t, rs) if esps & {r if not isinstance(r, tuple) else r[0] for r in rs} else bloco(t, rs))
-    resto.sort(key=lambda b: -b["h"])
+                tem_modulo = any(por_ref[r if not isinstance(r, tuple) else r[0]]["lib"] == "RF_Module:ESP32-WROOM-32E" for r in rs)
+                resto.append(bloco_modulo(t, rs) if tem_modulo else bloco(t, rs))
+    resto.sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o bloco do módulo vai primeiro: fica na borda de cima
     melhor = None
-    for W in [max(b["w"] for b in fusiveis + resto) + 2 * k for k in range(80)]:
-        r = skyline(fusiveis + resto, W)
+    ordem = [b for b in resto if b.get("modulo")] + fusiveis + [b for b in resto if not b.get("modulo")]
+    for W in [max(b["w"] for b in ordem) + 2 * k for k in range(80)]:
+        r = skyline(ordem, W)
         if not r:
             continue
         pos, H = r
-        Wt, Ht = chicote["w"] + 2 + W, max(H, chicote["h"])
+        Wt, Ht = chicote["w"] + 2 + W + (2 + chicote_d["w"] if chicote_d else 0), max(H, chicote["h"], chicote_d["h"] if chicote_d else 0)
         pena = 0 if max(Wt / Ht, Ht / Wt) <= 2 else 1e6
         if melhor is None or Wt * Ht + pena < melhor[0]:
-            melhor = (Wt * Ht + pena, pos, H)
-    _, pos, H = melhor
+            melhor = (Wt * Ht + pena, pos, H, W)
+    _, pos, H, Wr = melhor
     colocados, contorno = set(), []
-    for b, bx, by in [(chicote, 0.0, 0.0)] + [(b, chicote["w"] + 2 + x, y) for b, x, y in pos]:
+    lista = [(chicote, 0.0, 0.0)] + [(b, chicote["w"] + 2 + x, y) for b, x, y in pos]
+    if chicote_d:     # coluna de conectores da direita, encostada na borda direita
+        lista.append((chicote_d, chicote["w"] + 2 + Wr + 2, 0.0))
+    for b, bx, by in lista:
         for ref, ang, ix, iy in b["itens"]:
             fps[ref].SetOrientationDegrees(ang)
             fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
@@ -497,6 +562,12 @@ def gerar(P=TRASEIRA):
         p = colocar(cx, cy, *d1) or colocar(cx, cy, *d2)
         if p is None:             # sem lugar: o furo vai para uma faixa nova na borda (cada lado cresce uma vez só)
             lado = "cima" if cy < (y0 + y1) / 2 else "baixo"
+            if lado == "cima" and any(b.get("modulo") for b in resto):
+                lado = "baixo"    # a borda de cima é da antena e do USB-C: a placa não cresce para cima
+                q = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0)
+                if q:             # cabe na borda de baixo sem crescer
+                    furos.append(q)
+                    continue
             if not cresceu[lado]:
                 if lado == "cima":
                     y0 -= 2 * R
@@ -512,15 +583,14 @@ def gerar(P=TRASEIRA):
         return (min(pcbnew.ToMM(b.GetLeft()) for b in bbs), min(pcbnew.ToMM(b.GetTop()) for b in bbs),
                 max(pcbnew.ToMM(b.GetRight()) for b in bbs), max(pcbnew.ToMM(b.GetBottom()) for b in bbs))
     nomes = {r: str(fp.GetFPID().GetLibItemName()) for r, fp in fps.items()}
-    grupos = [[fps[r]] for r in fps if nomes[r] in (ESP_KIT, "Modulo_Buck_PROVISORIO")]
+    grupos = [[fps[r]] for r in fps if nomes[r] == "Modulo_Buck_PROVISORIO"]   # o módulo ESP32 é SMD baixo e leve
     # (os porta-fusíveis ficam na borda, junto dos furos de canto: não ganham furo extra)
     extras = 0
     for grupo in grupos:
         a, b, c, d = caixa_de(grupo)
         cx, cy, k = (a + c) / 2, (b + d) / 2, R + 0.4
         cands = [(a - k, cy), (cx, b - k), (cx, d + k), (a - k, b - k), (a - k, d + k), (a + (c - a) / 4, b - k), (a + (c - a) / 4, d + k)]
-        if not (P.radio and str(grupo[0].GetFPID().GetLibItemName()) == ESP_KIT):
-            cands += [(c + k, cy), (c + k, b - k), (c + k, d + k)]       # lado da antena só na placa sem rádio
+        cands += [(c + k, cy), (c + k, b - k), (c + k, d + k)]
         for px, py in cands:
             if x0 + R <= px <= x1 - R and y0 + R <= py <= y1 - R and livre(px, py) and \
                     all(abs(px - fx) + abs(py - fy) > 10 for fx, fy in furos):
@@ -543,8 +613,6 @@ def gerar(P=TRASEIRA):
     r.SetWidth(pcbnew.FromMM(0.1))
     board.Add(r)
     plano_gnd(board, net_de(*P.gnd, "GND"))
-    if P.radio:
-        area_antena(board)
     caminho = P.pcb
     board.Save(caminho)
     preencher(caminho)

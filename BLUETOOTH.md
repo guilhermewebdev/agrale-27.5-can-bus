@@ -171,9 +171,10 @@ As funções que dependem de tela no painel (ligações, mensagens, navegação)
   - **Caixa da frente:** recebe direto pelo Bluetooth.
   - **Caixa traseira:** o app manda o arquivo para a frente, que repassa pela rede CAN (cerca de 1–2 minutos).
   - Só com **motor parado**, chave ligada e tensão da bateria boa; a luz de alerta pisca durante a gravação.
-- **Pelo USB da própria ESP32 (reserva):** com a caixa aberta e a **chave desligada** (a caixa alimenta a ESP32 pelo
-  pino 5V; ligar o USB com a caixa energizada põe duas fontes no mesmo 5 V). Funciona com a ESP32 soldada direto na
-  placa; o USB precisa ficar alcançável com a caixa aberta.
+- **Pelo USB-C da placa (reserva e primeira gravação):** cada caixa tem um USB-C na borda da placa, com conversor
+  USB-serial e gravação automática (como numa placa de desenvolvimento): `cargo espflash flash --monitor`. O USB entra
+  por um diodo, então pode ser ligado com a chave desligada (o USB alimenta só a parte de 5 V e 3,3 V para gravar) ou
+  ligada, sem duas fontes brigando no mesmo 5 V.
 
 ## Segurança
 

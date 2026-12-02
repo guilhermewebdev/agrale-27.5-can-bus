@@ -47,12 +47,28 @@ def freerouting():
     return jar
 
 
-def rotear(P=None, passes=300):
-    os.makedirs(ROTA, exist_ok=True)
+def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8)):
+    """Disposição + trilhas. Se nenhuma tentativa do Freerouting fechar a placa, refaz a disposição com um pouco mais
+    de espaço entre as peças (folga) e tenta de novo; no fim fica a melhor (as rotas ficam no cache, então é rápido)."""
+    import contextlib
+    import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
+    notas = []
+    for folga in folgas:
+        with contextlib.redirect_stdout(io.StringIO()):
+            nota = _rotear_uma(P, passes, tentativas, folga)
+        notas.append((nota, folga))
+        if nota == (0, 0):
+            break
+    _rotear_uma(P, passes, tentativas, min(notas)[1])
+
+
+def _rotear_uma(P, passes, tentativas, folga):
+    os.makedirs(ROTA, exist_ok=True)
+    import gerar_pcb
     PLACA = P.pcb
-    gerar_pcb.gerar(P)                     # parte sempre da disposição limpa (sem trilhas)
+    gerar_pcb.gerar(P, folga)              # parte sempre da disposição limpa (sem trilhas)
     board = pcbnew.LoadBoard(PLACA)
     classes(board, P)
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
@@ -77,17 +93,28 @@ def rotear(P=None, passes=300):
         board.Add(z); faixas.append(z)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
-    chave = hashlib.sha256(open(dsn, "rb").read() + str(passes).encode()).hexdigest()[:16]   # mesma disposição e mesmas passadas = mesma rota
-    ses = os.path.join(ROTA, chave + ".ses")
-    if not os.path.exists(ses):
-        freerouting()
-        cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM, "java", "-jar", "freerouting.jar",
-               "-de", P.nome + ".dsn", "-do", "saida.ses", "-mp", str(passes), "--gui.enabled=false"]
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)
-        saida = os.path.join(ROTA, "saida.ses")
-        assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
-        shutil.move(saida, ses)
+    import re
+    melhor = None
+    for np in (passes, *tentativas):      # se sobrar ligação sem rota, tenta de novo com mais passadas
+        chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode()).hexdigest()[:16]   # mesma disposição e passadas = mesma rota
+        ses = os.path.join(ROTA, chave + ".ses")
+        if not os.path.exists(ses):
+            freerouting()
+            cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM, "java", "-jar", "freerouting.jar",
+                   "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "-mp", str(np), "--gui.enabled=false"]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)
+            saida = os.path.join(ROTA, f"saida-{P.nome}.ses")
+            assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
+            shutil.move(saida, ses)
+        arq = os.path.join(ROTA, chave + ".log")
+        fim = re.findall(r"\((\d+) unrouted and (\d+) violations\)", open(arq).read() if os.path.exists(arq) else "")
+        nota = (int(fim[-1][1]), int(fim[-1][0])) if fim else (0, 0)     # violações pesam mais que ligação sem rota
+        if melhor is None or nota < melhor[0]:
+            melhor = (nota, chave, ses)
+        if nota == (0, 0):
+            break
+    _, chave, ses = melhor                  # fica a melhor tentativa, não a última
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"
     remover_pontas_soltas(board)
     for z in faixas:
@@ -102,6 +129,7 @@ def rotear(P=None, passes=300):
     import re
     m = re.findall(r"\((\d+) unrouted and (\d+) violations\)", log)
     print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
+    return melhor[0]
 
 
 
@@ -109,7 +137,7 @@ def remover_pontas_soltas(board):
     """Apaga pedaços de trilha que o Freerouting às vezes deixa com uma ponta solta (sem pad, via ou outra trilha):
     não ligam nada e o DRC acusa como "track_dangling". Repete até não sobrar nenhum."""
     def chave(p):
-        return (round(p.x / 1000), round(p.y / 1000))          # 1 µm
+        return (round(p.x / 10000), round(p.y / 10000))        # 10 µm (pontas quase coincidentes contam como ligadas)
     while True:
         pontos = {}
         for t in board.GetTracks():
@@ -128,6 +156,16 @@ def remover_pontas_soltas(board):
                         and not any(o is not t and o.GetLayer() == t.GetLayer() and o.HitTest(p) for o in board.GetTracks()
                                     if o.GetClass() != "PCB_VIA"):          # junção em T no meio de outra trilha
                     soltas.append(t); break
+        # via inútil: as trilhas que chegam nela estão todas numa face só (ou nenhuma) e ela não está em pad nenhum
+        faces = {}
+        for t in board.GetTracks():
+            if t.GetClass() != "PCB_VIA":
+                for p in (t.GetStart(), t.GetEnd()):
+                    faces.setdefault(chave(p), set()).add(t.GetLayer())
+        for t in board.GetTracks():
+            if t.GetClass() == "PCB_VIA":
+                if len(faces.get(chave(t.GetPosition()), set())) <= 1 and not any(pd.HitTest(t.GetPosition()) for pd in pads):
+                    soltas.append(t)
         if not soltas:
             return
         for t in soltas:

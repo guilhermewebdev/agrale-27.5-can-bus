@@ -1,6 +1,6 @@
 # Versão com rede CAN
 
-Duas caixas, cada uma com uma placa ESP32-PICO-KIT V4.1 (chip ESP32-PICO-D4, o mesmo modelo nas duas), ligadas por uma rede CAN.
+Duas caixas, cada uma com um módulo ESP32-WROOM-32E soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
 As placas são `kicad/agrale.kicad_pcb` (traseira) e `kicad/frente/frente.kicad_pcb` (frente).
 
@@ -47,15 +47,17 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 
 | Caixa | Conector | Liga em |
 |---|---|---|
-| traseira | J1 DT04-12PA | sensores, luzes da rabeta, ventoinha, comando da ignição |
-| traseira | J2 DT04-6P | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator e AUX (pino 4: sensor de presença e botão de ignição, pelo fusível F7 de 5 A da caixa; pino 6 livre) |
-| traseira | J3 DTP04-2P | cabo da bateria (BAT+ pelo fusível principal, GND) |
-| traseira | J6 M12 5 pinos | cabo CAN |
-| frente | J4 DT04-12PA | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
+| traseira | J1 Mini-Fit Jr. 12 vias | sensores, luzes da rabeta, ventoinha, comando da ignição |
+| traseira | J2 Mini-Fit Jr. 6 vias | alimentação da frente (FRENTE_12V), mostrador, buzina, sinal do estator e AUX (pino 4: sensor de presença e botão de ignição, pelo fusível F7 de 5 A da caixa; pino 6 livre) |
+| traseira | J3 soldado (2,5 mm²) | cabo da bateria (BAT+ pelo fusível principal, GND) |
+| traseira | J6 M12 5 pinos na parede → Mini-Fit Jr. 6 vias na placa | cabo CAN |
+| frente | J4 Mini-Fit Jr. 12 vias | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
 | painel | X_ALERTA DT04-2P | luz de alerta (+ ACC_F, − alerta) |
-| frente | J5 DT04-3P | tronco: FRENTE_12V, GND, corta-corrente |
-| frente | J7 / J8 | farol (alto/baixo) / luz de posição — encaixe direto |
-| frente | J13 / J14 | setas dianteiras esquerda / direita — encaixe direto |
+| frente | J5 Mini-Fit Jr. 4 vias | tronco: FRENTE_12V, GND, corta-corrente |
+| frente | J7 / J8 | farol (alto/baixo) / luz de posição — o cabo entra por prensa-cabo e encaixa no Mini-Fit |
+| frente | J13 / J14 | setas dianteiras esquerda / direita — idem |
+
+Os conectores das caixas são **Molex Mini-Fit Jr.** de ângulo reto, com trava, na borda da placa. O chicote e os cabos dos componentes entram na caixa por **prensa-cabos com inserto de vários furos** (um furo por fio; prensa-cabo comum só veda cabo redondo) e encaixam na placa. Terminais HCS aceitam até 16 AWG (1,3 mm²): nos fios de 1,5 mm² (ventoinha, FRENTE_12V e GND da frente) usar 16 AWG no trecho do conector.
 | frente | J9 / J10 | punho esquerdo (Crosser 150) — encaixe direto |
 | frente | J11 | punho direito (freio dianteiro, corta-corrente) — encaixe direto |
 | frente | J12 M12 5 pinos | cabo CAN |
@@ -102,7 +104,7 @@ Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entr
 
 ## Pinos do ESP32
 
-Mesmos 19 sinais disponíveis na placa (GPIO6–11, 16 e 17 não existem no PICO-D4).
+Mesmos 19 sinais nas duas caixas (GPIO6–11 são da memória do módulo; GPIO1/3 ficam para o USB-C de gravação).
 
 | GPIO | Traseira | Frente |
 |---|---|---|
@@ -175,6 +177,6 @@ no 74HC595 e o J4 tem pinos livres.
 
 - Firmware das duas placas (não começado); os alertas acima são a especificação.
 - Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
-- Placa ESP32: é a **Espressif ESP32-PICO-KIT V4.1** nas duas caixas (footprint com as medidas reais: 52 × 20,3 mm, 2 × 17 pinos a 17,78 mm). Ela recebe 5 V da caixa: não ligar o USB com a caixa energizada (para gravar, desligar a chave ou tirar a placa). Pinos livres para o futuro: GPIO2, GPIO5, GPIO9, GPIO10, GPIO37 e GPIO38 (estes dois só entrada, com ADC1); evitar o GPIO12 (precisa estar em 0 ao ligar).
+- ESP32: **módulo ESP32-WROOM-32E-N4** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela) e **USB-C de gravação** na placa (CH340C, gravação automática). O USB entra por um diodo: pode ficar ligado com a caixa energizada. Códigos LCSC do módulo e do circuito USB a conferir. As duas ESP32-PICO-KIT compradas ficam para desenvolver o firmware na bancada. Pinos livres: GPIO2, GPIO5, GPIO16, GPIO17 (evitar o GPIO12).
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

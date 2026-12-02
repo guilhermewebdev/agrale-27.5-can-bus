@@ -36,23 +36,23 @@ ORIG = g.Tabela()                              # tabela com a numeração local 
 comp, profet = ORIG.comp, ORIG.profet
 FRENTE = ORIG                                  # trocada pela tabela renumerada no fim do módulo
 
-# ------------------------------------------------------------------ conectores (rabichos soldados na placa)
-comp("J4", "Connector_Generic:Conn_01x12", "Fios soldados com ancoragem (rabicho do DT04-12PA, chicote do painel)", 0, 0, {
+# ------------------------------------------------------------------ conectores (Mini-Fit Jr. na borda da placa)
+comp("J4", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: chicote do painel", 0, 0, {
     "1": "SETA_E", "2": "SETA_D", "3": "ACC_F", "4": "RESERVA", "5": "IND_OLEO", "6": "IND_NEUTRO", "7": "FAROL_ALTO", "8": "POSICAO",
     "9": "IND_ALERTA", "10": None, "11": None, "12": None})
-comp("J5", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (rabicho do DT04-3P, tronco para o centro)", 0, 0, {
+comp("J5", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): tronco para o centro", 0, 0, {
     "1": "FRENTE_12V", "2": "GND", "3": "CDI_CORTE"})
 # farol, setas dianteiras e punhos encaixam direto na caixa (DT04 de painel); o corta-corrente só atravessa a placa
-comp("J7", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (DT04-3P: farol)", 0, 0, {"1": "FAROL_ALTO", "2": "GND", "3": "FAROL_BAIXO"})
-comp("J8", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (DT04-2P: luz de posição)", 0, 0, {"1": "GND", "2": "POSICAO"})
-comp("J9", "Connector_Generic:Conn_01x03", "Fios soldados com ancoragem (DT04-3P: punho esquerdo)", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
-comp("J10", "Connector_Generic:Conn_01x06", "Fios soldados com ancoragem (DT04-6P: punho esquerdo)", 0, 0, {
+comp("J7", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): farol", 0, 0, {"1": "FAROL_ALTO", "2": "GND", "3": "FAROL_BAIXO"})
+comp("J8", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: luz de posição", 0, 0, {"1": "GND", "2": "POSICAO"})
+comp("J9", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): punho esquerdo", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
+comp("J10", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: punho esquerdo", 0, 0, {
     "1": None, "2": "SEL_ALTO", "3": "SW_SETA_D", "4": "SW_SETA_E", "5": "ACC_F", "6": "SW_BUZINA"})
-comp("J11", "Connector_Generic:Conn_01x04", "Fios soldados com ancoragem (DT04-4P: punho direito)", 0, 0, {
+comp("J11", "Connector_Generic:Conn_01x04", "Mini-Fit Jr. 4 vias: punho direito", 0, 0, {
     "1": "ACC_F", "2": "FREIO_D", "3": "GND", "4": "CDI_CORTE"})
-comp("J13", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (DT04-2P: seta dianteira esquerda)", 0, 0, {"1": "SETA_E", "2": "GND"})
-comp("J14", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (DT04-2P: seta dianteira direita)", 0, 0, {"1": "SETA_D", "2": "GND"})
-comp("J12", "Connector_Generic:Conn_01x05", "Fios soldados com ancoragem (rabicho do conector M12 de painel, rede CAN)", 0, 0, {
+comp("J13", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira esquerda", 0, 0, {"1": "SETA_E", "2": "GND"})
+comp("J14", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira direita", 0, 0, {"1": "SETA_D", "2": "GND"})
+comp("J12", "Connector_Generic:Conn_01x05", "Mini-Fit Jr. 6 vias (5 usadas): rabicho do conector M12 da rede CAN", 0, 0, {
     "1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
 comp("C180", "Device:C", "100nF", 0, 0, {"1": "CAN_MALHA", "2": "GND"})        # malha aterrada só na traseira (aqui só em RF)
@@ -68,7 +68,6 @@ comp("U1", "Agrale:Buck_5V", "Módulo buck 5V, entrada ≥ 40V (ex.: LM2596HV)",
 comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
 comp("C21", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("#FLG04", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
-comp("#FLG05", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+3V3"})
 # ------------------------------------------------------------------ chaves automotivas (PROFET+2 BTS7008-1EPP, VS = FRENTE_12V)
 # farol baixo à prova de falha: entrada puxada para ligado pelo 12 V da placa (+12F, divisor 10k/4,7k);
 # o ESP32 (BAIXO_CTL -> Q43) desliga para a luz de posição (motor parado) ou quando o seletor está no alto
@@ -136,11 +135,11 @@ comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
 comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 comp("SW1", "Switch:SW_Push", "CAL (GPIO0/BOOT)", 0, 0, {"1": "CAL", "2": "GND"})
 ORIG.can("U11", "C150", "C151", "R160", "R161", "C152", "D11")
-_ESP = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "GPIO34": "SETA_SENSE", "GPIO35": "ADC_VBAT_F", "GPIO32": "ENT_ALTO",
+_ESP = {"GPIO34": "SETA_SENSE", "GPIO35": "ADC_VBAT_F", "GPIO32": "ENT_ALTO",
         "GPIO33": "ENT_SETA_E", "GPIO36": "TEMP_CAIXA", "GPIO39": "ENT_FREIO_D", "GPIO4": "SETA_E_CTL", "GPIO13": "SETA_D_CTL",
         "GPIO18": "SR_CLK", "GPIO19": "SR_LATCH", "GPIO21": "CAN_TX", "GPIO22": "CAN_RX", "GPIO23": "SR_DADOS",
         "GPIO25": "ALTO_CTL", "GPIO26": "BAIXO_CTL", "GPIO27": "ENT_SETA_D", "GPIO14": "POSICAO_CTL", "GPIO0": "CAL", "GPIO15": "ENT_BUZINA"}
-comp("U2", "Agrale:ESP32-PICO-D4_Placa", "ESP32-PICO-D4 (placa)", 0, 0, {str(i + 1): _ESP[n] for i, n in enumerate(g.ESP_ESQ + g.ESP_DIR)})
+ORIG.esp32(_ESP)
 
 NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do farol. Alimentação FRENTE_12V pelo fusível F3 (15 A) da caixa traseira, "
         "depois da ignição; ESP32 pelo mesmo conjunto de proteção da traseira (D1, TVS, ferrite, buck). "
@@ -156,19 +155,20 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
         "os estados vêm da caixa traseira pela rede. O mostrador de combustível e a buzina ficam no quadro (aba do tanque) e são da caixa traseira; "
         "o botão da buzina é uma entrada daqui (Q54), enviada pela rede. "
         "Rede CAN: U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11. "
-        "Conectores na parede da caixa, com rabichos de fio GXL soldados na placa (furo de ancoragem): J4 DT04-08PA (chicote do painel), "
-        "J5 DT04-3P (tronco: FRENTE_12V, terra, corta-corrente), J12 M12 (cabo CAN próprio; malha no terra só por C180), "
-        "e o farol (J7, J8), as setas dianteiras (J13, J14) e os punhos (J9, J10, J11) encaixam direto, sem chicote. O corta-corrente (J11 -> J5) só atravessa a placa.")
+        "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava nas bordas esquerda e direita da placa: J4 (chicote do painel), "
+        "J5 (tronco: FRENTE_12V, terra, corta-corrente), J12 (rabicho do M12 de painel da rede CAN; malha no terra só por C180), "
+        "e os cabos do farol (J7, J8), das setas dianteiras (J13, J14) e dos punhos (J9, J10, J11), que entram na caixa por prensa-cabo e encaixam direto, sem chicote. "
+        "O corta-corrente (J11 -> J5) só atravessa a placa. ESP32: módulo ESP32-WROOM-32E na borda de cima, com a antena para fora, e USB-C de gravação.")
 PENDENCIAS = [
     "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel pelo 74HC595, botão da buzina pela rede, comportamento com a rede perdida (REDE-CAN.md).",
     "U1 (módulo buck): footprint provisório; medir o módulo real.",
-    "U2 (ESP32-PICO-KIT V4.1): a placa recebe 5 V da caixa pelo pino 5V; não ligar o USB com a caixa energizada (duas fontes no mesmo 5 V). Para gravar, desligar a chave ou tirar a placa das barras.",
+    "U2: módulo ESP32-WROOM-32E soldado pela JLCPCB; gravar pelo USB-C (J20) com a chave desligada ou pelo Bluetooth (OTA). Antena na borda da placa, sem cobre embaixo.",
 ]
 BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: farol, punhos e setas encaixam direto)"), (83.82, 241.3, 190.5, 269.24, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 236.22, "Comandos dos punhos (inclui o botão da buzina)"),
           (198.12, 30.48, 266.7, 220.98, "Painel (74HC595: luzes de reserva, óleo e neutro)"),
-          (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"), (332.74, 30.48, 424.18, 165.1, "ESP32: 3,3 V e gravação por USB-C"),
           (431.8, 30.48, 556.26, 360.68, "Chaves automotivas (PROFET+2): farol baixo/alto, posição, setas, ACC_F")]
 
 
@@ -204,12 +204,8 @@ def desenhar(globais):
         for pn in ("1", "2", "3"):
             E(f"{q}.{pn}", 2.54)
     # ESP32 e medições
-    D.por("U2", "1", 289.56, 96.52)
-    for p in range(1, len(g.ESP_ESQ) + len(g.ESP_DIR) + 1):
-        if D.c["U2"]["pinos"][str(p)]:
-            E(f"U2.{p}", 5.08)
-        else:
-            D.nc(f"U2.{p}")
+    pd.ci(D, "U2", "3", 289.56, 96.52)
+    pd.gravacao(D, 337.82, 40.64)
     pd.em_linha(D, ("R71", "R72", "C71", "R130", "R131"), 279.4, 175.26)
     pd.em_linha(D, ("C92",), 279.4, 198.12)
     D.por("SW1", "1", 289.56, 213.36)
@@ -241,7 +237,7 @@ def desenhar(globais):
     pd.em_linha(D, ("R117", "R118"), 449.58, y, passo=12.7)
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
-    for i, fl in enumerate(("#FLG04", "#FLG05")):
+    for i, fl in enumerate(("#FLG04",)):
         D.por(fl, "1", 510.54 + 10.16 * i, 353.06)
         E(fl + ".1", direcao=(0, 1))
     faltam = [f"{c['ref']}.{p}" for c in ORIG for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
@@ -299,12 +295,12 @@ def blocos():
 def _blocos():
     chave = lambda u, extra: [u] + extra
     return [
-        (4, [[("CHICOTE", 16, ["J5", "J12", "J4", "J7", "J8", "J13", "J14", "J9", "J10", "J11"])]]),
+        (4, [[("CHICOTE", 16, ["J4", "J12", "J10", "J5", "J11"])], [("CHICOTE D", 16, ["J7", "J9", "J8", "J13", "J14"])]]),
         (22, [[("FAROL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "Q43", "R46", "R47", "U4", "R101", "C81", "R107", "R111"]))],
               [("POSIÇÃO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
                ("ACC_F", 30, chave("U8", ["R119", "C85", "R120", "R121", "R122"]))],
               [("SETAS", 30, ["U6", "U7", "R103", "C83", "R113", "R114", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])]]),
-        (88, [[("ESP32", 60, ["U2", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
+        (88, [[("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R63", "C64", "Q60", "R64", "Q61", "R65", "C21", "SW1", "R71", "R72", "C71", "R130", "R131", "C92"])],
               [("CAN", 30, ["U11", "C150", "C151", "R160", "R161", "C152", "D11", "R180", "C180"]),
                ("COMANDOS", 30, [f"R{n}" for n in range(140, 160)] + ["Q50", "Q51", "Q52", "Q53", "Q54"])],
               [("PAINEL", 30, ["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49",

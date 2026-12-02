@@ -17,7 +17,7 @@
   "J1": {
    "descricao": "Caixa traseira (PCB) — sensores, luzes da rabeta e comando da ignição",
    "pinos": 12,
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL 1,5 mm² soldado na placa (furo de ancoragem) e preso na caixa antes do conector",
+   "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2012 com terminais HCS (16–24 AWG) — a ventoinha (pino 12) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)",
    "caixa": "traseira"
   },
   "X_MOSTRADOR": {
@@ -167,7 +167,7 @@
   "J3": {
    "descricao": "Caixa traseira — cabo da bateria (BAT+ e GND, separado do chicote)",
    "pinos": 2,
-   "modelo": "Deutsch DTP06-2S no chicote ↔ DTP04-2P (25 A) com flange na caixa; rabicho GXL 2,5 mm² soldado na placa (furo de ancoragem) e preso na caixa antes do conector",
+   "modelo": "Cabo da bateria (2,5 mm²) soldado na placa com furo de ancoragem; entra na caixa por prensa-cabo próprio",
    "caixa": "traseira"
   },
   "MASSA_MOTOR": {
@@ -183,13 +183,13 @@
    "livres": [
     6
    ],
-   "modelo": "Deutsch DT06-6S no chicote ↔ DT04-6P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
+   "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2006 com terminais HCS (16–24 AWG) — FRENTE_12V (pino 1) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J4": {
    "descricao": "Caixa da frente — chicote do painel (indicadores, iluminação e luz de alerta)",
    "pinos": 12,
    "caixa": "frente",
-   "modelo": "Deutsch DT06-12S no chicote ↔ DT04-12PA com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2012 com terminais HCS (16–24 AWG); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)",
    "livres": [
     10,
     11,
@@ -200,26 +200,26 @@
    "descricao": "Caixa da frente — tronco para o centro: alimentação, terra e corta-corrente",
    "pinos": 3,
    "caixa": "frente",
-   "modelo": "Deutsch DT06-3S no chicote ↔ DT04-3P com flange na parede da caixa; rabicho GXL soldado na placa (furo de ancoragem)"
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2004 com terminais HCS (16–24 AWG) — 3 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J7": {
    "descricao": "Caixa da frente — farol (alto/baixo)",
    "pinos": 3,
-   "modelo": "Deutsch DT04-3P com flange na parede da caixa da frente; o plugue DT06-3S do farol encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava; 3 usadas); o cabo do farol entra na caixa por prensa-cabo e recebe o plugue 39-01-2004 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
   "J8": {
    "descricao": "Caixa da frente — luz de posição do farol",
    "pinos": 2,
-   "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da luz de posição encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (ângulo reto, com trava; 2 usadas); o cabo da luz de posição entra na caixa por prensa-cabo e recebe o plugue 39-01-2002 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
   "J9": {
    "descricao": "Caixa da frente — punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
    "pinos": 3,
-   "modelo": "Deutsch DT04-3P com flange na parede da caixa da frente; o plugue DT06-3S do punho esquerdo (Crosser 150) encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava; 3 usadas); o cabo do punho esquerdo (setas e seletor) entra na caixa por prensa-cabo e recebe o plugue 39-01-2004 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
@@ -229,14 +229,14 @@
    "livres": [
     1
    ],
-   "modelo": "Deutsch DT04-6P com flange na parede da caixa da frente; o plugue DT06-6S do punho esquerdo (Crosser 150) encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (ângulo reto, com trava; 6 usadas); o cabo do punho esquerdo (farol, setas e buzina) entra na caixa por prensa-cabo e recebe o plugue 39-01-2006 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
   "J11": {
    "descricao": "Caixa da frente — punho direito (freio dianteiro e corta-corrente)",
    "pinos": 4,
-   "modelo": "Deutsch DT04-4P com flange na parede da caixa da frente; o plugue DT06-4S do punho direito encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava; 4 usadas); o cabo do punho direito entra na caixa por prensa-cabo e recebe o plugue 39-01-2004 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
@@ -247,7 +247,7 @@
    "livres": [
     2
    ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR"
+   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Mini-Fit Jr. de 6 vias na placa (5 usadas)"
   },
   "J12": {
    "descricao": "Caixa da frente — rede CAN (cabo próprio)",
@@ -256,19 +256,19 @@
    "livres": [
     2
    ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR"
+   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Mini-Fit Jr. de 6 vias na placa (5 usadas)"
   },
   "J13": {
    "descricao": "Caixa da frente — seta dianteira esquerda",
    "pinos": 2,
-   "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (ângulo reto, com trava; 2 usadas); o cabo da seta dianteira esquerda entra na caixa por prensa-cabo e recebe o plugue 39-01-2002 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },
   "J14": {
    "descricao": "Caixa da frente — seta dianteira direita",
    "pinos": 2,
-   "modelo": "Deutsch DT04-2P com flange na parede da caixa da frente; o plugue DT06-2S da seta encaixa direto, sem chicote; rabicho GXL soldado na placa (furo de ancoragem)",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (ângulo reto, com trava; 2 usadas); o cabo da seta dianteira direita entra na caixa por prensa-cabo e recebe o plugue 39-01-2002 com terminais HCS, sem chicote nem Deutsch",
    "caixa": "frente",
    "direto": true
   },

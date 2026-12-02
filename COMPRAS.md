@@ -3,7 +3,7 @@
 Tudo o que falta comprar para montar o sistema, para fechar **um pedido só** (AliExpress ou equivalente) e economizar frete.
 As placas (PCB com as peças SMD) vão num pedido separado da JLCPCB, que vem de qualquer forma em outro envio.
 
-**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1, mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
+**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (ficam para desenvolver o firmware na bancada; nas caixas vai o módulo ESP32-WROOM-32E montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
 sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoinha e sensores originais.
 
 ## Pedido único
@@ -17,28 +17,42 @@ sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoin
 | **Mostrador de marcha** que lê **um fio por posição** (N, 1–6) ligado à massa | 1 | **não** o de sensores magnéticos na alavanca. Conferir que a entrada N aceita 12 V |
 | **Luz de alerta**: sinaleiro LED vermelho 12 V, 12 mm, IP67, **alto brilho** | 1 (+1 reserva) | liso ou com "!" |
 
-### Conectores Deutsch DT (vedados, contatos tamanho 16)
+### Conectores Deutsch DT (entre o chicote e os componentes; contatos tamanho 16)
 
-Cada par = plugue **DT06** (lado do chicote) + receptáculo **DT04** (lado do componente ou da caixa), **com as travas (wedgelock)**:
+Cada par = plugue **DT06** (lado do chicote) + receptáculo **DT04** (lado do componente), **com as travas (wedgelock)**:
 W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress costumam vir com travas e contatos.
+As caixas não usam Deutsch: o chicote entra por prensa-cabo e encaixa nos Mini-Fit da placa (abaixo).
 
-| Tamanho | Pares | Dos quais DT04 **com flange** (parede das caixas) |
-|---|---|---|
-| 2 vias | 15 | 3 (J8 luz de posição, J13 e J14 setas dianteiras) |
-| 3 vias | 6 | 3 (J5 tronco, J7 farol, J9 punho esquerdo) |
-| 4 vias | 3 | 1 (J11 punho direito) |
-| 6 vias | 5 | 2 (J2 caixa traseira, J10 punho esquerdo) |
-| 8 vias (DT06-08SA / DT04-08PA) | 1 | — (sensor de marcha) |
-| 12 vias (DT06-12S(A) / DT04-12PA) | 3 | 2 (J1 caixa traseira, J4 caixa da frente) |
-| **DTP 2 vias** 25 A (DTP06-2S / DTP04-2P) | 1 | 1 (J3, cabo da bateria) |
+| Tamanho | Pares |
+|---|---|
+| 2 vias | 12 |
+| 3 vias | 3 |
+| 4 vias | 2 |
+| 6 vias | 3 |
+| 8 vias (DT06-08SA / DT04-08PA) | 1 (sensor de marcha) |
+| 12 vias (DT06-12SA / DT04-12PA) | 1 (mostrador de marcha) |
 
 | Contatos e acessórios | Qtd. | Observação |
 |---|---|---|
-| Contato fêmea (soquete) tamanho 16, 0462-201-16141 | 150 | 134 cavidades + reserva |
-| Contato macho (pino) tamanho 16, 0460-202-16141 | 150 | idem |
-| Contatos DTP tamanho 12 (macho e fêmea) | 4 de cada | J3 |
+| Contato fêmea (soquete) tamanho 16, 0462-201-16141 | 100 | 79 cavidades + reserva |
+| Contato macho (pino) tamanho 16, 0460-202-16141 | 100 | idem |
 | Tampão de cavidade **114017** | 10 | 7 cavidades vazias + reserva |
 | Alicate de crimpar Deutsch (tipo HDT-48-00) | 1 | se ainda não tiver |
+
+### Entrada do chicote nas caixas (Molex Mini-Fit Jr. + prensa-cabos)
+
+Os conectores de placa (Mini-Fit Jr. de ângulo reto com pinos de fixação, 5569-xxA2) vão na placa: montagem manual ou THT
+da JLCPCB. No chicote vai o **plugue** com **terminais HCS** (aceitam 16–24 AWG; nos fios de 1,5 mm² usar 16 AWG no trecho do conector).
+
+| Item | Qtd. | Observação |
+|---|---|---|
+| Conector de placa Mini-Fit Jr. **12 vias** ângulo reto com pinos (5569-12A2) + plugue 39-01-2120 | 2 | J1 (traseira), J4 (frente) |
+| Mini-Fit Jr. **6 vias** (5569-06A2) + plugue 39-01-2060 | 4 | J2, J6 (traseira); J10, J12 (frente) |
+| Mini-Fit Jr. **4 vias** (5569-04A2) + plugue 39-01-2040 | 4 | J5, J7, J9, J11 (frente) |
+| Mini-Fit Jr. **2 vias** (5569-02A2) + plugue 39-01-2020 | 3 | J8, J13, J14 (frente) |
+| Terminal fêmea Mini-Fit **HCS** (16–20 AWG) | 100 | 70 vias + reserva |
+| Alicate para terminais Mini-Fit (Molex 63819-0900 ou genérico compatível) | 1 | |
+| **Prensa-cabo com inserto de vários furos** (furos de ~2,5–3 mm para fio GXL), IP68 | ~3 na traseira, ~5 na frente | ex.: M25 com 12 furos (J1, J4, punho esquerdo), M20 com 4–6 furos (J2, tronco J5, farol, punho direito), M16 com 2 furos (cabo da bateria J3, setas); fio solto num prensa-cabo comum **não veda** |
 
 ### Rede CAN
 
@@ -52,7 +66,6 @@ W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress co
 | Item | Qtd. | Observação |
 |---|---|---|
 | Módulo **buck 5 V** com entrada ≥ 40 V (ex.: LM2596**HV**, "4,5–60 V") | 2 (+1) | provisório; medir o módulo comprado para o footprint |
-| Barra de pinos **fêmea** 1 × 17 de pino torneado **com contato de ouro**, passo 2,54 mm | 4 | **só se a ESP32 não for soldada direto** (recomendado: soldar os pinos da ESP32 na placa, sem barra, por causa da vibração) |
 | Botão táctil 6 × 6 mm THT | 2 | botão CAL |
 | Porta-fusível mini (ATM) de placa **Keystone 3568** | 4 | ou pedir na JLCPCB (LCSC C5249699) |
 | Fusível mini (ATM) **10 A** | 2 (+2) | F2, F6 |
@@ -67,8 +80,8 @@ W2S/W2P, W3S/W3P, W4S/W4P, W6S/W6P, W8S/W8P, W12S/W12P. Os kits do AliExpress co
 | Fusível ATO/ATC **25 A** | 2 | |
 | Fio automotivo (GXL/TXL; ou PVC 105 °C longe do motor) **0,5 mm²** (20 AWG) | ~60 m em várias cores | kit de 10 cores; a cor exata de cada fio está na montagem do chicote |
 | Fio **0,75 mm²** (18 AWG) | ~25 m (preto + 3–4 cores) | |
-| Fio **1,0 mm²** (16 AWG) | ~5 m | |
-| Fio **1,5 mm²** (14 AWG) | ~20 m (preto, amarelo e outras) | inclui os rabichos J1 |
+| Fio **1,0–1,3 mm²** (16 AWG) | ~8 m | inclui as pontas de 16 AWG nos Mini-Fit (ventoinha, FRENTE_12V, GND da frente) |
+| Fio **1,5 mm²** (14 AWG) | ~20 m (preto, amarelo e outras) | ventoinha, alimentação da frente e terras grossos |
 | Fio **2,5 mm²** (12 AWG) vermelho e preto | ~3 m de cada | bateria e J3 |
 | Termorretrátil **com cola 3:1**, sortido | 1 kit | emendas e conectores |
 | Luva de emenda sem isolamento (0,5–1,5 / 1,5–2,5 / 4–6 mm²) | 1 kit | 13 emendas |

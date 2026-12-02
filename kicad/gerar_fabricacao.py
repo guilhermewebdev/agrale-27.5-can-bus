@@ -14,14 +14,21 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699"}
-FIACAO = set(gp.FIOS.values())   # não são peças: só pontos de solda na placa
+LCSC = {"BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+        # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
+        "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
+        "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
+FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")}   # não são peças: só pontos de solda na placa
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "Modulo_Buck_PROVISORIO", "ESP32-PICO-KIT_V4.1"}
+          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13))}
 
 
 def especificacao(c, fp):
     lib, val = c["lib"].split(":")[1], c["valor"]
+    if fp.startswith("MiniFit_"):
+        n = int(fp.split("_")[1][:-1]); m = n + n % 2
+        return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (39-30-10{m:02d} ou equivalente)"
+                + (f"; usa {n} vias" if n != m else "") + f"; plugue 39-01-20{m:02d} + terminais HCS (16–24 AWG)")
     tam = fp.split("_")[1] if fp.startswith(("R_", "C_", "L_")) else ""
     if lib == "R":
         if "0.5W" in val:
@@ -32,7 +39,7 @@ def especificacao(c, fp):
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
-        "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
+        "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
         "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0805", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
@@ -41,7 +48,9 @@ def especificacao(c, fp):
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
-        "ESP32-PICO-D4_Placa": "Placa Espressif ESP32-PICO-KIT V4.1 (sua) + 2 barras de pinos fêmea 1 × 17, 2,54 mm",
+        "ESP32-WROOM-32E": "Módulo Espressif ESP32-WROOM-32E-N4 (4 MB, antena na placa), soldado na placa",
+        "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
+        "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos, HRO TYPE-C-31-M-12", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
 
 

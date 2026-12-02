@@ -84,6 +84,22 @@ class Desenho:
         self.ligados.add(alvo)
 
 
+
+def gravacao(D, x0, y0):
+    """Módulo ESP32 sem placa de desenvolvimento: 3,3 V (U20), USB-C (J20) com conversor USB-serial (U21) e a
+    gravação automática (Q60/Q61). Ocupa ~85 × 110 mm a partir de (x0, y0)."""
+    E = D.etiqueta
+    em_linha(D, ("C60", "C61", "C62", "C63", "R60"), x0 + 5.08, y0 + 5.08)
+    ci(D, "U20", "3", x0 + 60.96, y0 + 10.16)
+    ci(D, "J20", "A4", x0 + 30.48, y0 + 33.02)
+    ci(D, "U21", "1", x0 + 66.04, y0 + 76.2)
+    em_linha(D, ("R61", "R62", "R63", "C64", "D20"), x0 + 5.08, y0 + 86.36)
+    em_linha(D, ("R64", "R65"), x0 + 60.96, y0 + 86.36)
+    for i, q in enumerate(("Q60", "Q61")):
+        D.por(q, "1", x0 + 20.32 + 30.48 * i, y0 + 111.76)
+        for pn in ("1", "2", "3"):
+            E(f"{q}.{pn}", 2.54)
+
 OUTP = ("8", "9", "10", "11", "12", "13", "14")
 
 
@@ -261,14 +277,8 @@ def desenhar(pcb, globais):
     for rr in ("R70", "R73"):
         E(rr + ".1", direcao=(0, -1)); E(rr + ".2")
     # ======================= ESP32
-    D.por("U2", "1", 289.56, 96.52)
-    for p in range(1, len(g.ESP_ESQ) + len(g.ESP_DIR) + 1):
-        if D.c["U2"]["pinos"][str(p)]:
-            E(f"U2.{p}", 5.08)
-        else:
-            D.nc(f"U2.{p}")
-    D.por("C21", "1", 289.56, 152.4)
-    E("C21.1", direcao=(0, -1)); E("C21.2")
+    ci(D, "U2", "3", 289.56, 96.52)
+    gravacao(D, 93.98, 228.6)
     # ======================= Rede CAN e entradas (área da esquerda, abaixo dos conectores)
     can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
     em_linha(D, ("R180", "R181"), 167.64, 116.84)
@@ -309,7 +319,7 @@ def desenhar(pcb, globais):
     D.por("D8", "1", 474.98, y + 3.81, rot=90)
     E("D8.1", direcao=(0, -1)); E("D8.2")
     E((xc - 12.7, 55.88 + 3 * 50.8 - 2.54), rede="U6_IN", direcao=(0, -1))   # entrada de U6 (recebe também o comparador)
-    for i, fl in enumerate(("#FLG01", "#FLG02", "#FLG03")):
+    for i, fl in enumerate(("#FLG01", "#FLG02")):
         D.por(fl, "1", 510.54 + 10.16 * i, 281.94)
         E(fl + ".1", direcao=(0, 1))
     # Reserva da ventoinha: comparador independente do ESP32
@@ -338,15 +348,15 @@ def desenhar(pcb, globais):
 
 PENDENCIAS = [
     "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
-    "J1/J2/J3: fios do chicote soldados na placa com furo de ancoragem; trava (prensa-cabo/abraçadeira) na caixa antes dos conectores Deutsch da parede.",
+    "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2), o cabo da bateria (J3) e o M12 da rede CAN (J6) na parede.",
     "U1 (módulo buck): footprint provisório; medir o módulo real.",
-    "U2 (ESP32-PICO-KIT V4.1): a placa recebe 5 V da caixa pelo pino 5V; não ligar o USB com a caixa energizada (duas fontes no mesmo 5 V). Para gravar, desligar a chave ou tirar a placa das barras.",
+    "U2: módulo ESP32-WROOM-32E soldado pela JLCPCB; gravar pelo USB-C (J20) com a chave desligada ou pelo Bluetooth (OTA). O USB entra por D20 e nunca recebe corrente da moto.",
     "U1: trocar o módulo buck pelo MP2459 na própria placa (4,5–55 V, 0,5 A, LCSC C39578) quando o datasheet oficial estiver em mãos (pinagem e valores de aplicação).",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
-          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"),
+          (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 345.44, "ESP32: 3,3 V e gravação por USB-C"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
           (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]

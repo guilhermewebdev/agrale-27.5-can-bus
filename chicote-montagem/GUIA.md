@@ -62,9 +62,10 @@ A estratégia de cada emenda está em `emendas.tsv` e no campo de cada emenda na
 
 - Malha expansível de poliéster no chicote em geral.
 - Conduíte corrugado bipartido de poliamida (~125 °C) perto do motor e onde houver atrito.
-- Rabichos da caixa (J1, J3): fio GXL soldado direto na placa. Cada fio passa pelo furo de ancoragem ao lado do pad
-  (desce pelo furo, volta por baixo e sobe para o pad), é soldado e depois preso de novo na caixa por prensa-cabo ou
-  abraçadeira, antes do conector Deutsch da parede. Nenhum esforço chega à solda. Verniz protetor na placa depois de soldar.
+- Entrada nas caixas: o chicote e os cabos dos componentes entram por prensa-cabos com inserto de vários furos (um por
+  fio) e encaixam nos conectores Molex Mini-Fit Jr. da placa (plugue com terminais HCS crimpados, até 16 AWG). Deixar
+  folga dentro da caixa e prender o feixe antes do prensa-cabo. Só o cabo da bateria (J3) é soldado na placa, passando
+  pelo furo de ancoragem ao lado do pad. Verniz protetor na placa depois de soldar.
 
 ## Ferramentas e material
 
