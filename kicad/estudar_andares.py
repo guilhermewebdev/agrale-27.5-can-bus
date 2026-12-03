@@ -5,6 +5,7 @@ arquivos de estudo usam pinos genéricos para avaliar a interligação e não t�
 """
 import csv
 import json
+import sys
 from pathlib import Path
 
 import pcbnew
@@ -103,7 +104,7 @@ def retangulo(board, camada, x0, y0, x1, y1):
     board.Add(desenho)
 
 
-def gerar(placa):
+def gerar(placa, placa_filha=False):
     grupos, redes = dividir(placa)
     placas = [pcbnew.BOARD() for _ in grupos]
     componentes = {c["ref"]: c for c in placa.tabela if not c["ref"].startswith("#")}
@@ -143,7 +144,7 @@ def gerar(placa):
             candidatos.append((excesso, largura_total * altura, largura, altura, layouts))
     _, _, largura, altura, layouts = min(candidatos)
     largura += 2 * MARGEM
-    pasta = SAIDA / placa.nome
+    pasta = SAIDA / ("placa-filha" if placa_filha else "") / placa.nome
     pasta.mkdir(parents=True, exist_ok=True)
     alturas = [h + INTERLIGACAO[1] + FOLGA + 2 * MARGEM for _, h in layouts]
     (pasta / "medidas.json").write_text(json.dumps({
@@ -158,23 +159,47 @@ def gerar(placa):
         retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura_andar)
         if len(redes) > 24:
             raise ValueError("A interligação preliminar de 24 vias não comporta todas as redes")
-        con = pcbnew.FootprintLoad(gerar_pcb.LIB, "PinHeader_2x12_P2.54mm_Vertical")
-        if con is None:
-            raise RuntimeError("Footprint de pinos ausente. Execute gerar.py para preparar a biblioteca.")
-        con.SetReference("J900")
-        con.SetValue("INTERLIGACAO PRELIMINAR 2x12")
-        con.SetFPID(pcbnew.LIB_ID("Agrale", "PinHeader_2x12_P2.54mm_Vertical"))
-        b.Add(con)
-        con.SetOrientationDegrees(90)
-        caixa = con.GetBoundingBox(False)
-        pos = con.GetPosition()
-        x = (largura - pcbnew.ToMM(caixa.GetWidth())) / 2
-        y = MARGEM
-        con.SetPosition(vetor(x + pcbnew.ToMM(pos.x - caixa.GetLeft()), y + pcbnew.ToMM(pos.y - caixa.GetTop())))
-        for pad in con.Pads():
-            numero = int(pad.GetNumber())
-            if numero <= len(redes):
-                pad.SetNet(b.FindNet(redes[numero - 1][0]))
+        if placa_filha:
+            # Dois grupos de pads na borda, com 12 vias em cada lado.
+            # Os contatos são de estudo: ainda faltam furação semicircular,
+            # suporte mecânico e validação do encaixe na placa principal.
+            for numero, (rede, _, _) in enumerate(redes, 1):
+                lado = 0 if numero <= 12 else 1
+                indice = (numero - 1) % 12
+                x = 1.0 if lado == 0 else largura - 1.0
+                y = MARGEM + indice * 2.54
+                fp = pcbnew.FOOTPRINT(b)
+                fp.SetReference(f"J9{numero:02d}")
+                fp.SetValue("CONTATO DE ESTUDO")
+                fp.SetPosition(vetor(x, y))
+                pad = pcbnew.PAD(fp)
+                pad.SetNumber("1")
+                pad.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+                pad.SetShape(pcbnew.PAD_SHAPE_RECT)
+                pad.SetSize(vetor(2.0, 1.5))
+                pad.SetPosition(vetor(x, y))
+                pad.SetLayerSet(pcbnew.LSET.FrontMask())
+                fp.Add(pad)
+                b.Add(fp)
+                pad.SetNet(b.FindNet(rede))
+        else:
+            con = pcbnew.FootprintLoad(gerar_pcb.LIB, "PinHeader_2x12_P2.54mm_Vertical")
+            if con is None:
+                raise RuntimeError("Footprint de pinos ausente. Execute gerar.py para preparar a biblioteca.")
+            con.SetReference("J900")
+            con.SetValue("INTERLIGACAO PRELIMINAR 2x12")
+            con.SetFPID(pcbnew.LIB_ID("Agrale", "PinHeader_2x12_P2.54mm_Vertical"))
+            b.Add(con)
+            con.SetOrientationDegrees(90)
+            caixa = con.GetBoundingBox(False)
+            pos = con.GetPosition()
+            x = (largura - pcbnew.ToMM(caixa.GetWidth())) / 2
+            y = MARGEM
+            con.SetPosition(vetor(x + pcbnew.ToMM(pos.x - caixa.GetLeft()), y + pcbnew.ToMM(pos.y - caixa.GetTop())))
+            for pad in con.Pads():
+                numero = int(pad.GetNumber())
+                if numero <= len(redes):
+                    pad.SetNet(b.FindNet(redes[numero - 1][0]))
         b.Save(str(pasta / f"{nome}.kicad_pcb"))
     with (pasta / "redes-entre-andares.tsv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter="\t")
@@ -186,4 +211,4 @@ def gerar(placa):
 
 if __name__ == "__main__":
     for placa in (gerar_frente.placa(), gerar_pcb.TRASEIRA):
-        gerar(placa)
+        gerar(placa, placa_filha="--placa-filha" in sys.argv)
