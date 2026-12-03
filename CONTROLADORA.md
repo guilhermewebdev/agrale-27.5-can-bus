@@ -39,13 +39,13 @@ seta atravessa a moto.
 
 | Potência (8) | Sinais (10) |
 |---|---|
-| 1 freio · 2 seta E · 3 seta D · 4 ventoinha · 5 buzina · 6 ACC · 7 AUX · 8 livre | 1 NTC · 2 boia · 3 neutro · 4 óleo · 5 estator · 6 mostrador (resistência virtual) · 7–10 livres |
+| 1 freio · 2 seta E · 3 seta D · 4 ventoinha · 5 buzina · 6 ACC · 7 AUX · 8 livre | 1 estator (frequência) · 3 mostrador (resistência virtual) · 5 NTC · 6 boia · 7 neutro · 8 óleo · 2, 4, 9, 10 livres |
 
 **Frente**
 
 | Potência (8) | Sinais (10) |
 |---|---|
-| 1 farol baixo · 2 farol alto · 3 posição · 4 seta E · 5 seta D · 6 ACC_F · 7–8 livres | 1 punho: farol alto · 2 seta D · 3 seta E · 4 buzina · 5 freio dianteiro · 6 luz de reserva · 7 luz de óleo · 8 luz de neutro · 9 luz de alerta · 10 livre |
+| 1 farol baixo · 2 farol alto · 3 posição · 4 seta E · 5 seta D · 6 ACC_F · 7–8 livres | 1 punho: farol alto · 2 punho: seta D · 3 luz de reserva · 4 luz de alerta · 5 punho: seta E · 6 punho: buzina · 7 freio dianteiro · 8 luz de óleo · 9 luz de neutro · 10 livre |
 
 Folga: traseira 1 de potência e 4 de sinal; frente 2 de potência e 1 de sinal.
 
@@ -139,7 +139,56 @@ Decisões tomadas ao desenhar:
   10 fios de sinal.
 - Ainda **não há chicote adaptador** em `dados/chicote.json`: vem depois de a placa estar fechada.
 
-## 5. Pontos em aberto
+## 5. Chicotes adaptadores (pinagem proposta)
+
+Fios de sinal com função especial: **1–2 leem frequência**, **3–4 fazem resistência virtual**; todos os 10 fazem o resto.
+
+### Traseira
+
+| Conector da controladora | Pino | Vai para | Fio do chicote atual |
+|---|---|---|---|
+| Alimentação (2×3) | 1, 2 / 3, 4 / 5 | bateria (+) / terra / chave de ignição | BAT+ / GND / CHAVE |
+| Potência (2×4) | 1 | luz de freio | LUZ_FREIO |
+| | 2 / 3 | seta traseira E / D | SETA_TE / SETA_TD |
+| | 4 | ventoinha | COOLER |
+| | 5 | buzina | BUZINA |
+| | 6 | ACC (componentes da rabeta) | ACC |
+| | 7 | AUX (sempre ligado) | AUX |
+| | 8 | livre | — |
+| Sinais (2×7) | 1 | fase do estator (frequência) | ESTATOR_SENS |
+| | 3 | mostrador de combustível (resistência virtual) | MOST_SIG |
+| | 5 / 6 | NTC do motor / boia de combustível | NTC / COMB_SENS |
+| | 7 / 8 | neutro / óleo | NEUTRO / OLEO |
+| | 2, 4, 9, 10 | livres | — |
+| | 11 / 12 | retorno do NTC / retorno da boia | NTC_RET / COMB_RET |
+| | 13 / 14 | +5 V de sensor / +12 V | (sem uso) |
+| Rede CAN | — | M12 de painel (como hoje) | CAN_H, CAN_L, terra, malha |
+
+A alimentação da caixa da frente (FRENTE_12V) deixa de sair da traseira: a frente vai direto à bateria, com fusível próprio.
+
+### Frente
+
+| Conector da controladora | Pino | Vai para | Fio do chicote atual |
+|---|---|---|---|
+| Alimentação (2×3) | 1, 2 / 3, 4 / 5 | bateria (+, fusível próprio) / terra / chave de ignição | — / GND / (novo fio da chave) |
+| Potência (2×4) | 1 / 2 | farol baixo / farol alto | FAROL_BAIXO / FAROL_ALTO |
+| | 3 | luz de posição | POSICAO |
+| | 4 / 5 | seta dianteira E / D | SETA_E / SETA_D |
+| | 6 | ACC_F (alimentação dos punhos e do painel) | ACC_F |
+| | 7, 8 | livres | — |
+| Sinais (2×7) | 1 / 2 | punho: farol alto / seta D | SEL_ALTO / SW_SETA_D |
+| | 3 / 4 | luz de reserva / luz de alerta (saída para o negativo) | RESERVA / IND_ALERTA |
+| | 5 / 6 | punho: seta E / buzina | SW_SETA_E / SW_BUZINA |
+| | 7 | freio dianteiro | FREIO_D |
+| | 8 / 9 | luz de óleo / luz de neutro (saída para o negativo) | IND_OLEO / IND_NEUTRO |
+| | 10 | livre | — |
+| | 11, 12 / 13 / 14 | terra / +5 V de sensor / +12 V | — |
+| Rede CAN | — | M12 de painel (como hoje) | CAN_H, CAN_L, terra, malha |
+
+O corte do CDI (CDI_CORTE) passa pelo adaptador, sem entrar na placa; os terras das lâmpadas vão ao chassi pelo
+adaptador. As luzes do painel que hoje recebem o +12 V e voltam pela caixa continuam assim (saída para o negativo).
+
+## 6. Pontos em aberto
 
 1. ~~Modelo das chaves duplas~~: BTS7008-2EPA (acima).
 2. Teste do mostrador de combustível com a resistência virtual (curva da boia: 0 a ~190 Ω).

@@ -421,7 +421,8 @@ def gerar():
     import rotear_pcb
     import gerar_fabricacao
     P = placa()
-    nota = rotear_pcb.rotear(P)
+    # variações finas em torno de 1,2 mm: as maiores não cabem em 100 × 100 mm
+    nota = rotear_pcb.rotear(P, folgas=(1.2, 1.25, 1.15, 1.3, 1.1, 1.05, 1.35, 1.5, 1.8))
     aprovado = nota == (0, 0)
     for andar in P.andares():
         ok, rel = rotear_pcb.drc(andar)
