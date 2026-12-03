@@ -53,12 +53,12 @@ def processar_placa(placa):
     return aprovado, saida.getvalue()
 
 
-# as duas placas são independentes: roteadas ao mesmo tempo, um processo para cada (o Freerouting roteia numa linha só)
+# as duas caixas são independentes: em paralelo só se FREEROUTING_PARALELO > 1 (cada roteamento pode usar ~2 GB de RAM)
 placas = (gerar_pcb.TRASEIRA, gerar_frente.placa())
 try:
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(max_workers=len(placas), mp_context=multiprocessing.get_context("fork")) as ex:
+    with ProcessPoolExecutor(max_workers=min(len(placas), rotear_pcb.PARALELO), mp_context=multiprocessing.get_context("fork")) as ex:
         textos = list(ex.map(processar_placa, placas))
 except Exception as e:  # sem processos paralelos: uma de cada vez
     print("(placas uma de cada vez:", e, ")")

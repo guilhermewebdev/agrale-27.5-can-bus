@@ -184,6 +184,9 @@ def gerar():
     for lado, nome in (("top", "painel-cima.png"), ("bottom", "painel-baixo.png")):
         subprocess.run(["kicad-cli", "pcb", "render", "--quality", "basic", "-w", "2400", "--height", "1800", "--side", lado,
                         "-o", os.path.join(SAIDA, nome), arq], capture_output=True)
+    import json
+    json.dump({"largura_mm": round(W, 1), "altura_mm": round(H, 1), "placas": len(fontes), "picotes": len(picotes)},
+              open(os.path.join(SAIDA, "medidas.json"), "w"))
     print(f"Painel: {W:.0f} × {H:.0f} mm com {len(fontes)} placas, {len(picotes)} furos de picote; "
           f"{os.path.join(SAIDA, 'gerbers-e-furacao.zip')}")
 
