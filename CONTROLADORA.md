@@ -56,11 +56,28 @@ Folga: traseira 1 de potência e 4 de sinal; frente 2 de potência e 1 de sinal.
 Maiores cargas da moto: farol 35 W (~2,9 A; pico de 6–10× ao acender, por milissegundos), ventoinha 35 W (~2,9 A;
 2–3× na partida), buzina ~2,5 A (indutiva), freio 21 W (1,8 A), setas e posição < 1 A.
 
-- **8 canais iguais de ~5 A contínuos**, em **4 chaves duplas** da família PROFET+2 (modelo exato a pesquisar): proteção
-  contra curto e sobretemperatura, medição de corrente (lâmpada queimada acelera o pisca, consumo), PWM (ventoinha,
-  dimerização, pisca). Qualquer função em qualquer canal.
-- Medição de corrente dos 8 canais por uma entrada analógica (os pinos de diagnóstico se revezam).
-- Versão comercial / carro: chips mais fortes da mesma família.
+**Chave escolhida: Infineon BTS7008-2EPA** (PROFET+2 12 V, dois canais, LCSC C534830, ~US$ 0,97), conferida na folha de
+dados (rev. 1.20, 2020-12-14):
+
+| Item | Valor |
+|---|---|
+| Corrente nominal por canal (T<sub>A</sub> = 85 °C) | **7,5 A** |
+| R<sub>DS(on)</sub> por canal | ~8 mΩ (16 mΩ a 150 °C) |
+| Relação de medição de corrente k<sub>ILIS</sub> | 5450 (±4 % a 5,5 A) |
+| Limiar das entradas digitais | 0,8–2,0 V: comandada direto por 3,3 V |
+| Pinos (PG-TSDSO-14) | 1 GND · 2 IN0 · 3 DEN · 4 IS · 5 DSEL · 6 IN1 · 7, 11 n.c. · 12–14 OUT0 · 8–10 OUT1 · pad exposto = VS (bateria) |
+
+Componentes recomendados (tabela 24 da folha de dados), por chip: R<sub>IN</sub>, R<sub>DEN</sub>, R<sub>DSEL</sub> = 4,7 kΩ;
+R<sub>GND</sub> = 47 Ω; C<sub>VS</sub> = 100 nF; C<sub>VSGND</sub> = 47 nF; C<sub>OUT</sub> = 10 nF por saída; medição: R<sub>IS_PROT</sub> 4,7 kΩ,
+R<sub>SENSE</sub> 1,2 kΩ, R<sub>ADC</sub> 4,7 kΩ, C<sub>SENSE</sub> 220 pF, zener de 7 V; TVS de 33 V na alimentação.
+
+- 4 chips por placa = 8 canais iguais; qualquer função em qualquer canal; PWM (ventoinha, dimerização, pisca).
+- Os pinos IS dos 4 chips vão juntos para um único R<sub>SENSE</sub> e uma entrada analógica: o firmware liga o DEN de um
+  chip por vez e escolhe o canal pelo DSEL (lâmpada queimada acelera o pisca; consumo de cada carga).
+- **Estado na partida / travamento:** em cada IN, um resistor escolhido por ponte de solda: puxa para cima ("seguro
+  ligado": ventoinha, farol baixo, posição, luz traseira) ou para baixo (desligado). Vale sempre que o ESP32 não está
+  comandando: partida, reinício pelo cão de guarda, queda de tensão.
+- Versão para carro: chaves simples mais fortes da mesma família (BTS7004/BTS7002, mesmo encapsulamento) numa variante.
 
 ### Sinais universais (10 por placa)
 
@@ -87,16 +104,28 @@ O circuito não sabe o que está ligado: só a configuração diz.
 
 ### Segurança
 
-- **Cão de guarda externo**, independente do ESP32: se o firmware travar, aciona direto os canais de potência marcados
-  como "seguros" (ponte de solda em cada canal). Na moto: ventoinha, farol baixo, posição e luz traseira. Com o firmware
-  parado, a ventoinha fica sempre ligada (lado seguro).
-- A ventoinha é controlada pela temperatura por uma regra do firmware; a proteção sem firmware é o estado seguro acima.
+- **Cão de guarda externo** (supervisor com watchdog, independente do ESP32): se o firmware travar, reinicia o ESP32;
+  durante o reinício as saídas assumem o estado de partida de cada canal (ponte de solda acima).
+- A ventoinha é controlada pela temperatura por uma regra do firmware; sem firmware, o estado seguro dela é ligada.
+
+### Pinos do ESP32-S3 (~33 livres)
+
+| Função | Pinos |
+|---|---|
+| 10 sinais: leitura analógica (ADC1, uma por fio) | 10 |
+| 8 comandos de potência (PWM, LEDC) | 8 |
+| Medição de corrente compartilhada, tensão da bateria, temperatura da caixa (ADC2) | 3 |
+| Frequência (2 dos 10 sinais) | 2 |
+| CAN (2), I²C (2), chave de ignição, manter ligado, cão de guarda | 7 |
+| **Total** | **30** |
+
+Pelo I²C: **PCA9685** (16 PWM: 10 saídas para o negativo, 2 ajustes de resistência virtual, LED de estado) e **TCA9555**
+(16 pinos: pull-up e pull-down de cada fio, DEN e DSEL das 4 chaves).
 
 ## 4. Pontos em aberto
 
-1. Modelo exato das chaves duplas (~5 A por canal, PROFET+2) e o equivalente mais forte para a versão comercial.
+1. ~~Modelo das chaves duplas~~: BTS7008-2EPA (acima).
 2. Teste do mostrador de combustível com a resistência virtual (curva da boia: 0 a ~190 Ω).
-3. Pinos do ESP32-S3: 8 comandos de potência com PWM, 10 sinais (comando, pull-up/pull-down, multiplexador, frequência),
-   CAN, IGN, manter ligado, cão de guarda; expansor de saídas para o que não precisa de PWM.
+3. ~~Pinos do ESP32-S3~~: plano acima (a fechar no esquema).
 4. Tamanho dos dois andares com 4 conectores no lugar de 13 (deve encolher).
 5. Chicotes adaptadores das duas caixas (dados/chicote.json).
