@@ -118,7 +118,7 @@ Os resistores de limpeza de 3,3 kΩ permanecem discretos. A dianteira mantém ta
 
 ## Cotação das placas
 
-O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/controladora/fabricacao/{baixo,cima}` após a validação das placas (a mesma placa serve às duas caixas: pedir 2 de cada andar, ou 5 que é o mínimo da JLCPCB). Use o ZIP para cotar a PCB ou stencil. Para cotar montagem, envie também BOM e CPL e confirme as peças marcadas para montagem manual. Antes de encomendar, revise a proteção contra sobretensão na linha dos PROFETs e a primeira gravação do ESP32-S3 virgem.
+O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/controladora/fabricacao/{baixo,cima}` após a validação das placas (a mesma placa serve às duas caixas: pedir 2 de cada andar, ou 5 que é o mínimo da JLCPCB). Para orçar como um projeto só, use `kicad/controladora/painel/gerbers-e-furacao.zip`: os dois andares num painel de 114 × 185 mm, 4 camadas; 5 painéis = 5 controladoras completas. Use o ZIP para cotar a PCB ou stencil. Para cotar montagem, envie também BOM e CPL e confirme as peças marcadas para montagem manual. Antes de encomendar, revise a proteção contra sobretensão na linha dos PROFETs e a primeira gravação do ESP32-S3 virgem.
 
 ## Fora da lista
 

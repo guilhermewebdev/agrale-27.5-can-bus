@@ -5,6 +5,7 @@
   2. Controladora genérica (a mesma placa nas duas caixas, CONTROLADORA.md): projeto kicad/controladora com esquema,
      ERC, as duas placas em dois andares (4 camadas) com trilhas, DRC e arquivos de fabricação
   3. Documento de montagem do chicote (chicote-montagem/, WireViz)
+  4. Painel de fabricação: os dois andares da controladora num arquivo só, para orçar (kicad/controladora/painel/)
 """
 import os
 import subprocess
@@ -27,3 +28,5 @@ if not verificar.verificar():
 gerar_montagem.gerar()
 import gerar_controladora  # noqa: E402
 gerar_controladora.gerar()
+import gerar_painel  # noqa: E402
+gerar_painel.gerar()
