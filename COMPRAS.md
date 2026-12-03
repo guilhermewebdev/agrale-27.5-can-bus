@@ -80,10 +80,11 @@ O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação
 | PTC Littelfuse 1812L050/30PR, 0,5 A / 30 V | traseira: AUX |
 | TI LMR16006YQ5, indutor 10 µH, SS14 e capacitores do conversor | ambas as placas |
 | LED verde 0603 | uma unidade por caixa (andar de cima) |
-| Barra de pinos 2,54 mm, 2 fileiras, reta (2×14 traseira, 2×12 frente) | andar de baixo de cada caixa (interligação) |
-| Soquete fêmea 2,54 mm, 2 fileiras, 8,5 mm de altura (2×14 e 2×12) | andar de cima de cada caixa |
-| Espaçador sextavado M3 × 11 mm fêmea–fêmea (latão ou náilon) + parafusos M3 × 6 | 4 por caixa, entre os dois andares |
-| Espaçador M3 ≥ 15 mm + parafusos | 4 por caixa, entre o andar de baixo e o fundo da caixa |
+| Barra de pinos **torneada** macho 2,54 mm, 2 fileiras, reta (2×16 nas duas caixas) | andar de baixo de cada caixa (interligação) |
+| Barra **torneada fêmea** 2,54 mm, 2 fileiras (2×16), perfil baixo | andar de cima de cada caixa |
+| Espaçador sextavado M3 × 6 mm **macho–fêmea** (latão), ou da altura somada das duas barras | um por furo comum, entre os dois andares |
+| Espaçador sextavado M3 × 15 mm fêmea–fêmea (latão) | um por furo, do fundo da caixa até o andar de baixo |
+| Parafuso M3 × 6 + arruela de pressão (ou trava-rosca médio) | dois por furo (fundo e topo) |
 
 Use a BOM gerada para referências, quantidades e códigos. Confira o código exato dos componentes de potência antes da compra.
 

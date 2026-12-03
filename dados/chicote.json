@@ -167,7 +167,7 @@
   "J3": {
    "descricao": "Caixa traseira — cabo da bateria (BAT+ e GND, separado do chicote)",
    "pinos": 2,
-   "modelo": "Cabo da bateria (2,5 mm²) soldado na placa com furo de ancoragem; entra na caixa por prensa-cabo próprio",
+   "modelo": "Cabo da bateria (2,5 mm²) soldado na placa; entra e fica ancorado no prensa-cabo próprio da caixa",
    "caixa": "traseira"
   },
   "MASSA_MOTOR": {

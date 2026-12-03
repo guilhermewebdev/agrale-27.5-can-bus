@@ -62,7 +62,7 @@ A estratégia de cada emenda está em `emendas.tsv` e no campo de cada emenda na
 
 - Malha expansível de poliéster no chicote em geral.
 - Conduíte corrugado bipartido de poliamida (~125 °C) perto do motor e onde houver atrito.
-- Use prensa-cabos com inserto dimensionado para o diâmetro real do cabo ou dos fios. Deixe folga para destravar os plugues e fixe o feixe dentro da caixa. J3 usa cabo de bateria soldado com ancoragem. Aplique verniz protetor fora das áreas de contato.
+- Use prensa-cabos com inserto dimensionado para o diâmetro real do cabo ou dos fios. Deixe folga para destravar os plugues e fixe o feixe dentro da caixa. J3 usa cabo de bateria soldado na placa; a ancoragem é feita no prensa-cabo da caixa. Aplique verniz protetor fora das áreas de contato.
 - Os conectores da moto ficam no farol, na luz de posição, nos punhos e nas setas. Faça rabichos com a contraparte correspondente de um lado e o Molex da placa do outro.
 
 ## Rabichos da caixa

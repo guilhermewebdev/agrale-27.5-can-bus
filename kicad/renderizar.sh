@@ -27,5 +27,6 @@ kicad-cli pcb export svg --layers F.Cu,In1.Cu,In2.Cu,B.Cu,Edge.Cuts,F.SilkS,B.Si
 rsvg-convert -w 2600 -b white $out/trilhas.svg -o $out/trilhas.png && rm -f $out/trilhas.svg" &
 done
 wait
+python3 montagem_andares.py
 rm -f core.* frente/core.*
 ls renders/* frente/renders/*

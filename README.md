@@ -28,23 +28,40 @@ Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
 ## Dois andares
 
-Cada caixa tem duas placas do mesmo tamanho, uma sobre a outra (a caixa na moto precisa ser menor que 100 × 100 mm):
+Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100 × 100 mm):
 
-- **Andar de baixo** (potência): chaves PROFET/Wire Guard, proteção, fonte de 5 V e os conectores que levam corrente de carga.
-  As peças ficam **na face de baixo**, viradas para o fundo da caixa; os conectores pendem da borda com a boca para fora.
-- **Andar de cima** (lógica): ESP32-S3 com a antena na borda, USB-C vertical (acessível com a tampa aberta), rede CAN, entradas,
-  painel/mostrador e os conectores só de sinal. As peças ficam **na face de cima**.
-- **Interligação**: barra de pinos 2,54 mm (2 fileiras) na face de cima do andar de baixo e soquete fêmea de 8,5 mm na face de
-  baixo do andar de cima: **11 mm entre as placas**, desencaixa para manutenção. Só passam sinais de comando, sensores e
-  alimentação da lógica (+5 V, +3,3 V, terra em vários pinos); nenhuma corrente de carga.
-- **Fixação**: os 4 furos M3 são os mesmos nas duas placas: espaçadores sextavados M3 × 11 mm entre elas (seguram a
-  vibração; os pinos só fazem contato) e espaçadores mais altos entre o andar de baixo e o fundo da caixa (≥ 15 mm, para as
-  peças da face de baixo e os conectores).
-- Os conectores dos dois andares podem ficar na mesma borda: os de baixo pendem para baixo e os de cima saem para cima,
-  com ~14 mm entre eles. Nada do andar de cima passa da borda.
+- **Andar de baixo** (potência): chaves PROFET/Wire Guard, proteção, fonte de 5 V e **todos os conectores do chicote**.
+  As peças ficam **na face de baixo**, viradas para o fundo da caixa; os conectores pendem da borda com a boca para fora,
+  todos do mesmo lado da pilha (nenhum plugue fica entre as placas nem do outro lado).
+- **Andar de cima** (lógica): ESP32-S3 com a antena na borda, USB-C vertical (só para gravar; acessível com a tampa
+  aberta), rede CAN, entradas e painel/mostrador. As peças ficam **na face de cima**. Pode ser menor que o de baixo.
+- **Interligação de perfil baixo**: barra de pinos **torneada** (pinos redondos) 2,54 mm, 2 fileiras, na face de cima do
+  andar de baixo e barra torneada fêmea na face de baixo do andar de cima: **~6 mm entre as placas** (conferir a soma das
+  duas peças compradas e usar espaçadores dessa medida). Desencaixa para manutenção. Só passam sinais de comando, sensores,
+  rede CAN e alimentação da lógica (+5 V, +3,3 V, terra em vários pinos); nenhuma corrente de carga.
+- **Entre as placas** só ficam a interligação e as pontas dos pinos de furo passante (≤ ~2 mm de cada lado: cortar rente
+  depois de soldar). Por isso as placas podem ficar tão próximas.
+- **Fixação (uma coluna por furo)**, de baixo para cima:
+  1. espaçador sextavado M3 × 15 mm fêmea–fêmea, parafusado no fundo da caixa;
+  2. andar de baixo;
+  3. espaçador M3 × 6 mm macho–fêmea: a rosca macho atravessa o andar de baixo e entra no espaçador de 15 mm;
+  4. andar de cima;
+  5. parafuso M3 × 6 com arruela de pressão (ou trava-rosca médio).
 
-Qual andar recebe cada bloco está em `ANDAR_DE_CIMA` (`kicad/gerar_pcb.py`); cada conector vai para o andar do seu
-circuito, e o que leva saída de potência fica sempre embaixo. A pinagem da interligação sai sozinha das redes que têm peças
+  Os furos comuns às duas placas ficam na área que elas compartilham (um deles reservado na borda de cima, junto da
+  interligação). Onde o andar de baixo passa do de cima, ou no meio de uma coluna de conectores, há furos só dele:
+  espaçador de 15 mm embaixo e parafuso por cima (antes de encaixar o andar de cima). São os espaçadores que seguram a
+  vibração e o esforço dos plugues; a interligação só faz o contato.
+- **Alturas** (desenho em `kicad/renders/montagem.svg` e `kicad/frente/renders/montagem.svg`): fundo → 15 mm (peças e
+  conectores da face de baixo, até ~13 mm, e 2 mm de folga) → andar de baixo 1,6 → 6 → andar de cima 1,6 → ~12 mm
+  (USB-C vertical ~10 e folga) → tampa: **altura interna da caixa ~36 mm**. As alturas do Mini-Fit Jr. e do USB-C
+  vertical ainda precisam ser conferidas no desenho do fabricante (não há modelo 3D deles na biblioteca).
+- **Cabo da bateria (J3)**: dois fios de 2,5 mm² soldados direto na placa, entrando pela face de baixo; **a ancoragem fica no
+  prensa-cabo da caixa**, não na placa. A antena da ESP32 fica na borda do andar de cima, com o andar de baixo sem cobre
+  embaixo dela.
+
+Qual andar recebe cada bloco está em `ANDAR_DE_CIMA` (`kicad/gerar_pcb.py`); os conectores do chicote ficam todos embaixo
+(`CONECTORES_EM_CIMA = False`). A pinagem da interligação sai sozinha das redes que têm peças
 nos dois andares (J90/J91 na traseira, J290/J291 na frente, desenhados na folha de cada caixa).
 
 **O repositório guarda só as fontes.** Esquemas, placas, imagens, listas de fabricação, documento de montagem e resultados da simulação são gerados pelos comandos acima (a primeira execução baixa os footprints e modelos 3D da biblioteca oficial do KiCad 9.0.9 e o Freerouting) e ficam fora do git.

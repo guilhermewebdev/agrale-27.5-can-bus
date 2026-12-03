@@ -323,7 +323,7 @@ comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (4 usadas): rab
      {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
 comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
-comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados com ancoragem (cabo da bateria, entra por prensa-cabo)", 0, 0, {"1": "BAT+", "2": "GND"})
+comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados (cabo da bateria; ancoragem no prensa-cabo da caixa)", 0, 0, {"1": "BAT+", "2": "GND"})
 # sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
 # e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
 # O fusível principal de 25 A, junto da bateria, continua (protege o cabo e cobre a falha em curto de um desses chips).
@@ -462,7 +462,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado com furo de ancoragem. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
+            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela rede (o painel fica na frente).")
 
 
