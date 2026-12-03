@@ -86,7 +86,7 @@ def gerar(P=None):
     os.makedirs(SAIDA, exist_ok=True)
     grupos = defaultdict(list)
     for c in P.tabela:
-        if c["ref"].startswith("#"):
+        if c["ref"].startswith("#") or c.get("dnp"):        # "não montar": fica fora da lista
             continue
         fp = gp.footprint_de(c)
         if fp in FIACAO:
@@ -112,7 +112,7 @@ def gerar(P=None):
     tmp = os.path.join(SAIDA, "_pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", tmp, P.pcb], check=True, capture_output=True)
-    manuais = {c["ref"] for c in P.tabela if manual(gp.footprint_de(c)) or gp.footprint_de(c) in FIACAO}
+    manuais = {c["ref"] for c in P.tabela if manual(gp.footprint_de(c)) or gp.footprint_de(c) in FIACAO or c.get("dnp")}
     with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
         w = csv.writer(o)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])

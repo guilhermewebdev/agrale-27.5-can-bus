@@ -56,7 +56,8 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
-    for camadas in ((2,), gerar_pcb.CAMADAS_TENTATIVAS):
+    fixas = getattr(P, "camadas", None)    # placa com número de camadas fixo (ex.: controladora em 4)
+    for camadas in (((fixas,),) if fixas else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)):
         notas = []
         for folga in folgas:
             with contextlib.redirect_stdout(io.StringIO()):
@@ -287,20 +288,22 @@ def drc(P):
     import gerar_kicad as g
     tmp = tempfile.mkdtemp()
     caixa = P.caixa
-    outra = "caixa-frente.kicad_sch" if caixa.nome == g.PROJETO else "caixa-traseira.kicad_sch"
-    for f in os.listdir(AQUI):
+    pasta = getattr(caixa, "dir_projeto", AQUI)          # projeto à parte (ex.: controladora) ou o projeto da moto
+    projeto = getattr(caixa, "projeto", g.PROJETO)
+    outra = ("caixa-frente.kicad_sch" if caixa.nome == g.PROJETO else "caixa-traseira.kicad_sch") if projeto == g.PROJETO else None
+    for f in os.listdir(pasta):
         if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_sym")) or f in ("sym-lib-table", "fp-lib-table"):
-            t = open(os.path.join(AQUI, f), encoding="utf-8").read()
+            t = open(os.path.join(pasta, f), encoding="utf-8").read()
             if f == outra:
                 t = t.replace("(on_board yes)", "(on_board no)")
             elif f == caixa.folha_arq:     # peças do outro andar ficam "fora da placa"
                 t = re.sub(r'\(on_board yes\)(?=(?:(?!\(on_board ).)*?\(property "Reference" "([^"]+)")',
                            lambda m: m.group(0) if m.group(1) in P.refs else "(on_board no)", t, flags=re.S)
             open(os.path.join(tmp, f), "w", encoding="utf-8").write(t)
-    shutil.copy(P.pcb, os.path.join(tmp, g.PROJETO + ".kicad_pcb"))
+    shutil.copy(P.pcb, os.path.join(tmp, projeto + ".kicad_pcb"))
     os.symlink(os.path.join(AQUI, "Agrale.pretty"), os.path.join(tmp, "Agrale.pretty"))
     rpt = os.path.join(tmp, "drc.rpt")
-    subprocess.run(["kicad-cli", "pcb", "drc", "--schematic-parity", "-o", rpt, os.path.join(tmp, g.PROJETO + ".kicad_pcb")],
+    subprocess.run(["kicad-cli", "pcb", "drc", "--schematic-parity", "-o", rpt, os.path.join(tmp, projeto + ".kicad_pcb")],
                    check=True, capture_output=True)
     txt = open(rpt, encoding="utf-8").read()
     tipos = {}

@@ -16,6 +16,7 @@ kicad/fabricacao/
 kicad/renders/
 kicad/frente/
 kicad/painel/
+kicad/controladora/
 chicote-montagem/chicote.*
 chicote-montagem/emendas.tsv
 chicote-montagem/passagens.tsv

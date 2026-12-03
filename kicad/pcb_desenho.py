@@ -389,7 +389,7 @@ def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — P
         sim = ["symbol", ["lib_id", q(c["lib"])], ["at", f2(x), f2(y), str(rot)]]
         if mx or my:
             sim.append(["mirror", "x" if mx else "y"])
-        sim += [["unit", "1"], ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["dnp", "no"],
+        sim += [["unit", "1"], ["exclude_from_sim", "no"], ["in_bom", "yes"], ["on_board", "yes"], ["dnp", "yes" if c.get("dnp") else "no"],
                 ["uuid", U("sym", folha_uuid, ref)]] + props + [["pin", q(n), ["uuid", U("pin", folha_uuid, ref, n)]] for n in pins] + \
                [["instances", ["project", q(projeto), ["path", q(caminho), ["reference", q(ref)], ["unit", "1"]]]]]
         corpo.append(sim)
