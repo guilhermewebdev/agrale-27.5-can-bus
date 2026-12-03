@@ -1,5 +1,10 @@
 # Controladora genérica — especificação
 
+> **Situação (2026-12-03): arquivada como possível produto futuro.** O projeto da moto segue na branch `main`, com uma
+> placa específica para cada caixa. Motivo: para servir a qualquer função, cada controladora carrega o circuito completo
+> de todos os fios. São 558 peças nas duas caixas, contra 270 das placas específicas, e ~27% mais área em 4 camadas. Ficou
+> bem mais cara para uma moto só. Esta branch guarda o projeto como estava.
+
 Branch `controladora-generica`. Objetivo: **a mesma placa (os dois andares) nas duas caixas**, sem saber o que está ligado
 em cada fio: farol, mostrador, termômetro ou botão da buzina são só configuração do firmware (motor de regras editado pelo
 app de Bluetooth). Por enquanto para esta moto; se ficar bom, pode virar produto (uma versão para carros usaria chaves

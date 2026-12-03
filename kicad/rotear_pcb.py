@@ -15,6 +15,8 @@ import pcbnew
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ROTA = os.path.join(AQUI, ".rota")
+MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))   # teto de memória do Java de cada roteamento
+PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "1"))  # andares roteados ao mesmo tempo (1: poupa a RAM)
 IMAGEM = "eclipse-temurin:25-jre"
 
 
@@ -84,7 +86,7 @@ def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None):
             if nota == (0, 0):
                 break
         return nota
-    with ThreadPoolExecutor(2) as ex:      # um Freerouting para cada andar
+    with ThreadPoolExecutor(PARALELO) as ex:   # um Freerouting por andar; em paralelo só se FREEROUTING_PARALELO=2
         notas = list(ex.map(andar, P.andares()))
     return tuple(map(sum, zip(*notas)))
 
@@ -127,7 +129,9 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
         ses = os.path.join(ROTA, chave + ".ses")
         if not os.path.exists(ses):
             freerouting()
-            cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM, "java", "-jar", "freerouting.jar",
+            # memória limitada: dois andares roteiam ao mesmo tempo e o Freerouting sem limite pega 1/4 da RAM cada
+            cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM,
+                   "java", f"-Xmx{MEMORIA_GB}g", "-jar", "freerouting.jar",
                    "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "-mp", str(np), "--gui.enabled=false"]
             r = subprocess.run(cmd, capture_output=True, text=True)
             open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)

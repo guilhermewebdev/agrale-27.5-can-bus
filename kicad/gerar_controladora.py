@@ -380,6 +380,7 @@ def footprint_duas_saidas():
     mesma saída (8–10 e 12–14), para a trilha larga de potência entrar; o 11 (sem ligação) fica como está."""
     import re
     import gerar_pcb as gp
+    conectores()
     gp.preparar_biblioteca()
     orig = open(os.path.join(gp.LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
     var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_DuasSaidas"', 1)
@@ -398,13 +399,18 @@ def footprint_duas_saidas():
     open(os.path.join(gp.LIB, "SOT-223-3_TabPin4.kicad_mod"), "w", encoding="utf-8").write(var)
 
 
+def conectores():
+    """Conectores do chicote gerados a partir da carcaça oficial (antes de preparar a biblioteca, que os grava)."""
+    import gerar_pcb as gp
+    for n, nome in ((6, "MiniFit_6v"), (8, "MiniFit_8v"), (14, "MiniFit_14v"), (5, "MicroFit_5v")):
+        gp.FIOS_N.setdefault(f"_ctrl{n}", n)
+        gp.FIOS.setdefault(f"_ctrl{n}", nome)
+
+
 def placa():
     import gerar_pcb as gp
     gp.interligar(T, blocos_pcb)
     footprint_duas_saidas()
-    for n, nome in ((6, "MiniFit_6v"), (8, "MiniFit_8v"), (14, "MiniFit_14v"), (5, "MicroFit_5v")):
-        gp.FIOS_N.setdefault(f"_ctrl{n}", n)
-        gp.FIOS.setdefault(f"_ctrl{n}", nome)
     P = gp.Placa(PROJETO, PASTA, T, RAIZ, F_PCB, blocos_pcb, ("J1", "3"), "Controladora",
                  principal=["VBAT"], potencia=[f"POT{k}" for k in range(1, 9)] + ["+12F"],   # saídas: 1 mm (~3 A); BUCK_IN fina (< 0,3 A, pino SOT-23)
                  folha_nome=FOLHA, sch=os.path.join(PASTA, PROJETO + ".kicad_sch"), radio=True, folha_arq=ARQ)
@@ -414,6 +420,7 @@ def placa():
 
 
 def gerar():
+    conectores()                       # antes de qualquer preparação da biblioteca de footprints
     doc = desenhar()
     gravar_projeto(doc)
     conferir()
