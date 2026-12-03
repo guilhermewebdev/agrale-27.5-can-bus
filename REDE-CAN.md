@@ -1,6 +1,6 @@
 # Versão com rede CAN
 
-Duas caixas, cada uma com um módulo ESP32-S3-WROOM-1 soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
+Duas caixas, cada uma com um módulo ESP32-S3-WROOM-1U (antena externa) soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
 Cada caixa tem duas placas empilhadas (ver README, Dois andares): `kicad/agrale-baixo/-cima.kicad_pcb` (traseira) e `kicad/frente/frente-baixo/-cima.kicad_pcb` (frente).
 
@@ -105,7 +105,7 @@ Cada caixa considera a rede perdida se ficar 300 ms sem mensagem da outra e entr
 
 ## Pinos do ESP32-S3
 
-Módulo ESP32-S3-WROOM-1 nas duas caixas. Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo e o cabo USB-C também alimenta a placa. Para primeira gravação em flash vazia ou recuperação, a Espressif especifica forçar o modo de download pelo GPIO0 durante o reset. A revisão atual precisa prever acesso a GPIO0 e EN; GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–37, 39–42, 47 e 48.
+Módulo ESP32-S3-WROOM-1U nas duas caixas (mesma pinagem do WROOM-1). Leituras analógicas no ADC1 (GPIO1–10, funciona com o Bluetooth ligado); GPIO19/20 são o USB nativo e o cabo USB-C também alimenta a placa. Para primeira gravação em flash vazia ou recuperação, a Espressif especifica forçar o modo de download pelo GPIO0 durante o reset. A revisão atual precisa prever acesso a GPIO0 e EN; GPIO3, 45 e 46 configuram a partida e ficam livres. Livres para o futuro: GPIO35–37, 39–42, 47 e 48.
 
 | GPIO | Traseira | Frente |
 |---|---|---|
@@ -181,6 +181,6 @@ no 74HC595 e o J4 tem pinos livres.
 
 - Firmware das duas placas (não começado); os alertas acima são a especificação.
 - Comprar o sinaleiro LED vermelho de 12 mm (12 V, IP67) de alto brilho; definir o lugar no painel (no campo de visão).
-- ESP32: **módulo ESP32-S3-WROOM-1-N8** soldado pela JLCPCB nas duas caixas, com a antena na borda de cima da placa (área sem cobre embaixo dela) e **USB-C vertical** na placa: um cabo USB-C comum alimenta e grava, sem botão (USB nativo do ESP32-S3). Firmware no dia a dia pelo **Bluetooth**; pela rede CAN, opcional, na oficina. Códigos LCSC a conferir. As duas ESP32-PICO-KIT servem para começar o firmware; para os pinos e o USB finais, uma placa de desenvolvimento ESP32-S3.
+- ESP32: **módulo ESP32-S3-WROOM-1U-N8** (LCSC C2980297) soldado pela JLCPCB nas duas caixas, na borda de cima da placa, com antena externa (cabinho U.FL até um SMA na parede da caixa de alumínio) e **USB-C vertical** na placa: um cabo USB-C comum alimenta e grava, sem botão (USB nativo do ESP32-S3). Firmware no dia a dia pelo **Bluetooth**; pela rede CAN, opcional, na oficina. Códigos LCSC a conferir. As duas ESP32-PICO-KIT servem para começar o firmware; para os pinos e o USB finais, uma placa de desenvolvimento ESP32-S3.
 - Mostrador de marcha: comprar um que leia um fio por posição ligado à massa (N e 1–6); o comprado (2 sensores magnéticos na alavanca, conta as trocas) não lê o sensor de 7 fios. Confirmar que a entrada N aceita os 12 V da limpeza da caixa traseira (3,3 kΩ).
 - Caixa da frente: vedação e fixação atrás do farol (ela gira com o guidão); 9 conectores na parede.

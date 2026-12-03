@@ -142,7 +142,7 @@ def simbolo_profet(nome):
             ["symbol", q(f"{nome}_1_1")] + pinos]
 
 
-# módulo ESP32-S3-WROOM-1 soldado na placa (montado pela JLCPCB): pino do símbolo/footprint oficial -> nome do sinal.
+# módulo ESP32-S3-WROOM-1U (mesma pinagem do WROOM-1, antena externa) soldado na placa (montado pela JLCPCB): pino do símbolo/footprint oficial -> nome do sinal.
 # O ESP32-S3 tem USB próprio (GPIO19/20): um cabo USB-C comum alimenta e grava, e entra em gravação sozinho.
 ESP_MOD = {"1": "GND", "2": "3V3", "3": "EN", "4": "GPIO4", "5": "GPIO5", "6": "GPIO6", "7": "GPIO7", "8": "GPIO15",
            "9": "GPIO16", "10": "GPIO17", "11": "GPIO18", "12": "GPIO8", "13": "USB_D-", "14": "USB_D+", "15": "GPIO3",
@@ -207,7 +207,7 @@ class Tabela(list):
         fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "USB_D-": "USB_DM", "USB_D+": "USB_DP", "GPIO38": "LED_ST"}
         self.comp("R78", "Device:R", "1k", 0, 0, {"1": "LED_ST", "2": "LED_A"})          # LED de status (no lugar do botão:
         self.comp("D22", "Device:LED", "LED verde", 0, 0, {"1": "GND", "2": "LED_A"})    # a gravação entra sozinha pelo USB)
-        self.comp("U2", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N8", 0, 0,
+        self.comp("U2", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1U-N8", 0, 0,
                   {p: (fixos.get(n) or mapa.get(n)) if n else None for p, n in ESP_MOD.items()})
         self.comp("C62", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})        # desacoplamento junto do módulo
         self.comp("R60", "Device:R", "10k", 0, 0, {"1": "+3V3", "2": "ESP_EN"})       # EN: liga com atraso RC
@@ -462,7 +462,7 @@ NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela igniç
             "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), enviadas para o painel pela rede. "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
+            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio) na borda de cima; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela rede (o painel fica na frente).")
 
 

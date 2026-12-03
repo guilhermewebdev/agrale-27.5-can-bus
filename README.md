@@ -22,6 +22,7 @@ Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das 
 | **1. Projeto (KiCad)**: chicote completo + as duas caixas (PCB), com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch`, `caixa-traseira.kicad_sch` e `caixa-frente.kicad_sch`, esta gerada por `kicad/gerar_frente.py`; peças da frente na série 200) |
 | **1b. PCBs (KiCad)**: dois andares por caixa, 2 camadas (4 só se alguma placa não fechar o roteamento), disposição por blocos, roteamento e DRC | `kicad/gerar_pcb.py` e `kicad/rotear_pcb.py` | `kicad/agrale-baixo.kicad_pcb`, `kicad/agrale-cima.kicad_pcb`, `kicad/frente/frente-baixo.kicad_pcb` e `kicad/frente/frente-cima.kicad_pcb` |
 | **1c. Fabricação**: Gerbers, furação, BOM e posicionamento SMT | `kicad/gerar_fabricacao.py` | `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao/{baixo,cima}` e `kicad/frente/fabricacao/{baixo,cima}` |
+| **1d. Orçamento JLCPCB**: placa + montagem + peças, por andar e em painel (tabela de preços da tscircuit, 2026-11-12) | `kicad/orcamento.py` (códigos LCSC de `kicad/pecas_lcsc.json`, procurados por `python3 kicad/buscar_lcsc.py`, preferindo peças basic) | `kicad/fabricacao/orcamento.md` |
 | **1d. Painel**: as 4 placas num só arquivo (canal fresado, abas com picote, moldura), para pedir como um projeto único | `kicad/gerar_painel.py` (`./ferramentas.sh python3 kicad/gerar_painel.py`, depois do `gerar.py`) | `kicad/painel/painel.kicad_pcb`, `gerbers-e-furacao.zip` e imagens |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` e `rabichos.tsv` |
 
@@ -38,7 +39,7 @@ Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100
 - **Andar de baixo** (potência): chaves PROFET/Wire Guard, proteção, fonte de 5 V e **todos os conectores do chicote**.
   As peças ficam **na face de baixo**, viradas para o fundo da caixa; os conectores pendem da borda com a boca para fora,
   todos do mesmo lado da pilha (nenhum plugue fica entre as placas nem do outro lado).
-- **Andar de cima** (lógica): ESP32-S3 com a antena na borda, USB-C vertical (só para gravar; acessível com a tampa
+- **Andar de cima** (lógica): ESP32-S3-WROOM-1U (antena externa) na borda, USB-C vertical (só para gravar; acessível com a tampa
   aberta), rede CAN, entradas e painel/mostrador. As peças ficam **na face de cima**. Pode ser menor que o de baixo.
 - **Interligação de perfil baixo**: barra de pinos **torneada** (pinos redondos) 2,54 mm, 2 fileiras, na face de cima do
   andar de baixo e barra torneada fêmea na face de baixo do andar de cima: **~6 mm entre as placas** (conferir a soma das
@@ -46,26 +47,38 @@ Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100
   rede CAN e alimentação da lógica (+5 V, +3,3 V, terra em vários pinos); nenhuma corrente de carga.
 - **Entre as placas** só ficam a interligação e as pontas dos pinos de furo passante (≤ ~2 mm de cada lado: cortar rente
   depois de soldar). Por isso as placas podem ficar tão próximas.
-- **Fixação (uma coluna por furo)**, de baixo para cima:
-  1. espaçador sextavado M3 × 15 mm fêmea–fêmea, parafusado no fundo da caixa;
-  2. andar de baixo;
-  3. espaçador M3 × 6 mm macho–fêmea: a rosca macho atravessa o andar de baixo e entra no espaçador de 15 mm;
-  4. andar de cima;
-  5. parafuso M3 × 6 com arruela de pressão (ou trava-rosca médio).
+- **Fixação flutuante (uma coluna por furo), com ilhós de silicone** de controladora de drone ("M3 silicone damping
+  grommet"; os anúncios vêm em várias alturas). As placas não encostam em metal: ficam presas só pelo silicone, que filtra
+  a vibração do motor. A caixa pode então ser parafusada firme em qualquer lugar da moto. Os furos têm **4,2 mm** para o
+  pescoço da ilhós. De baixo para cima, numa coluna só:
+  1. parafuso M3 longo, de baixo para cima, atravessando o fundo da caixa (porca ou trava-rosca por dentro);
+  2. espaçador rígido M3 de ~8 mm (latão ou náilon), completando os ~15 mm até o andar de baixo;
+  3. **ilhós M3 × 10** no andar de baixo, com o corpo para baixo;
+  4. tubo ou espaçador liso de ~4 mm, entre as cabeças das duas ilhós (mantém os 6 mm entre as placas);
+  5. **ilhós M3 × 4,5** no andar de cima, com o corpo para cima;
+  6. porca M3 autotravante, **sem apertar demais**: na mão e mais um quarto de volta. Apertada, a ilhós achata e a placa
+     volta a encostar no metal.
 
-  Os furos ficam em vagas reservadas na disposição, onde se faz força nos plugues: no meio de cada coluna de
-  conectores, no meio da fileira de baixo, depois de um conector sozinho e junto da interligação. A vaga vira furo das
-  duas placas quando o andar de cima também está livre ali; senão é furo só do andar de baixo (espaçador de 15 mm
-  embaixo e parafuso por cima, apertado antes de encaixar o andar de cima). Nenhum furo cai sobre uma peça (o gerador
-  confere pelo contorno de cada uma). São os espaçadores que seguram a vibração e o esforço dos plugues; a interligação
-  só faz o contato.
+  As duas placas flutuam no mesmo parafuso, então se movem juntas e a interligação acompanha. Os furos ficam em vagas
+  reservadas na disposição, onde se faz força nos plugues: no meio de cada coluna de conectores, no meio da fileira de
+  baixo, depois de um conector sozinho e junto da interligação. A vaga vira furo das duas placas quando o andar de cima
+  também está livre ali; senão é furo só do andar de baixo (mesma coluna, terminando na ilhós de baixo). Nenhum furo cai
+  sobre uma peça (o gerador confere pelo contorno de cada uma). Os recortes dos conectores na parede da caixa precisam
+  de ~2 mm de folga em volta, para o plugue não bater quando a placa balança. Medir as ilhós compradas e ajustar o
+  espaçador e o tubo.
+- **Caixa**: alumínio fundido **1590BB2** (cópias baratas no AliExpress; ~120 × 94 mm por fora, 33,5 mm de altura
+  interna). Paredes planas, fáceis de furar para os conectores. O andar de baixo da frente (96 × 78) tem os **cantos
+  chanfrados em 3 mm**, para não bater nos pinos de rosca da tampa (`chanfro` em `kicad/gerar_frente.py`). Atenção: a
+  pilha ainda pede ~36 mm por dentro; para caber na 1590BB2, o USB-C vertical (~10 mm) precisa virar um deitado na borda.
 - **Alturas** (desenho em `kicad/renders/montagem.svg` e `kicad/frente/renders/montagem.svg`): fundo → 15 mm (peças e
   conectores da face de baixo, até ~13 mm, e 2 mm de folga) → andar de baixo 1,6 → 6 → andar de cima 1,6 → ~12 mm
   (USB-C vertical ~10 e folga) → tampa: **altura interna da caixa ~36 mm**. As alturas do Mini-Fit Jr. e do USB-C
   vertical ainda precisam ser conferidas no desenho do fabricante (não há modelo 3D deles na biblioteca).
 - **Cabo da bateria (J3)**: dois fios de 2,5 mm² soldados direto na placa, entrando pela face de baixo; **a ancoragem fica no
-  prensa-cabo da caixa**, não na placa. A antena da ESP32 fica na borda do andar de cima, com o andar de baixo sem cobre
-  embaixo dela.
+  prensa-cabo da caixa**, não na placa.
+- **Antena externa**: a caixa de alumínio bloqueia o Bluetooth, então o módulo é o **ESP32-S3-WROOM-1U** (mesma pinagem
+  do WROOM-1, sem antena na placa), na borda do andar de cima. Um cabinho U.FL → SMA leva o sinal a um conector SMA
+  na parede da caixa, com uma antena pequena de 2,4 GHz do lado de fora.
 
 Qual andar recebe cada bloco está em `ANDAR_DE_CIMA` (`kicad/gerar_pcb.py`); os conectores do chicote ficam todos embaixo
 (`CONECTORES_EM_CIMA = False`). A pinagem da interligação sai sozinha das redes que têm peças
@@ -84,3 +97,10 @@ Bluetooth (diagnóstico de falhas, parâmetros, horímetro e manutenção): espe
 Compras (tudo o que falta comprar, para um pedido único): [COMPRAS.md](COMPRAS.md). Firmware: **Rust** (esp-idf-hal), ainda não começado.
 
 Requisitos: Docker (o resto vem na imagem de ferramentas).
+
+### Antes de pedir na JLCPCB
+
+- **Rotação das peças:** `cpl-jlcpcb.csv` já sai com as correções de `CORRECOES_JLC` (`kicad/gerar_fabricacao.py`), mas quem decide é a prévia de montagem do site. Conferir o pino 1 das peças polarizadas, principalmente no andar de baixo (peças na face de baixo; regra em `rotacao_baixo`), e corrigir a tabela.
+- **Face de baixo na montagem econômica:** confirmar no orçamento do site que a opção existe (senão os andares de baixo vão para a montagem padrão, bem mais cara).
+- **Peças sem código ou sem estoque:** `kicad/fabricacao/orcamento.md` lista os avisos. Escolher à mão e gravar em `kicad/pecas_lcsc.json` com `"fixo": true`.
+- **Orçamento:** `orcamento.md` é estimativa (sem frete e impostos). Comparar com o site e corrigir os valores em `kicad/orcamento.py`.

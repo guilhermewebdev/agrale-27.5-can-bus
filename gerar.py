@@ -6,6 +6,7 @@
      footprints, disposição por blocos e trilhas (Freerouting via Docker)
   3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
+  5. Orçamento local da JLCPCB (kicad/fabricacao/orcamento.md; códigos LCSC em kicad/pecas_lcsc.json, de buscar_lcsc.py)
 """
 import os
 import subprocess
@@ -68,3 +69,5 @@ for aprovado, texto in textos:
 gerar_montagem.gerar()
 if not all(aprovado for aprovado, _ in textos):
     raise SystemExit("Roteamento ou DRC pendente. A exportação de fabricação exige uma placa aprovada.")
+import orcamento  # noqa: E402
+orcamento.gerar()   # preço local da JLCPCB (kicad/fabricacao/orcamento.md); o painel entra se kicad/painel já existir

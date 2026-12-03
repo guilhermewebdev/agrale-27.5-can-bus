@@ -159,11 +159,11 @@ NOTA = ("Caixa da frente (versão com rede CAN, ver REDE-CAN.md), atrás do faro
         "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava nas bordas esquerda e direita da placa: J4 (chicote do painel), "
         "J5 (tronco: FRENTE_12V, terra, corta-corrente), J12 (rabicho do M12 de painel da rede CAN; malha no terra só por C180), "
         "e os cabos do farol (J7, J8), das setas dianteiras (J13, J14) e dos punhos (J9, J10, J11), ligados por rabichos que passam pelo prensa-cabo e preservam os conectores externos. "
-        "O corta-corrente (J11 -> J5) só atravessa a placa. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; USB-C de gravação J221 (vertical).")
+        "O corta-corrente (J11 -> J5) só atravessa a placa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa por U.FL) na borda de cima; USB-C de gravação J221 (vertical).")
 PENDENCIAS = [
     "Caixa atrás do farol (gira com o guidão): vedação, fixação contra vibração e folga na articulação do tronco (FRENTE_12V, GND, CDI_CORTE) e do cabo CAN.",
     "Firmware: pisca das setas, farol (motor rodando pela rede), painel pelo 74HC595, botão da buzina pela rede, comportamento com a rede perdida (REDE-CAN.md).",
-    "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J221 (vertical), que também alimenta a placa; depois pelo Bluetooth. Antena na borda da placa, sem cobre embaixo.",
+    "U2: módulo ESP32-S3-WROOM-1U soldado pela JLCPCB; gravação por um cabo USB-C comum no J221 (vertical), que também alimenta a placa; depois pelo Bluetooth. Antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio.",
 ]
 BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: rabichos de farol, punhos e setas)"), (83.82, 241.3, 190.5, 269.24, "Terra e malha do cabo CAN"), (83.82, 30.48, 190.5, 83.82, "Alimentação"),
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 236.22, "Comandos dos punhos (inclui o botão da buzina)"),
@@ -315,7 +315,8 @@ def placa():
                            principal=["FRENTE_12V"],
                            potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
                            folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"), radio=True,
-                           folha_arq=ARQ)   # o Bluetooth fica nesta caixa
+                           folha_arq=ARQ,   # o Bluetooth fica nesta caixa
+                           chanfro=3.0)     # cantos livres dos pinos de rosca da tampa da 1590BB2 (96 × 78 numa caixa de 87 por dentro)
 
 
 import gerar_pcb as _gp  # noqa: E402

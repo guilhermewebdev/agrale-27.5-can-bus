@@ -6,6 +6,8 @@ Confirme a correspondência entre o código LCSC, a especificação elétrica e 
 Peças de furo passante e módulos ficam como "manual" (soldar depois, ou montagem THT opcional da JLCPCB).
 """
 import csv
+import json
+import re
 import os
 import subprocess
 import tempfile
@@ -19,14 +21,17 @@ import gerar_pcb as gp
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
-        "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
+        "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
 MPN = {"YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
-       "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
+       "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1U-N8", "AP2112K-3.3": "AP2112K-3.3",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
        "USB_C_Receptacle_USB2.0_16P": "U262-161N-4BVC11"}
+
+# códigos LCSC encontrados por buscar_lcsc.py (preferindo peças "basic"); os de LCSC acima têm prioridade
+PECAS = json.load(open(os.path.join(AQUI, "pecas_lcsc.json"), encoding="utf-8")) if os.path.exists(os.path.join(AQUI, "pecas_lcsc.json")) else {}
 
 FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
@@ -71,13 +76,83 @@ def especificacao(c, fp):
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
-        "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1-N8 (8 MB, sem PSRAM, antena na placa), soldado na placa",
+        "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1U-N8 (8 MB, sem PSRAM, antena externa por conector U.FL), soldado na placa",
         "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5",
         "LMR16006YQ5": "Regulador chaveado TI LMR16006YQ5DDCRQ1 (4–40 V, 0,6 A, 5 V fixo), SOT-23-6",
         "L": "Indutor 10 µH ≥ 1 A, 4 × 4 mm (Sunlord SWPA4020S100MT ou equivalente)", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
         "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos, XKB U262-161N-4BVC11; confirmar orientação na caixa", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
     }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
+
+
+# Correções de rotação e posição para a biblioteca da JLCPCB: o "zero grau" de alguns encapsulamentos no KiCad é diferente
+# do da JLCPCB. Fonte: cpl_rotations_db.csv do JLCKicadTools (a mesma base usada pelo kicad-jlcpcb-tools), só as regras
+# dos footprints deste projeto. A regra vale para o primeiro padrão que casar. QUEM DECIDE É A PRÉVIA DE MONTAGEM DA
+# JLCPCB: conferir o pino 1 de cada peça polarizada lá e corrigir aqui (fica corrigido para sempre).
+#   (padrão do footprint, graus a somar, deslocamento x, y em mm no sistema do footprint)
+CORRECOES_JLC = [
+    (r"^R_Array_Convex_", 90, 0.0, 0.0),
+    (r"^SOT-23", -90, 0.0, 0.0),                     # também SOT-23-5 e SOT-23-6
+    (r"^SOT-363", 180, 0.0, 0.0),
+    (r"^SOIC-", 270, 0.0, 0.0),
+    (r"^CP_Elec_10x10", 180, 0.0, 0.0),
+    (r"^USB_C_Receptacle_XKB_U262-16XN-4BVC11", 0, 1.44, 0.0),
+    (r"^ESP32-S3-WROOM-1U", 270, 0.0, 0.0),          # NÃO está na base: por analogia com "^ESP32-W" (270). Conferir.
+]
+# sem regra conhecida, conferir na prévia: Infineon_PG-TSDSO-14-22 (chaves BTS/BTG), diodos (D_SMA, D_SMB, SOD-323), LEDs
+
+
+def rotacao_baixo(r):
+    """Peças da face de baixo: a rotação do KiCad espelhada no eixo Y, como no kicad-jlcpcb-tools. Há relato
+    (kicad-jlcpcb-tools, issue #636) de que o certo seria (r - 180): o andar de baixo inteiro depende disto, então
+    conferir na prévia da JLCPCB antes do primeiro pedido e trocar aqui se as peças aparecerem giradas."""
+    return (180 - r) % 360
+
+
+def cpl(pcb, arq, manuais=()):
+    """Arquivo de posicionamento da JLCPCB: centro dos pads soldados, Y para cima, rotação corrigida (CORRECOES_JLC)."""
+    import math
+    import pcbnew
+    board = pcbnew.LoadBoard(pcb)
+    n = 0
+    contas = {"pontos_smt": 0, "pontos_manuais": 0}
+    bb = board.GetBoardEdgesBoundingBox()
+    contas["largura_mm"], contas["altura_mm"] = round(pcbnew.ToMM(bb.GetWidth()), 1), round(pcbnew.ToMM(bb.GetHeight()), 1)
+    with open(arq, "w", newline="", encoding="utf-8") as o:
+        w = csv.writer(o)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
+            ref = fp.GetReference()
+            soldados = sum(1 for p in fp.Pads() if p.GetAttribute() in (pcbnew.PAD_ATTRIB_SMD, pcbnew.PAD_ATTRIB_PTH))
+            if ref in manuais or fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE:
+                contas["pontos_manuais"] += soldados
+            if ref in manuais or fp.IsDNP() or fp.IsExcludedFromPosFiles() or fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE:
+                continue
+            pads = [p for p in fp.Pads() if p.GetAttribute() in (pcbnew.PAD_ATTRIB_SMD, pcbnew.PAD_ATTRIB_PTH)]
+            if not pads:
+                continue
+            bb = pads[0].GetBoundingBox()
+            for p in pads[1:]:
+                bb.Merge(p.GetBoundingBox())
+            cx, cy = pcbnew.ToMM(bb.GetCenter().x), pcbnew.ToMM(bb.GetCenter().y)
+            baixo = fp.GetLayer() != pcbnew.F_Cu
+            r = fp.GetOrientation().AsDegrees()
+            r = rotacao_baixo(r) if baixo else r % 360
+            nome = str(fp.GetFPID().GetLibItemName())
+            regra = next((c for c in CORRECOES_JLC if re.search(c[0], nome)), None)
+            if regra:
+                _, graus, dx, dy = regra
+                if dx or dy:                            # deslocamento no sistema do footprint, girado com ele
+                    a = math.radians(r)
+                    ox, oy = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
+                    cx, cy = cx + (-ox if baixo else ox), cy + oy
+                r = (r + graus) % 360
+            w.writerow([ref, f"{cx:.3f}mm", f"{-cy:.3f}mm", "Bottom" if baixo else "Top", f"{r:g}"])
+            n += 1
+            contas["pontos_smt"] += soldados
+            contas["face"] = "baixo" if baixo else "cima"
+    contas["pecas_smt"] = n
+    return contas
 
 
 def gerar(P=None):
@@ -102,28 +177,17 @@ def gerar(P=None):
             n = int(fp.split("_")[1][:-1])
             vias = n + n % 2
             mpn = f"43045-{vias:02d}00" if fp.startswith("MicroFit_") else f"5569-{vias:02d}A2"
-        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo, ""),
+        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo) or PECAS.get(f"{fp}|{val}", {}).get("lcsc", ""),
                        "MPN": mpn,
                        "Montagem": "manual" if manual(fp) else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
     with open(os.path.join(SAIDA, "bom-jlcpcb.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(linhas[0]))
         w.writeheader(); w.writerows(linhas)
-    # posicionamento (pick and place) a partir da placa
-    tmp = os.path.join(SAIDA, "_pos.csv")
-    subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
-                    "-o", tmp, P.pcb], check=True, capture_output=True)
+    # posicionamento (pick and place) direto da placa, com as correções da biblioteca da JLCPCB (cpl())
     manuais = {c["ref"] for c in P.tabela if manual(gp.footprint_de(c)) or gp.footprint_de(c) in FIACAO}
-    with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
-        w = csv.writer(o)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        n = 0
-        for r in csv.DictReader(f):
-            if r["Ref"] in manuais:
-                continue
-            w.writerow([r["Ref"], f'{float(r["PosX"]):.3f}mm', f'{float(r["PosY"]):.3f}mm',
-                        "Top" if r["Side"] == "top" else "Bottom", f'{float(r["Rot"]):.0f}'])
-            n += 1
-    os.remove(tmp)
+    contas = cpl(P.pcb, os.path.join(SAIDA, "cpl-jlcpcb.csv"), manuais)
+    n = contas["pecas_smt"]
+    json.dump(contas, open(os.path.join(SAIDA, "contas.json"), "w"), indent=1)   # pontos de solda e medidas: orcamento.py
     exportar_placa(P.pcb, SAIDA)
     smt = sum(len(x["Designator"].split(",")) for x in linhas if x["Montagem"].startswith("SMT"))
     print(f"Fabricação ({P.titulo}): {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")

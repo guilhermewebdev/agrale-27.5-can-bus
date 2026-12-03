@@ -3,7 +3,7 @@
 Tudo o que falta comprar para montar o sistema, para fechar **um pedido só** (AliExpress ou equivalente) e economizar frete.
 As duas PCBs de quatro camadas vão em cotação separada. A lista de montagem atende soldagem local ou orçamento de montagem SMT.
 
-**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (servem para começar o firmware na bancada; nas caixas vai o módulo ESP32-S3-WROOM-1 montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
+**Já em mãos:** 2 placas ESP32-PICO-KIT V4.1 (servem para começar o firmware na bancada; nas caixas vai o módulo ESP32-S3-WROOM-1U, de antena externa, montado pela JLCPCB), mostrador de combustível eletrônico de 52 mm, sensor de combustível de 200 mm,
 sensor de marcha de 7 fios, punhos da Crosser 150, farol, setas, buzina, ventoinha e sensores originais.
 
 ## Pedido único
@@ -80,9 +80,13 @@ O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação
 | LED verde 0603 | uma unidade por caixa (andar de cima) |
 | Barra de pinos **torneada** macho 2,54 mm, 2 fileiras, reta (2×16 nas duas caixas) | andar de baixo de cada caixa (interligação) |
 | Barra **torneada fêmea** 2,54 mm, 2 fileiras (2×16), perfil baixo | andar de cima de cada caixa |
-| Espaçador sextavado M3 × 6 mm **macho–fêmea** (latão), ou da altura somada das duas barras | um por furo comum, entre os dois andares |
-| Espaçador sextavado M3 × 15 mm fêmea–fêmea (latão) | um por furo, do fundo da caixa até o andar de baixo |
-| Parafuso M3 × 6 + arruela de pressão (ou trava-rosca médio) | dois por furo (fundo e topo) |
+| **Ilhós de silicone M3 × 10** (amortecedor de controladora de drone, furo de 4,2 mm na placa) | uma por furo, no andar de baixo (traseira 4, frente 6) |
+| **Ilhós de silicone M3 × 4,5** | uma por furo comum, no andar de cima |
+| Espaçador rígido M3 × 8 mm (latão ou náilon) | um por furo, do fundo da caixa até a ilhós de baixo |
+| Tubo ou espaçador liso M3 × 4 mm (náilon) | um por furo comum, entre as cabeças das duas ilhós |
+| Parafuso M3 × 30 (conferir com as peças compradas) + porca M3 autotravante | um por furo, atravessando o fundo da caixa |
+| **Caixa de alumínio fundido 1590BB2** (~120 × 94 × 38 mm por fora, 33,5 mm por dentro), de preferência com junta de vedação | 2 (uma por caixa) |
+| **Antena 2,4 GHz com conector SMA** + **cabinho U.FL (IPEX1) → SMA fêmea de painel**, ~10 cm | 2 de cada (uma por caixa) |
 
 Use a BOM gerada para referências, quantidades e códigos. Confira o código exato dos componentes de potência antes da compra.
 
@@ -123,4 +127,3 @@ O gerador exporta `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` e
 ## Fora da lista
 
 - Alumínio para a carcaça do termostato: compra local, conforme o desenho de torno.
-- Caixas (invólucros) das placas: definir depois da placa final, com a vedação e a fixação da caixa da frente atrás do farol.

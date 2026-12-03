@@ -55,13 +55,17 @@ def _provisorio(nome, descr, w, h, pads):
     return "".join(linhas) + ")\n"
 
 
-# módulo ESP32-S3-WROOM-1 na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
-# fica no meio da placa. Aqui a antena encosta na borda, então basta a área livre embaixo da própria antena.
-ESP_MOD = "ESP32-S3-WROOM-1_Borda"
-ESP_CORPO = (-9.0, -12.75, 9.0, 12.75)          # corpo do módulo (18 × 25,5 mm); antena de y = -12,75 a -6,56
+# módulo ESP32-S3-WROOM-1U (antena externa, conector U.FL): a caixa é de alumínio, que bloqueia a antena da placa.
+# Mesma pinagem e mesmos pads do WROOM-1 (o footprint oficial), mas o corpo é 6,3 mm mais curto (18 × 19,2 mm, sem a
+# antena) e não precisa de área livre. Fica na borda de cima, para o cabinho U.FL chegar curto à parede da caixa.
+ESP_MOD = "ESP32-S3-WROOM-1U"
+ESP_CORPO = (-9.0, -6.45, 9.0, 12.75)           # corpo do módulo (18 × 19,2 mm); conector U.FL perto da borda de cima
+ANTENA_EXTERNA = True
 
 
-def _modulo_na_borda():
+def _modulo_1u():
+    """WROOM-1U a partir do footprint oficial do WROOM-1: mesmos pads, sem a antena, sem a área livre e com o
+    contorno do corpo curto."""
     arv = g.ler(open(os.path.join(LIB, "ESP32-S3-WROOM-1.kicad_mod"), encoding="utf-8").read())[0]
     x0, y0, x1, y1 = ESP_CORPO
 
@@ -73,22 +77,39 @@ def _modulo_na_borda():
             for x in no:
                 out += coords(x)
         return out
+
+    def camada(no):
+        return next((y[1].strip('"') for y in no if isinstance(y, list) and y and y[0] == "layer"), "")
     novo = []
     for x in arv:
-        if isinstance(x, list) and x and x[0] in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle"):
-            if any(not (x0 - 0.6 <= px <= x1 + 0.6 and y0 - 0.6 <= py <= y1 + 1.0) for px, py in coords(x)):
-                continue                      # contorno da área livre grande: sai
         if isinstance(x, list) and x and x[0] == "zone":
-            for k, y in enumerate(x):         # área livre só embaixo da antena (até a borda da placa)
-                if isinstance(y, list) and y and y[0] == "polygon":
-                    x[k] = ["polygon", ["pts", ["xy", "-9.25", "-12.95"], ["xy", "9.25", "-12.95"],
-                                              ["xy", "9.25", "-6.3"], ["xy", "-9.25", "-6.3"]]]
+            continue                                  # área livre da antena: não existe no 1U
+        if isinstance(x, list) and x and x[0] in ("fp_line", "fp_rect", "fp_poly", "fp_arc", "fp_circle"):
+            if camada(x) == "F.CrtYd" or any(py < y0 - 0.3 or not (x0 - 0.6 <= px <= x1 + 0.6) for px, py in coords(x)):
+                continue                              # contornos da antena e da área livre; pátio refeito abaixo
+        if isinstance(x, list) and x and x[0] == "fp_text" and len(x) > 2 and x[2].strip('"') in ("KEEP-OUT ZONE", "Antenna"):
+            continue
         novo.append(x)
     novo[1] = '"' + ESP_MOD + '"'
-    novo.append(["fp_rect", ["start", "-9.45", "-12.95"], ["end", "9.45", "13.75"], ["stroke", ["width", "0.05"], ["type", "solid"]],
-                 ["fill", "none"], ["layer", '"F.CrtYd"'], ["uuid", '"' + g.U("cy", ESP_MOD) + '"']])
+    for nome, cam, (a, b, c, d) in (("fab", "F.Fab", (x0, y0, x1, y1)), ("cy", "F.CrtYd", (x0 - 0.45, y0 - 0.5, x1 + 0.45, y1 + 1.0))):
+        novo.append(["fp_rect", ["start", f"{a:g}", f"{b:g}"], ["end", f"{c:g}", f"{d:g}"],
+                     ["stroke", ["width", "0.05" if cam == "F.CrtYd" else "0.1"], ["type", "solid"]],
+                     ["fill", "none"], ["layer", f'"{cam}"'], ["uuid", '"' + g.U(nome, ESP_MOD) + '"']])
     txt = g.escrever(novo).replace("(drill 0.2)", "(drill 0.3)")     # vias térmicas no mínimo do fabricante
     return txt + "\n"
+
+
+# fixação por ilhós de silicone M3 (amortecedor de controladora de drone): a ilhós entra num furo de 4,2 mm e o parafuso
+# M3 passa por dentro dela, sem encostar na placa. Raio livre em volta: o corpo da ilhós tem ~6 mm de diâmetro.
+FURO_FIXACAO = "Furo_Ilhos_M3_4.2mm"
+
+
+def _furo_ilhos():
+    txt = open(os.path.join(LIB, "MountingHole_3.2mm_M3.kicad_mod"), encoding="utf-8").read()
+    txt = txt.replace('(footprint "MountingHole_3.2mm_M3"', f'(footprint "{FURO_FIXACAO}"', 1)
+    txt = txt.replace("(size 3.2 3.2)", "(size 4.2 4.2)").replace("(drill 3.2)", "(drill 4.2)")
+    # contornos (raio 3,2 e pátio 3,45 mm) continuam os do M3: o corpo da ilhós tem ~6 mm de diâmetro
+    return txt
 
 
 def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
@@ -168,22 +189,25 @@ def preparar_biblioteca():
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
     with open(os.path.join(LIB, ESP_MOD + ".kicad_mod"), "w", encoding="utf-8") as f:
-        f.write(_modulo_na_borda())
+        f.write(_modulo_1u())
+    with open(os.path.join(LIB, FURO_FIXACAO + ".kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(_furo_ilhos())
     for ref, n in FIOS_N.items():
         nome = FIOS[ref]
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_microfit(n) if nome.startswith("MicroFit") else _minifit(n))
     # a biblioteca 3D oficial não tem modelo destes (os footprints apontam para arquivos que não existem): modelo
     # simplificado, uma caixa no pátio (courtyard) do footprint com a altura da peça, para as imagens e as alturas
-    for nome in sorted(set(FIOS[r] for r in FIOS_N)) + ["USB_C_Receptacle_XKB_U262-16XN-4BVC11"]:
+    for nome in sorted(set(FIOS[r] for r in FIOS_N)) + ["USB_C_Receptacle_XKB_U262-16XN-4BVC11", ESP_MOD]:
         _com_modelo_caixa(nome, ALTURA_MODELO["MicroFit" if nome.startswith("MicroFit") else
-                                              "MiniFit" if nome.startswith("MiniFit") else "USB"])
+                                              "MiniFit" if nome.startswith("MiniFit") else
+                                              "ESP" if nome == ESP_MOD else "USB"])
     _BIBLIOTECA_PRONTA = True
 
 
 # alturas (mm, acima da placa) dos modelos simplificados: Micro-Fit 3.0 de ângulo reto ~9,9 (10,1 com o plugue),
 # Mini-Fit Jr. de ângulo reto e USB-C vertical: conferir no desenho do fabricante
-ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "USB": 10.0}
+ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "USB": 10.0, "ESP": 3.2}
 MODELOS_3D = os.path.join(AQUI, ".rota", "3d", "Agrale.3dshapes")
 
 
@@ -388,7 +412,7 @@ def ordenar_footprints(caminho):
 # Cada caixa tem duas placas do mesmo tamanho, empilhadas:
 #   andar de baixo: conectores do chicote na borda, chaves de potência, proteção e fonte, com as peças NA FACE DE BAIXO
 #                   (a placa de cima nunca atrapalha os plugues; as peças altas ficam viradas para o fundo da caixa)
-#   andar de cima:  ESP32 (antena na borda), USB-C vertical, rede CAN, entradas e painel, com as peças na face de cima
+#   andar de cima:  ESP32 (WROOM-1U, conector da antena na borda), USB-C vertical, rede CAN, entradas e painel, com as peças na face de cima
 # Entre os dois: só a interligação (barra de pinos 2,54 mm na face de cima do andar de baixo e soquete fêmea na face
 # de baixo do andar de cima) e quatro espaçadores M3 de 11 mm nos furos de fixação, que são os mesmos nas duas placas.
 LADO_MAX = 100.0        # lado máximo de cada placa (mm), com a margem da borda
@@ -496,7 +520,7 @@ class Placa:
     A caixa tem dois andares (andares()), cada um com a sua placa."""
 
     def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None,
-                 radio=False, folha_arq=None):
+                 radio=False, folha_arq=None, chanfro=0.0):
         self.nome, self.pasta, self.tabela, self.raiz, self.folha = nome, pasta, tabela, raiz, folha
         self.blocos, self.gnd, self.titulo = blocos, gnd, titulo
         self.principal, self.potencia = principal, potencia        # redes de trilha larga (1,5 mm e 1,0 mm)
@@ -504,6 +528,7 @@ class Placa:
         self.sch = sch or os.path.join(pasta, nome + ".kicad_sch")   # esquema do projeto (nomes das redes)
         self.folha_arq = folha_arq                                 # arquivo da folha desta caixa no projeto
         self.radio = radio      # Bluetooth ligado nesta caixa: área livre embaixo da antena da ESP32
+        self.chanfro = chanfro  # cantos do andar de baixo chanfrados (mm), para a caixa 1590BB2
 
     def andares(self):
         return Andar(self, "baixo"), Andar(self, "cima")
@@ -1166,26 +1191,47 @@ def gerar(P=TRASEIRA, folga=1.2):
                 lista.remove((fx, fy))
     for board, qual in ((Bb, "baixo"), (Bc, "cima")):
         for i, (fx, fy) in enumerate(furos + so_de[qual], 1):
-            fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
+            fp = pcbnew.FootprintLoad(LIB, FURO_FIXACAO)
             fp.SetReference(f"H{i}")
-            fp.SetValue("Fixação M3 (espaçador)")
-            fp.SetFPID(pcbnew.LIB_ID("Agrale", "MountingHole_3.2mm_M3"))
+            fp.SetValue("Ilhós de silicone M3 (furo 4,2 mm)")
+            fp.SetFPID(pcbnew.LIB_ID("Agrale", FURO_FIXACAO))
             fp.SetBoardOnly(True)
             fp.SetExcludedFromBOM(True)
             fp.SetExcludedFromPosFiles(True)
             fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(fx), pcbnew.FromMM(fy)))
             fp.Reference().SetVisible(False)
             board.Add(fp)
+        c = contornos[qual]
+        k = P.chanfro if qual == "baixo" else 0.0      # cantos chanfrados (pinos de rosca da tampa da caixa)
+        if k:
+            x0_, y0_, x1_, y1_ = c
+            cantos = ((x0_, y0_, 1, 1), (x1_, y0_, -1, 1), (x1_, y1_, -1, -1), (x0_, y1_, 1, -1))
+            for a_, b_, c_, d_ in caixas_de[qual] + [(fx - R, fy - R, fx + R, fy + R) for fx, fy in furos + so_de[qual]]:
+                for cx, cy, sx, sy in cantos:          # ponto da caixa mais perto do canto dentro do triângulo cortado
+                    px = min(max(cx, a_), c_)
+                    py = min(max(cy, b_), d_)
+                    if abs(px - cx) + abs(py - cy) < k - 1e-6:
+                        raise RuntimeError(f"{P.titulo}: peça ou furo no canto chanfrado ({cx:.1f}, {cy:.1f})")
+            pts = [(x0_ + k, y0_), (x1_ - k, y0_), (x1_, y0_ + k), (x1_, y1_ - k), (x1_ - k, y1_), (x0_ + k, y1_),
+                   (x0_, y1_ - k), (x0_, y0_ + k)]
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+                r = pcbnew.PCB_SHAPE(board)
+                r.SetShape(pcbnew.SHAPE_T_SEGMENT)
+                r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(ax), pcbnew.FromMM(ay)))
+                r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(bx), pcbnew.FromMM(by)))
+                r.SetLayer(pcbnew.Edge_Cuts)
+                r.SetWidth(pcbnew.FromMM(0.1))
+                board.Add(r)
+            continue
         r = pcbnew.PCB_SHAPE(board)
         r.SetShape(pcbnew.SHAPE_T_RECT)
-        c = contornos[qual]
         r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(c[0]), pcbnew.FromMM(c[1])))
         r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(c[2]), pcbnew.FromMM(c[3])))
         r.SetLayer(pcbnew.Edge_Cuts)
         r.SetWidth(pcbnew.FromMM(0.1))
         board.Add(r)
     # andar de baixo: sem cobre embaixo da antena da ESP32 (o andar de cima fica a 11 mm, com a antena na borda)
-    if P.radio:
+    if P.radio and not ANTENA_EXTERNA:
         esp = next(r for r in fc if por_ref[r]["lib"].startswith("RF_Module:ESP32"))
         pe = fps[esp].GetPosition()
         ax0, ax1 = pcbnew.ToMM(pe.x) + ESP_CORPO[0], pcbnew.ToMM(pe.x) + ESP_CORPO[2]

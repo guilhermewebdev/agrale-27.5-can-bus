@@ -6,6 +6,9 @@ import json
 import os
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+# ilhós de silicone M3 (amortecedor de controladora de drone) pela altura total do anúncio: cabeça ~1 mm + canaleta da
+# placa (1,6) + corpo. Embaixo a mais alta (menos espaçador rígido), em cima a mais baixa (pouca altura até a tampa).
+ILHOS_BAIXO, ILHOS_CIMA = 10.0, 4.5
 
 
 def svg(m):
@@ -37,8 +40,8 @@ def svg(m):
     for q, cor in (("baixo", "#3a6"), ("cima", "#36c")):
         for fx, fy in m.get("furos_so_de", {}).get(q, []):
             out.append(f'<circle cx="{X(fx):.1f}" cy="{Y(fy):.1f}" r="{1.6 * S:.1f}" fill="white" stroke="{cor}" stroke-width="2.5"/>')
-    out.append(f'<text x="{X(x1) + 6:.1f}" y="{Y(cc[1]) + 52:.1f}" fill="#000">○ furos M3 nos dois andares</text>')
-    out.append(f'<text x="{X(x1) + 6:.1f}" y="{Y(cc[1]) + 70:.1f}" fill="#3a6">○ furo só do andar de baixo (espaçador do fundo)</text>')
+    out.append(f'<text x="{X(x1) + 6:.1f}" y="{Y(cc[1]) + 52:.1f}" fill="#000">○ furos de 4,2 mm (ilhós) nos dois andares</text>')
+    out.append(f'<text x="{X(x1) + 6:.1f}" y="{Y(cc[1]) + 70:.1f}" fill="#3a6">○ furo só do andar de baixo (ilhós + espaçador do fundo)</text>')
     # ---- vista lateral (corte), de baixo para cima
     out.append(f'<text x="{ox}" y="{lat_y - 10}" fill="#555">Vista lateral (fundo da caixa embaixo)</text>')
     Z = lambda z: lat_y + (total - z) * S      # z = altura a partir do fundo da caixa
@@ -58,11 +61,17 @@ def svg(m):
     placa(zb, cb, "#2a5", "andar de baixo (potência), peças viradas para baixo")
     zona(zb + e, zc, cc, "#888", f"só a interligação e pontas de pinos ({g:.0f})")
     placa(zc, cc, "#25b", "andar de cima (lógica), peças para cima")
-    zona(zc + e, zc + e + t["cima"], cc, "#36c", f"ESP32 e USB-C vertical (até ~{t['cima']:.0f})")
-    for fx, _ in m["furos"]:                   # colunas de espaçadores
-        for za, zb_, cor in ((0, zb, "#a70"), (zb + e, zc, "#c90")):
-            out.append(f'<rect x="{X(fx) - 2.75 * S:.1f}" y="{Z(zb_):.1f}" width="{5.5 * S:.1f}" height="{(zb_ - za) * S:.1f}" '
-                       f'fill="{cor}" fill-opacity="0.8"/>')
+    zona(zc + e, zc + e + t["cima"], cc, "#36c", f"ESP32 (antena externa) e USB-C vertical (até ~{t['cima']:.0f})")
+    # colunas: parafuso M3 longo preso no fundo; espaçador rígido até a ilhós de silicone do andar de baixo; tubo entre as
+    # cabeças das duas ilhós; ilhós do andar de cima com o corpo para cima e porca. As placas só encostam no silicone.
+    IB, IC, CAB = ILHOS_BAIXO - 2.6, ILHOS_CIMA - 2.6, 1.0     # corpo de cada ilhós fora da placa e cabeça (mm)
+    for fx, _ in m["furos"]:
+        for za, zb_, cor, lw in ((0, zb - IB, "#a70", 5.5), (zb - IB, zb, "#f80", 6.0), (zb + e, zb + e + CAB, "#f80", 6.0),
+                                 (zb + e + CAB, zc - CAB, "#c90", 5.5), (zc - CAB, zc, "#f80", 6.0),
+                                 (zc + e, zc + e + IC, "#f80", 6.0), (zc + e + IC, zc + e + IC + 2.4, "#555", 5.5)):
+            out.append(f'<rect x="{X(fx) - lw / 2 * S:.1f}" y="{Z(zb_):.1f}" width="{lw * S:.1f}" height="{(zb_ - za) * S:.1f}" '
+                       f'fill="{cor}" fill-opacity="0.85"/>')
+        out.append(f'<line x1="{X(fx):.1f}" y1="{Z(0):.1f}" x2="{X(fx):.1f}" y2="{Z(zc + e + IC + 2.4):.1f}" stroke="#222" stroke-width="1.5"/>')
     # cotas
     xc = ox - 30
     for za, zb_, txt in ((0, base, f"{base:.0f}"), (base, base + e, f"{e}"), (base + e, zc, f"{g:.0f}"), (zc, zc + e, f"{e}"),
@@ -71,8 +80,9 @@ def svg(m):
         out.append(f'<line x1="{xc - 4}" y1="{Z(za):.1f}" x2="{xc + 4}" y2="{Z(za):.1f}" stroke="#000"/>')
         out.append(f'<text x="{xc - 6}" y="{Z((za + zb_) / 2) + 4:.1f}" text-anchor="end">{txt}</text>')
     out.append(f'<text x="{ox}" y="{Z(0) + 30:.1f}">Altura interna da caixa: ~{total:.0f} mm.</text>')
-    out.append(f'<text x="{ox}" y="{Z(0) + 50:.1f}">Espaçadores: M3 × {base:.0f} do fundo até o andar de baixo (escuro), '
-               f'M3 × {g:.0f} entre os andares (claro); parafuso M3 por cima.</text>')
+    out.append(f'<text x="{ox}" y="{Z(0) + 50:.1f}">Coluna (um parafuso M3 preso no fundo): espaçador rígido M3 × {base - IB:.0f} (marrom), '
+               f'ilhós de silicone M3×{ILHOS_BAIXO:g} no andar de baixo e M3×{ILHOS_CIMA:g} no de cima (laranja), '
+               f'tubo de {g - 2 * CAB:.0f} mm entre as cabeças (ocre) e porca.</text>')
     out.append(f'<text x="{ox}" y="{Z(0) + 70:.1f}">Planta da caixa: {x1 - x0:.0f} × {y1 + 2:.0f} mm de placa, mais a folga das paredes e dos plugues.</text>')
     out.append("</svg>")
     return "\n".join(out)

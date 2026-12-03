@@ -1,0 +1,166 @@
+"""Orçamento local da JLCPCB (placa + montagem SMT + peças), por andar e em painel, a partir do que gerar.py escreveu:
+fabricacao/<andar>/bom-jlcpcb.csv e contas.json (pontos de solda e medidas) de cada caixa, mais kicad/pecas_lcsc.json
+(preço e se a peça é basic, de buscar_lcsc.py). Escreve kicad/fabricacao/orcamento.md e orcamento.json.
+
+A JLCPCB não publica a fórmula do preço. Os valores abaixo vêm da tabela levantada pela tscircuit
+(github.com/tscircuit/circuit-json-to-jlcpcb-quote, lib/jlcpcb-price-table.ts, versão 2026-11-12), que diz de onde veio
+cada número: página de ajuda da JLCPCB, orçamento lido no site ou pedido real. Comparar com um orçamento real de vez em
+quando e corrigir aqui. Fora da conta: frete, impostos de importação, peças soldadas à mão (conectores) e o pedido
+das peças manuais.
+
+    python3 kicad/orcamento.py [placas fabricadas por andar] [placas montadas por andar]     (padrão: 5 e 2)
+"""
+import csv
+import json
+import os
+import sys
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+TABELA = "2026-11-12"
+COTACAO = float(os.environ.get("COTACAO_USD", "5.40"))   # R$ por US$, só para a coluna em reais (ajustar)
+
+# placa nua FR4 1,6 mm, 2 camadas, HASL com chumbo (padrão do site)
+OFERTA_LADO_MAX = 100          # oferta vale se os dois lados têm até 100 mm
+OFERTA_5, OFERTA_10 = 2.0, 5.0 # US$ por pedido de até 5 / até 10 placas (a de 10 é estimativa)
+AREA_FIXO, AREA_M2 = 8.0, 110.0  # fora da oferta: taxa de engenharia + US$/m² (estimativa da tscircuit, ±35 %)
+HASL_SEM_CHUMBO = 1.0          # opcional (estimativa)
+
+ECONOMICA = dict(preparo=8.24, estencil=1.55, nitrogenio=0.91, por_extended=3.09, por_ponto=0.0017, max_montadas=50)
+PADRAO = dict(preparo_1=25.56, preparo_2=51.12, estencil_1=8.21, estencil_2=16.42, por_tipo=1.53, por_ponto=0.0016)
+CONFERIR_POSICAO = 0.45        # a JLCPCB confere o posicionamento antes de montar (recomendado no primeiro pedido)
+
+
+def placa_nua(larg, alt, qtd):
+    if max(larg, alt) <= OFERTA_LADO_MAX and qtd <= 5:
+        return OFERTA_5, "oferta (até 100 × 100 mm, 5 unidades)"
+    if max(larg, alt) <= OFERTA_LADO_MAX and qtd <= 10:
+        return OFERTA_10, "oferta (até 100 × 100 mm, 10 unidades; estimativa)"
+    area = larg * alt * qtd / 1e6
+    return AREA_FIXO + AREA_M2 * area, f"por área ({area:.3f} m²; estimativa ±35 %)"
+
+
+def cobrado(peca, usadas):
+    """Quantas peças a JLCPCB cobra: basic exatamente as usadas; extended com sobra e mínimo (estimativa da tscircuit)."""
+    if peca["basic"]:
+        return usadas
+    preco = peca["preco_usd"] or 0
+    if preco < 0.03:
+        return max(usadas + 6, 20)
+    if preco < 0.2:
+        return usadas + 4
+    return usadas
+
+
+def andares():
+    for caixa, pasta in (("Caixa traseira", os.path.join(AQUI, "fabricacao")), ("Caixa da frente", os.path.join(AQUI, "frente", "fabricacao"))):
+        for qual in ("baixo", "cima"):
+            d = os.path.join(pasta, qual)
+            if os.path.exists(os.path.join(d, "contas.json")):
+                yield (f"{caixa}, andar de {qual}", list(csv.DictReader(open(os.path.join(d, "bom-jlcpcb.csv"), encoding="utf-8"))),
+                       json.load(open(os.path.join(d, "contas.json"))))
+
+
+def linhas_smt(bom, pecas):
+    for l in bom:
+        if l["Montagem"].startswith("SMT"):
+            yield l, len(l["Designator"].split(",")), pecas.get(f'{l["Footprint"]}|{l["Comment"]}')
+
+
+def orcar_andar(bom, contas, pecas, fab, mont):
+    itens, avisos = [], []
+    preco, como = placa_nua(contas["largura_mm"], contas["altura_mm"], fab)
+    itens.append((f'Placa {contas["largura_mm"]:g} × {contas["altura_mm"]:g} mm, {fab} unidades: {como}', preco))
+    e = ECONOMICA
+    itens += [("Montagem econômica: preparação", e["preparo"]), ("Estêncil", e["estencil"]), ("Solda com nitrogênio (padrão do site)", e["nitrogenio"]),
+              ("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO)]
+    extended, custo_pecas, sem_preco = [], 0.0, []
+    for l, n, p in linhas_smt(bom, pecas):
+        if not p:
+            sem_preco.append(l["Comment"])
+            extended.append(l["Comment"])              # sem código: conta como extended (pior caso)
+            continue
+        if not p["basic"] and not p["preferred"]:
+            extended.append(l["Comment"])
+        q = cobrado(p, n * mont)
+        custo_pecas += q * (p["preco_usd"] or 0)
+        if p.get("estoque") is not None and p["estoque"] < q:
+            avisos.append(f'{l["Comment"]} ({p["lcsc"]}): estoque {p["estoque"]} < {q}')
+    itens.append((f"Carregar peças extended: {len(extended)} tipos × US$ {e['por_extended']}", len(extended) * e["por_extended"]))
+    itens.append((f'Pontos de solda SMT: {contas["pontos_smt"]} × {mont} placas', contas["pontos_smt"] * mont * e["por_ponto"]))
+    itens.append((f"Peças para {mont} placas (com as sobras que a JLCPCB cobra)", custo_pecas))
+    if sem_preco:
+        avisos.append("sem código/preço (fora da soma das peças): " + ", ".join(sem_preco))
+    if mont > e["max_montadas"]:
+        avisos.append(f"montagem econômica vai até {e['max_montadas']} placas")
+    return itens, avisos, extended
+
+
+def orcar_painel(lista, pecas, fab, mont, painel):
+    """Todas as placas num painel só: as de baixo têm peças na face de baixo e as de cima na de cima, então o painel
+    exige montagem das duas faces, que só a montagem padrão faz."""
+    larg, alt = painel["largura_mm"], painel["altura_mm"]
+    preco, como = placa_nua(larg, alt, fab)
+    p = PADRAO
+    itens = [(f"Painel {larg:g} × {alt:g} mm ({painel['placas']} placas), {fab} unidades: {como}", preco),
+             ("Montagem padrão, duas faces: preparação", p["preparo_2"]), ("Estênceis (duas faces)", p["estencil_2"]),
+             ("Conferência do posicionamento", CONFERIR_POSICAO)]
+    tipos, pontos, custo = {}, 0, 0.0
+    for _, bom, contas in lista:
+        pontos += contas["pontos_smt"]
+        for l, n, pc in linhas_smt(bom, pecas):
+            k = pc["lcsc"] if pc else l["Comment"]
+            tipos.setdefault(k, [pc, 0])[1] += n
+    for pc, n in tipos.values():
+        if pc:
+            custo += cobrado(pc, n * mont) * (pc["preco_usd"] or 0)
+    itens += [(f"Carregar peças: {len(tipos)} tipos × US$ {p['por_tipo']} (basic também paga)", len(tipos) * p["por_tipo"]),
+              (f"Pontos de solda SMT: {pontos} × {mont} painéis", pontos * mont * p["por_ponto"]),
+              (f"Peças para {mont} painéis", custo)]
+    return itens
+
+
+def brl(v):
+    return f"R$ {v * COTACAO:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def gerar(fab=5, mont=2):
+    arq = os.path.join(AQUI, "pecas_lcsc.json")
+    pecas = json.load(open(arq, encoding="utf-8")) if os.path.exists(arq) else {}
+    lista = list(andares())
+    if not lista:
+        return print("Orçamento: sem placas aprovadas (rode gerar.py)")
+    md = [f"# Orçamento local da JLCPCB ({fab} placas de cada, {mont} montadas)", "",
+          f"Tabela de preços de {TABELA} (tscircuit, levantada de páginas e orçamentos da JLCPCB). Reais a R$ {COTACAO:.2f}/US$. "
+          "Fora: frete, impostos de importação, conectores e demais peças soldadas à mão. Confirmar no orçamento do site antes de pedir.", ""]
+    total, resumo = 0.0, {"tabela": TABELA, "fabricadas": fab, "montadas": mont, "andares": {}}
+    for titulo, bom, contas in lista:
+        itens, avisos, extended = orcar_andar(bom, contas, pecas, fab, mont)
+        soma = sum(v for _, v in itens)
+        total += soma
+        resumo["andares"][titulo] = round(soma, 2)
+        md += [f"## {titulo} (peças na face de {contas.get('face', '?')})", "", "| Item | US$ |", "|---|---:|"]
+        md += [f"| {t} | {v:.2f} |" for t, v in itens] + [f"| **Total** | **{soma:.2f}** ({brl(soma)}) |", ""]
+        if extended:
+            md += ["Peças extended (cada tipo paga a taxa): " + ", ".join(extended), ""]
+        md += [f"- aviso: {a}" for a in avisos] + ([""] if avisos else [])
+    resumo["total_separado"] = round(total, 2)
+    md += [f"## Total, cada andar num pedido separado: US$ {total:.2f} ({brl(total)})", "",
+           "Os pedidos vão no mesmo carrinho (um frete só).", ""]
+    painel_arq = os.path.join(AQUI, "painel", "medidas.json")
+    if os.path.exists(painel_arq) and len(lista) == 4:
+        itens = orcar_painel(lista, pecas, fab, mont, json.load(open(painel_arq)))
+        soma = sum(v for _, v in itens)
+        resumo["total_painel"] = round(soma, 2)
+        md += ["## Comparação: as quatro placas num painel só (montagem padrão, duas faces)", "", "| Item | US$ |", "|---|---:|"]
+        md += [f"| {t} | {v:.2f} |" for t, v in itens] + [f"| **Total** | **{soma:.2f}** ({brl(soma)}) |", ""]
+    os.makedirs(os.path.join(AQUI, "fabricacao"), exist_ok=True)
+    open(os.path.join(AQUI, "fabricacao", "orcamento.md"), "w", encoding="utf-8").write("\n".join(md))
+    json.dump(resumo, open(os.path.join(AQUI, "fabricacao", "orcamento.json"), "w"), ensure_ascii=False, indent=1)
+    extra = f"; painel único US$ {resumo['total_painel']:.2f}" if "total_painel" in resumo else ""
+    print(f"Orçamento JLCPCB ({fab} placas, {mont} montadas por andar): andares separados US$ {total:.2f} ({brl(total)}){extra}"
+          " — sem frete e impostos; detalhes em kicad/fabricacao/orcamento.md")
+
+
+if __name__ == "__main__":
+    a = [int(x) for x in sys.argv[1:3]]
+    gerar(*a)
