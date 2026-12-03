@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Regenera tudo a partir das fontes (versão com rede CAN: duas caixas, ver REDE-CAN.md):
-  1. KiCad: projeto kicad/agrale (folhas Chicote, Caixa traseira e Caixa da frente),
-     com verificação elétrica (ERC) e conferência das ligações contra as fontes
-  2. Placas em dois andares por caixa (agrale-baixo/agrale-cima.kicad_pcb e frente/frente-baixo/frente-cima.kicad_pcb):
-     footprints, disposição por blocos e trilhas (Freerouting via Docker)
-  3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
-  4. Documento de montagem do chicote (chicote-montagem/, WireViz)
+"""Regenera tudo a partir das fontes:
+  1. Chicote: projeto KiCad kicad/agrale (folha Chicote) com verificação elétrica (ERC) e conferência das ligações
+     contra dados/chicote.json
+  2. Controladora genérica (a mesma placa nas duas caixas, CONTROLADORA.md): projeto kicad/controladora com esquema,
+     ERC, as duas placas em dois andares (4 camadas) com trilhas, DRC e arquivos de fabricação
+  3. Documento de montagem do chicote (chicote-montagem/, WireViz)
 """
 import os
 import subprocess
@@ -14,57 +13,17 @@ import sys
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(RAIZ, "kicad"), os.path.join(RAIZ, "chicote-montagem")]
 import gerar_kicad  # noqa: E402
-import gerar_frente  # noqa: E402
 import gerar_montagem  # noqa: E402
-import gerar_pcb  # noqa: E402
-import gerar_fabricacao  # noqa: E402
 
 gerar_kicad.gerar()
 r = subprocess.run(["kicad-cli", "sch", "erc", "--severity-error", "--exit-code-violations", "-o", "/tmp/agrale-erc.rpt",
                     os.path.join(RAIZ, "kicad", "agrale.kicad_sch")], capture_output=True, text=True)
 if r.returncode:
-    raise SystemExit("ERC falhou: confira /tmp/agrale-erc.rpt")
-print("ERC: sem erros")
+    raise SystemExit("ERC do chicote falhou: confira /tmp/agrale-erc.rpt")
+print("ERC do chicote: sem erros")
 import verificar  # noqa: E402
 if not verificar.verificar():
-    raise SystemExit("A netlist diverge das fontes do projeto.")
-import rotear_pcb  # noqa: E402
-
-
-def processar_placa(placa):
-    """Disposição, trilhas, fabricação e DRC de uma placa; devolve o texto que seria impresso."""
-    import contextlib
-    import io
-    saida = io.StringIO()
-    with contextlib.redirect_stdout(saida):
-        try:  # placa com trilhas (Freerouting via Docker; reaproveita a rota se a disposição não mudou)
-            nota_rota = rotear_pcb.rotear(placa)
-        except Exception as e:  # sem Docker: placa só com a disposição
-            print(f"Trilhas ({placa.titulo}): não roteadas —", e)
-            gerar_pcb.gerar(placa)
-            nota_rota = None
-        aprovado = nota_rota == (0, 0)
-        for andar in placa.andares():           # cada caixa tem duas placas empilhadas
-            ok, relatorio = rotear_pcb.drc(andar)
-            print(f"DRC ({andar.titulo}):", relatorio)
-            if ok and nota_rota == (0, 0):
-                gerar_fabricacao.gerar(andar)
-            aprovado = aprovado and ok
-    return aprovado, saida.getvalue()
-
-
-# as duas placas são independentes: roteadas ao mesmo tempo, um processo para cada (o Freerouting roteia numa linha só)
-placas = (gerar_pcb.TRASEIRA, gerar_frente.placa())
-try:
-    import multiprocessing
-    from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(max_workers=len(placas), mp_context=multiprocessing.get_context("fork")) as ex:
-        textos = list(ex.map(processar_placa, placas))
-except Exception as e:  # sem processos paralelos: uma de cada vez
-    print("(placas uma de cada vez:", e, ")")
-    textos = [processar_placa(p) for p in placas]
-for aprovado, texto in textos:
-    print(texto, end="")
+    raise SystemExit("A netlist do chicote diverge de dados/chicote.json.")
 gerar_montagem.gerar()
-if not all(aprovado for aprovado, _ in textos):
-    raise SystemExit("Roteamento ou DRC pendente. A exportação de fabricação exige uma placa aprovada.")
+import gerar_controladora  # noqa: E402
+gerar_controladora.gerar()

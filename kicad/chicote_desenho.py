@@ -489,10 +489,18 @@ def desenhar(dados, globais):
         ts = sorted(ts, key=lambda t: not t[3])
         alvos = {ts[0][0]: (-ts[0][1][0], -ts[0][1][1])}
         resto = ts[1:]
+        ancorado = False
         while resto:
             resto.sort(key=lambda t: min(abs(t[0][0] - a[0]) + abs(t[0][1] - a[1]) for a in alvos))
             t = resto.pop(0)
-            cam = Gd.rotear(rede, t[0], t[1], alvos, ok)
+            try:
+                cam = Gd.rotear(rede, t[0], t[1], alvos, ok)
+            except rt.SemRota:
+                # sem caminho livre na folha: a ponta recebe um rótulo com o nome da rede (mesma ligação no KiCad)
+                for ponta, dd in ([(ts[0][0], ts[0][1])] if not ancorado else []) + [(t[0], t[1])]:
+                    F.rotulos.append((rede, ponta[0] * G, ponta[1] * G, rede in globais, 0 if dd[0] >= 0 else 180))
+                ancorado = True
+                continue
             guardar(rede, cam)
             alvos[t[0]] = (-t[1][0], -t[1][1])
             for c in cam[1:-1]:

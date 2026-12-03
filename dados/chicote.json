@@ -8,136 +8,98 @@
   "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
   "fio: tipo de fio do chicote e conversão mm² -> AWG usada na montagem (ver chicote-montagem/GUIA.md)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
-  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2/J3 são os conectores da caixa traseira e J4/J5 os da caixa da frente (cada caixa é uma PCB; as duas conversam pela rede CAN)",
+  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1–J4 são os conectores da controladora traseira e J5–J8 os da controladora da frente (a mesma placa genérica nas duas caixas: alimentação, CAN, 8 saídas de potência, 10 sinais; ver CONTROLADORA.md)",
   "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote",
   "regiões: Frente (depois da articulação do guidão), Centro (bateria, motor e caixa), Rabeta. A montagem faz uma emenda por região e conta os fios que atravessam cada divisa (chicote-montagem/passagens.tsv)",
-  "caixas: conectores J das caixas (PCB) têm 'caixa' (traseira/frente); 'direto' = o plugue do dispositivo (farol, punhos) encaixa direto na caixa, sem fio de chicote; pinos da mesma caixa na mesma rede se ligam pela placa. redes.cabo: fios que formam um cabo pronto próprio (ex.: CAN), fora do chicote"
+  "caixas: conectores J das caixas (PCB) têm 'caixa' (traseira/frente); os componentes ligam nos conectores genéricos pelo chicote adaptador de cada caixa; pinos da mesma caixa na mesma rede se ligam pela placa. redes.cabo: fios que formam um cabo pronto próprio (ex.: CAN), fora do chicote"
  ],
  "conectores": {
   "J1": {
-   "descricao": "Caixa traseira (PCB) — sensores, luzes da rabeta e comando da ignição",
-   "pinos": 12,
-   "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2120 com terminais HCS (16–24 AWG) — a ventoinha (pino 12) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)",
-   "caixa": "traseira"
-  },
-  "X_MOSTRADOR": {
-   "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; entrada 0–190 Ω: 0 Ω = vazio)",
-   "pinos": 3,
-   "modelo": "Deutsch DT06-3S / DT04-3P (no rabicho do mostrador: amarelo/iluminação emendado no vermelho; branco/ajuste isolado)"
-  },
-  "X_BUZINA": {
-   "descricao": "Buzina",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_PAINEL1": {
-   "descricao": "Painel — indicadores",
+   "descricao": "Controladora traseira — alimentação: bateria (+), terra e chave de ignição",
    "pinos": 6,
-   "modelo": "Deutsch DT06-6S / DT04-6P"
-  },
-  "X_PAINEL2": {
-   "descricao": "Painel — massa e iluminação",
-   "pinos": 3,
-   "modelo": "Deutsch DT06-3S / DT04-3P"
-  },
-  "X_MARCHA": {
-   "descricao": "Sensor de marcha original da Agrale, no câmbio (7 fios: neutro e 1ª–6ª; o fio da posição engatada fecha com a massa)",
-   "pinos": 7,
-   "modelo": "Deutsch DT06-08SA / DT04-08PA (1 cavidade com tampão 114017)"
-  },
-  "X_IND_MARCHA": {
-   "descricao": "Mostrador de marcha (N, 1–6) que lê um fio por posição ligado à massa",
-   "pinos": 9,
-   "modelo": "Deutsch DT06-12SA / DT04-12PA (3 cavidades com tampão 114017)"
-  },
-  "X_COMBUST": {
-   "descricao": "Sensor de combustível 0–190Ω",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_OLEO": {
-   "descricao": "Sensor do óleo (chavinha; se for de 1 fio com carcaça no motor, o pino 2 fica sem uso)",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_IGNICAO": {
-   "descricao": "Botão de ignição (2 polos, com trava)",
-   "pinos": 4,
-   "modelo": "Deutsch DT06-4S / DT04-4P"
-  },
-  "X_FREIO_T": {
-   "descricao": "Sensor do freio traseiro",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_COOLER": {
-   "descricao": "Ventoinha do radiador",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_PLACA1": {
-   "descricao": "Luz de placa 1",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_TEMP": {
-   "descricao": "Sensor de temperatura da água (NTC)",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_PLACA2": {
-   "descricao": "Luz de placa 2",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_LANTERNA": {
-   "descricao": "Lanterna e luz de freio",
-   "pinos": 3,
-   "modelo": "Deutsch DT06-3S / DT04-3P"
-  },
-  "X_SETA_TD": {
-   "descricao": "Seta traseira direita",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_SETA_TE": {
-   "descricao": "Seta traseira esquerda",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_PRESENCA": {
-   "descricao": "Sensor de presença",
-   "pinos": 5,
-   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
-  },
-  "X_REGULADOR": {
-   "descricao": "Regulador/retificador (pino 1: fio da bobina de pulso do CDI original, sem uso com o CDI digital)",
-   "pinos": 5,
+   "caixa": "traseira",
    "livres": [
-    1
+    6
    ],
-   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
+   "modelo": "Molex Mini-Fit Jr. 2×3 na placa (5569-06A2); no chicote adaptador, plugue 39-01-2060 com terminais HCS (16 AWG para +12 V e terra)"
   },
-  "X_BOB_FORCA": {
-   "descricao": "Bobina de força",
-   "pinos": 1,
-   "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
+  "J2": {
+   "descricao": "Controladora traseira — rede CAN (rabicho do M12 de painel)",
+   "pinos": 5,
+   "caixa": "traseira",
+   "livres": [
+    2
+   ],
+   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
   },
-  "X_CDI": {
-   "descricao": "CDI digital (só bobina de força; o fio da bobina de pulso do estator fica isolado, sem ligação)",
-   "pinos": 4,
-   "modelo": "Deutsch DT06-4S / DT04-4P"
+  "J3": {
+   "descricao": "Controladora traseira — 8 saídas de potência",
+   "pinos": 8,
+   "caixa": "traseira",
+   "livres": [
+    8
+   ],
+   "modelo": "Molex Mini-Fit Jr. 2×4 na placa (5569-08A2); no chicote adaptador, plugue 39-01-2080 com terminais HCS (16–20 AWG)"
+  },
+  "J4": {
+   "descricao": "Controladora traseira — 10 sinais universais, retornos de sensor, +5 V e +12 V",
+   "pinos": 14,
+   "caixa": "traseira",
+   "livres": [
+    2,
+    4,
+    9,
+    10,
+    13,
+    14
+   ],
+   "modelo": "Molex Mini-Fit Jr. 2×7 na placa (5569-14A2); no chicote adaptador, plugue 39-01-2140 com terminais (18–24 AWG)"
+  },
+  "J5": {
+   "descricao": "Controladora da frente — alimentação: bateria (+, fusível próprio), terra e chave de ignição",
+   "pinos": 6,
+   "caixa": "frente",
+   "livres": [
+    6
+   ],
+   "modelo": "Molex Mini-Fit Jr. 2×3 na placa (5569-06A2); no chicote adaptador, plugue 39-01-2060 com terminais HCS (16 AWG para +12 V e terra)"
+  },
+  "J6": {
+   "descricao": "Controladora da frente — rede CAN (rabicho do M12 de painel)",
+   "pinos": 5,
+   "caixa": "frente",
+   "livres": [
+    2
+   ],
+   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
+  },
+  "J7": {
+   "descricao": "Controladora da frente — 8 saídas de potência",
+   "pinos": 8,
+   "caixa": "frente",
+   "livres": [
+    7,
+    8
+   ],
+   "modelo": "Molex Mini-Fit Jr. 2×4 na placa (5569-08A2); no chicote adaptador, plugue 39-01-2080 com terminais HCS (16–20 AWG)"
+  },
+  "J8": {
+   "descricao": "Controladora da frente — 10 sinais universais, retornos de sensor, +5 V e +12 V",
+   "pinos": 14,
+   "caixa": "frente",
+   "livres": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "modelo": "Molex Mini-Fit Jr. 2×7 na placa (5569-14A2); no chicote adaptador, plugue 39-01-2140 com terminais (18–24 AWG)"
   },
   "BAT": {
    "descricao": "Bateria (1 = +, 2 = −)",
    "pinos": 2,
    "modelo": "Terminais olhal nos bornes da bateria",
-   "regiao": "Centro"
-  },
-  "ESTATOR": {
-   "descricao": "Estator",
-   "pinos": 3,
-   "modelo": "Fios do próprio componente",
    "regiao": "Centro"
   },
   "BOB_FAISCA": {
@@ -152,9 +114,9 @@
    "modelo": "Fios do próprio componente",
    "regiao": "Centro"
   },
-  "VELA": {
-   "descricao": "Vela",
-   "pinos": 1,
+  "ESTATOR": {
+   "descricao": "Estator",
+   "pinos": 3,
    "modelo": "Fios do próprio componente",
    "regiao": "Centro"
   },
@@ -164,113 +126,11 @@
    "modelo": "Porta-fusível de lâmina vedado (ATO/ATC)",
    "regiao": "Centro"
   },
-  "J3": {
-   "descricao": "Caixa traseira — cabo da bateria (BAT+ e GND, separado do chicote)",
-   "pinos": 2,
-   "modelo": "Cabo da bateria (2,5 mm²) soldado na placa; entra e fica ancorado no prensa-cabo próprio da caixa",
-   "caixa": "traseira"
-  },
   "MASSA_MOTOR": {
    "descricao": "Parafuso de massa no motor",
    "pinos": 2,
    "modelo": "Terminais olhal no mesmo parafuso",
    "regiao": "Centro"
-  },
-  "J2": {
-   "descricao": "Caixa traseira — alimentação da caixa da frente, mostrador, buzina, sinal do estator e AUX (sensor de presença e botão de ignição, pelo PTC F7 de 0,5 A da caixa)",
-   "pinos": 6,
-   "caixa": "traseira",
-   "livres": [
-    6
-   ],
-   "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2060 com terminais HCS (16–24 AWG) — FRENTE_12V (pino 1) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
-  },
-  "J4": {
-   "descricao": "Caixa da frente — chicote do painel (indicadores, iluminação e luz de alerta)",
-   "pinos": 12,
-   "caixa": "frente",
-   "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2120 com terminais HCS (16–24 AWG); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)",
-   "livres": [
-    10,
-    11,
-    12
-   ]
-  },
-  "J5": {
-   "descricao": "Caixa da frente — tronco para o centro: alimentação, terra e corta-corrente",
-   "pinos": 3,
-   "caixa": "frente",
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2040 com terminais HCS (16–24 AWG) — 3 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
-  },
-  "J7": {
-   "descricao": "Caixa da frente — farol (alto/baixo)",
-   "pinos": 3,
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava; 3 usadas); rabicho 39-01-2040 com terminais HCS pelo prensa-cabo até a contraparte do conector existente do farol",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J8": {
-   "descricao": "Caixa da frente — luz de posição do farol",
-   "pinos": 2,
-   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J9": {
-   "descricao": "Caixa da frente — punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
-   "pinos": 3,
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J10": {
-   "descricao": "Caixa da frente — punho esquerdo (farol, setas e buzina)",
-   "pinos": 6,
-   "livres": [
-    1
-   ],
-   "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (5569-06A2); rabicho 39-01-2060 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J11": {
-   "descricao": "Caixa da frente — punho direito (freio dianteiro e corta-corrente)",
-   "pinos": 4,
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J6": {
-   "descricao": "Caixa traseira — rede CAN (cabo próprio)",
-   "pinos": 5,
-   "caixa": "traseira",
-   "livres": [
-    2
-   ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
-  },
-  "J12": {
-   "descricao": "Caixa da frente — rede CAN (cabo próprio)",
-   "pinos": 5,
-   "caixa": "frente",
-   "livres": [
-    2
-   ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
-  },
-  "J13": {
-   "descricao": "Caixa da frente — seta dianteira esquerda",
-   "pinos": 2,
-   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
-  },
-  "J14": {
-   "descricao": "Caixa da frente — seta dianteira direita",
-   "pinos": 2,
-   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
-   "caixa": "frente",
-   "direto": true
   },
   "RES_ESTATOR": {
    "descricao": "Resistor de proteção 10 kΩ 0,5 W em linha no ramal do sinal do estator (crimpado na emenda, coberto com termorretrátil com cola)",
@@ -278,8 +138,160 @@
    "modelo": "Resistor de fio (axial) 0,5 W dentro de termorretrátil",
    "regiao": "Centro"
   },
+  "VELA": {
+   "descricao": "Vela",
+   "pinos": 1,
+   "modelo": "Fios do próprio componente",
+   "regiao": "Centro"
+  },
   "X_ALERTA": {
    "descricao": "Luz de alerta vermelha (sinaleiro LED 12 V, 12 mm, IP67) no painel",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_BOB_FORCA": {
+   "descricao": "Bobina de força",
+   "pinos": 1,
+   "modelo": "Deutsch DT06-2S / DT04-2P (1 cavidade com tampão 114017)"
+  },
+  "X_BUZINA": {
+   "descricao": "Buzina",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_CDI": {
+   "descricao": "CDI digital (só bobina de força; o fio da bobina de pulso do estator fica isolado, sem ligação)",
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S / DT04-4P"
+  },
+  "X_COMBUST": {
+   "descricao": "Sensor de combustível 0–190Ω",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_COOLER": {
+   "descricao": "Ventoinha do radiador",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_FAROL": {
+   "descricao": "farol (alto/baixo)",
+   "pinos": 3,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_FREIO_T": {
+   "descricao": "Sensor do freio traseiro",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_IGNICAO": {
+   "descricao": "Botão de ignição (2 polos, com trava)",
+   "pinos": 4,
+   "modelo": "Deutsch DT06-4S / DT04-4P"
+  },
+  "X_IND_MARCHA": {
+   "descricao": "Mostrador de marcha (N, 1–6) que lê um fio por posição ligado à massa",
+   "pinos": 9,
+   "modelo": "Deutsch DT06-12SA / DT04-12PA (3 cavidades com tampão 114017)"
+  },
+  "X_LANTERNA": {
+   "descricao": "Lanterna e luz de freio",
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
+  },
+  "X_MARCHA": {
+   "descricao": "Sensor de marcha original da Agrale, no câmbio (7 fios: neutro e 1ª–6ª; o fio da posição engatada fecha com a massa)",
+   "pinos": 7,
+   "modelo": "Deutsch DT06-08SA / DT04-08PA (1 cavidade com tampão 114017)"
+  },
+  "X_MOSTRADOR": {
+   "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; entrada 0–190 Ω: 0 Ω = vazio)",
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P (no rabicho do mostrador: amarelo/iluminação emendado no vermelho; branco/ajuste isolado)"
+  },
+  "X_OLEO": {
+   "descricao": "Sensor do óleo (chavinha; se for de 1 fio com carcaça no motor, o pino 2 fica sem uso)",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_PAINEL1": {
+   "descricao": "Painel — indicadores",
+   "pinos": 6,
+   "modelo": "Deutsch DT06-6S / DT04-6P"
+  },
+  "X_PAINEL2": {
+   "descricao": "Painel — massa e iluminação",
+   "pinos": 3,
+   "modelo": "Deutsch DT06-3S / DT04-3P"
+  },
+  "X_PLACA1": {
+   "descricao": "Luz de placa 1",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_PLACA2": {
+   "descricao": "Luz de placa 2",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_POSICAO": {
+   "descricao": "luz de posição do farol",
+   "pinos": 2,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_PRESENCA": {
+   "descricao": "Sensor de presença",
+   "pinos": 5,
+   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
+  },
+  "X_PUNHO_D": {
+   "descricao": "punho direito (freio dianteiro e corta-corrente)",
+   "pinos": 4,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_PUNHO_E1": {
+   "descricao": "punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
+   "pinos": 3,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_PUNHO_E2": {
+   "descricao": "punho esquerdo (farol, setas e buzina)",
+   "pinos": 6,
+   "livres": [
+    1
+   ],
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_REGULADOR": {
+   "descricao": "Regulador/retificador (pino 1: fio da bobina de pulso do CDI original, sem uso com o CDI digital)",
+   "pinos": 5,
+   "livres": [
+    1
+   ],
+   "modelo": "Deutsch DT06-6S / DT04-6P (1 cavidade com tampão 114017)"
+  },
+  "X_SETA_DD": {
+   "descricao": "seta dianteira direita",
+   "pinos": 2,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_SETA_DE": {
+   "descricao": "seta dianteira esquerda",
+   "pinos": 2,
+   "modelo": "Conector original do componente; o par compatível fica no chicote adaptador da frente"
+  },
+  "X_SETA_TD": {
+   "descricao": "Seta traseira direita",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_SETA_TE": {
+   "descricao": "Seta traseira esquerda",
+   "pinos": 2,
+   "modelo": "Deutsch DT06-2S / DT04-2P"
+  },
+  "X_TEMP": {
+   "descricao": "Sensor de temperatura da água (NTC)",
    "pinos": 2,
    "modelo": "Deutsch DT06-2S / DT04-2P"
   }
@@ -288,10 +300,6 @@
   "ACC": {
    "cor": "TQ",
    "pinos": [
-    [
-     "J1",
-     6
-    ],
     [
      "X_FREIO_T",
      1
@@ -311,20 +319,18 @@
     [
      "X_MOSTRADOR",
      1
+    ],
+    [
+     "J3",
+     6
     ]
    ],
    "bitola": 0.75,
-   "bitola_pinos": {
-    "J1.6": 1.0
-   }
+   "bitola_pinos": {}
   },
   "AUX": {
    "cor": "GN",
    "pinos": [
-    [
-     "J2",
-     4
-    ],
     [
      "X_PRESENCA",
      2
@@ -332,6 +338,10 @@
     [
      "X_IGNICAO",
      2
+    ],
+    [
+     "J3",
+     7
     ]
    ],
    "bitola": 0.5
@@ -344,17 +354,33 @@
      2
     ],
     [
-     "J3",
+     "X_REGULADOR",
+     3
+    ],
+    [
+     "J1",
      1
     ],
     [
-     "X_REGULADOR",
-     3
+     "J1",
+     2
+    ],
+    [
+     "J5",
+     1
+    ],
+    [
+     "J5",
+     2
     ]
    ],
    "bitola": 2.5,
    "bitola_pinos": {
-    "X_REGULADOR.3": 2.0
+    "X_REGULADOR.3": 2.0,
+    "J1.1": 1.0,
+    "J1.2": 1.0,
+    "J5.1": 1.0,
+    "J5.2": 1.0
    }
   },
   "BAT_DIR": {
@@ -403,12 +429,12 @@
    "cor": "WHGN",
    "pinos": [
     [
-     "J2",
-     3
-    ],
-    [
      "X_BUZINA",
      1
+    ],
+    [
+     "J3",
+     5
     ]
    ],
    "bitola": 0.75
@@ -425,12 +451,8 @@
      4
     ],
     [
-     "J11",
+     "X_PUNHO_D",
      4
-    ],
-    [
-     "J5",
-     3
     ]
    ],
    "bitola": 0.5
@@ -453,15 +475,19 @@
    "cor": "PK",
    "pinos": [
     [
-     "J1",
-     8
-    ],
-    [
      "X_IGNICAO",
      1
     ],
     [
      "X_PRESENCA",
+     5
+    ],
+    [
+     "J1",
+     5
+    ],
+    [
+     "J5",
      5
     ]
    ],
@@ -471,12 +497,12 @@
    "cor": "BNBK",
    "pinos": [
     [
-     "J1",
-     10
-    ],
-    [
      "X_COMBUST",
      1
+    ],
+    [
+     "J4",
+     12
     ]
    ],
    "bitola": 0.5
@@ -485,12 +511,12 @@
    "cor": "BNYE",
    "pinos": [
     [
-     "J1",
-     9
-    ],
-    [
      "X_COMBUST",
      2
+    ],
+    [
+     "J4",
+     6
     ]
    ],
    "bitola": 0.5
@@ -499,12 +525,12 @@
    "cor": "OG",
    "pinos": [
     [
-     "J1",
-     12
-    ],
-    [
      "X_COOLER",
      2
+    ],
+    [
+     "J3",
+     4
     ]
    ],
    "bitola": 1.5
@@ -545,7 +571,7 @@
    "cor": "BUWH",
    "pinos": [
     [
-     "J7",
+     "X_FAROL",
      1
     ],
     [
@@ -553,8 +579,8 @@
      3
     ],
     [
-     "J4",
-     7
+     "J7",
+     2
     ]
    ],
    "bitola": 1.0
@@ -563,8 +589,12 @@
    "cor": "WH",
    "pinos": [
     [
-     "J7",
+     "X_FAROL",
      3
+    ],
+    [
+     "J7",
+     1
     ]
    ],
    "bitola": 1.0
@@ -585,11 +615,11 @@
      1
     ],
     [
-     "J7",
+     "X_FAROL",
      2
     ],
     [
-     "J8",
+     "X_POSICAO",
      1
     ],
     [
@@ -621,7 +651,7 @@
      1
     ],
     [
-     "J11",
+     "X_PUNHO_D",
      3
     ],
     [
@@ -629,11 +659,11 @@
      2
     ],
     [
-     "J14",
+     "X_SETA_DD",
      2
     ],
     [
-     "J13",
+     "X_SETA_DE",
      2
     ],
     [
@@ -645,10 +675,6 @@
      1
     ],
     [
-     "J3",
-     2
-    ],
-    [
      "MASSA_MOTOR",
      1
     ],
@@ -657,23 +683,37 @@
      2
     ],
     [
-     "J5",
+     "X_IND_MARCHA",
      2
     ],
     [
-     "X_IND_MARCHA",
-     2
+     "J1",
+     3
+    ],
+    [
+     "J1",
+     4
+    ],
+    [
+     "J5",
+     3
+    ],
+    [
+     "J5",
+     4
     ]
    ],
    "bitola": 0.75,
    "bitola_tronco": 1.5,
    "bitola_pinos": {
     "BAT.2": 2.5,
-    "J3.2": 2.5,
     "MASSA_MOTOR.1": 2.5,
     "X_REGULADOR.2": 2.0,
     "X_COOLER.1": 1.5,
-    "J5.2": 1.5
+    "J1.3": 1.0,
+    "J1.4": 1.0,
+    "J5.3": 1.0,
+    "J5.4": 1.0
    }
   },
   "GND_MOTOR": {
@@ -717,8 +757,8 @@
      1
     ],
     [
-     "J4",
-     6
+     "J8",
+     9
     ]
    ],
    "bitola": 0.5
@@ -731,8 +771,8 @@
      2
     ],
     [
-     "J4",
-     5
+     "J8",
+     8
     ]
    ],
    "bitola": 0.5
@@ -749,8 +789,8 @@
      3
     ],
     [
-     "J1",
-     5
+     "J3",
+     1
     ]
    ],
    "bitola": 0.75
@@ -759,12 +799,12 @@
    "cor": "BNWH",
    "pinos": [
     [
-     "J2",
+     "X_MOSTRADOR",
      2
     ],
     [
-     "X_MOSTRADOR",
-     2
+     "J4",
+     3
     ]
    ],
    "bitola": 0.5
@@ -773,12 +813,12 @@
    "cor": "VT",
    "pinos": [
     [
-     "J1",
+     "X_TEMP",
      2
     ],
     [
-     "X_TEMP",
-     2
+     "J4",
+     5
     ]
    ],
    "bitola": 0.5
@@ -787,12 +827,12 @@
    "cor": "VTBK",
    "pinos": [
     [
-     "J1",
+     "X_TEMP",
      1
     ],
     [
-     "X_TEMP",
-     1
+     "J4",
+     11
     ]
    ],
    "bitola": 0.5
@@ -801,7 +841,7 @@
    "cor": "BU",
    "pinos": [
     [
-     "J8",
+     "X_POSICAO",
      2
     ],
     [
@@ -809,8 +849,8 @@
      5
     ],
     [
-     "J4",
-     8
+     "J7",
+     3
     ]
    ],
    "bitola": 0.5
@@ -823,8 +863,8 @@
      1
     ],
     [
-     "J4",
-     4
+     "J8",
+     3
     ]
    ],
    "bitola": 0.75
@@ -837,12 +877,12 @@
      4
     ],
     [
-     "J14",
+     "X_SETA_DD",
      1
     ],
     [
-     "J4",
-     2
+     "J7",
+     5
     ]
    ],
    "bitola": 0.75
@@ -855,12 +895,12 @@
      6
     ],
     [
-     "J13",
+     "X_SETA_DE",
      1
     ],
     [
-     "J4",
-     1
+     "J7",
+     4
     ]
    ],
    "bitola": 0.75
@@ -883,32 +923,28 @@
    "cor": "TQWH",
    "pinos": [
     [
-     "J9",
+     "X_PUNHO_E1",
      1
     ],
     [
-     "J9",
+     "X_PUNHO_E1",
      2
     ],
     [
-     "J9",
+     "X_PUNHO_E1",
      3
     ],
     [
-     "J10",
+     "X_PUNHO_E2",
      5
     ],
     [
-     "J11",
+     "X_PUNHO_D",
      1
     ],
     [
      "X_PAINEL2",
      2
-    ],
-    [
-     "J4",
-     3
     ],
     [
      "X_ALERTA",
@@ -917,19 +953,25 @@
     [
      "X_IND_MARCHA",
      1
+    ],
+    [
+     "J7",
+     6
     ]
    ],
    "bitola": 0.75,
-   "bitola_pinos": {
-    "J4.3": 1.0
-   }
+   "bitola_pinos": {}
   },
   "SEL_ALTO": {
    "cor": "BUYE",
    "pinos": [
     [
-     "J10",
+     "X_PUNHO_E2",
      2
+    ],
+    [
+     "J8",
+     1
     ]
    ],
    "bitola": 0.5
@@ -938,8 +980,12 @@
    "cor": "GYYE",
    "pinos": [
     [
-     "J10",
+     "X_PUNHO_E2",
      4
+    ],
+    [
+     "J8",
+     5
     ]
    ],
    "bitola": 0.5
@@ -948,8 +994,12 @@
    "cor": "GYBU",
    "pinos": [
     [
-     "J10",
+     "X_PUNHO_E2",
      3
+    ],
+    [
+     "J8",
+     2
     ]
    ],
    "bitola": 0.5
@@ -958,11 +1008,11 @@
    "cor": "GYRD",
    "pinos": [
     [
-     "J1",
-     7
+     "X_SETA_TE",
+     2
     ],
     [
-     "X_SETA_TE",
+     "J3",
      2
     ]
    ],
@@ -972,12 +1022,12 @@
    "cor": "GYBN",
    "pinos": [
     [
-     "J1",
-     11
-    ],
-    [
      "X_SETA_TD",
      2
+    ],
+    [
+     "J3",
+     3
     ]
    ],
    "bitola": 0.75
@@ -986,8 +1036,12 @@
    "cor": "GNBU",
    "pinos": [
     [
-     "J11",
+     "X_PUNHO_D",
      2
+    ],
+    [
+     "J8",
+     7
     ]
    ],
    "bitola": 0.5
@@ -1000,8 +1054,8 @@
      1
     ],
     [
-     "J1",
-     4
+     "J4",
+     8
     ]
    ],
    "bitola": 0.5
@@ -1014,12 +1068,12 @@
      1
     ],
     [
-     "J1",
+     "X_IND_MARCHA",
      3
     ],
     [
-     "X_IND_MARCHA",
-     3
+     "J4",
+     7
     ]
    ],
    "bitola": 0.5
@@ -1108,29 +1162,15 @@
    ],
    "bitola": 0.5
   },
-  "FRENTE_12V": {
-   "cor": "RDYE",
-   "pinos": [
-    [
-     "J2",
-     1
-    ],
-    [
-     "J5",
-     1
-    ]
-   ],
-   "bitola": 1.5
-  },
   "CAN_H": {
    "cor": "OGBK",
    "pinos": [
     [
-     "J6",
+     "J2",
      4
     ],
     [
-     "J12",
+     "J6",
      4
     ]
    ],
@@ -1141,11 +1181,11 @@
    "cor": "OGBN",
    "pinos": [
     [
-     "J6",
+     "J2",
      5
     ],
     [
-     "J12",
+     "J6",
      5
     ]
    ],
@@ -1156,11 +1196,11 @@
    "cor": "BK",
    "pinos": [
     [
-     "J6",
+     "J2",
      3
     ],
     [
-     "J12",
+     "J6",
      3
     ]
    ],
@@ -1171,11 +1211,11 @@
    "cor": "BK",
    "pinos": [
     [
-     "J6",
+     "J2",
      1
     ],
     [
-     "J12",
+     "J6",
      1
     ]
    ],
@@ -1186,7 +1226,11 @@
    "cor": "WHYE",
    "pinos": [
     [
-     "J10",
+     "X_PUNHO_E2",
+     6
+    ],
+    [
+     "J8",
      6
     ]
    ],
@@ -1200,8 +1244,8 @@
      2
     ],
     [
-     "J2",
-     5
+     "J4",
+     1
     ]
    ],
    "bitola": 0.5
@@ -1210,12 +1254,12 @@
    "cor": "RDBK",
    "pinos": [
     [
-     "J4",
-     9
-    ],
-    [
      "X_ALERTA",
      2
+    ],
+    [
+     "J8",
+     4
     ]
    ],
    "bitola": 0.5
@@ -1226,32 +1270,32 @@
    "regiao": "Frente",
    "nome": "Farol",
    "conectores": [
-    "J7",
-    "J8"
+    "X_FAROL",
+    "X_POSICAO"
    ],
    "componentes": [
     {
      "lib": "Device:Lamp",
      "valor": "Farol alto",
      "pinos": {
-      "2": "J7.1",
-      "1": "J7.2"
+      "2": "X_FAROL.1",
+      "1": "X_FAROL.2"
      }
     },
     {
      "lib": "Device:Lamp",
      "valor": "Farol baixo",
      "pinos": {
-      "2": "J7.3",
-      "1": "J7.2"
+      "2": "X_FAROL.3",
+      "1": "X_FAROL.2"
      }
     },
     {
      "lib": "Device:Lamp",
      "valor": "Luz de posição",
      "pinos": {
-      "2": "J8.2",
-      "1": "J8.1"
+      "2": "X_POSICAO.2",
+      "1": "X_POSICAO.1"
      }
     }
    ],
@@ -1265,15 +1309,15 @@
    "regiao": "Frente",
    "nome": "Seta dianteira esquerda",
    "conectores": [
-    "J13"
+    "X_SETA_DE"
    ],
    "componentes": [
     {
      "lib": "Device:Lamp",
      "valor": "Seta dianteira esquerda",
      "pinos": {
-      "2": "J13.1",
-      "1": "J13.2"
+      "2": "X_SETA_DE.1",
+      "1": "X_SETA_DE.2"
      }
     }
    ],
@@ -1287,15 +1331,15 @@
    "regiao": "Frente",
    "nome": "Seta dianteira direita",
    "conectores": [
-    "J14"
+    "X_SETA_DD"
    ],
    "componentes": [
     {
      "lib": "Device:Lamp",
      "valor": "Seta dianteira direita",
      "pinos": {
-      "2": "J14.1",
-      "1": "J14.2"
+      "2": "X_SETA_DD.1",
+      "1": "X_SETA_DD.2"
      }
     }
    ],
@@ -1309,8 +1353,8 @@
    "regiao": "Frente",
    "nome": "Punho esquerdo",
    "conectores": [
-    "J9",
-    "J10"
+    "X_PUNHO_E1",
+    "X_PUNHO_E2"
    ],
    "componentes": [
     {
@@ -1321,9 +1365,9 @@
      ],
      "valor": "Seletor de farol",
      "pinos": {
-      "1": "J9.1",
-      "2": "J10.2",
-      "3": "J10.1"
+      "1": "X_PUNHO_E1.1",
+      "2": "X_PUNHO_E2.2",
+      "3": "X_PUNHO_E2.1"
      }
     },
     {
@@ -1334,9 +1378,9 @@
      ],
      "valor": "Comando de seta",
      "pinos": {
-      "1": "J9.2",
-      "2": "J10.4",
-      "3": "J10.3"
+      "1": "X_PUNHO_E1.2",
+      "2": "X_PUNHO_E2.4",
+      "3": "X_PUNHO_E2.3"
      }
     },
     {
@@ -1344,8 +1388,8 @@
      "valor": "Botão da buzina",
      "rot": 90,
      "pinos": {
-      "1": "J10.5",
-      "2": "J10.6"
+      "1": "X_PUNHO_E2.5",
+      "2": "X_PUNHO_E2.6"
      }
     }
    ],
@@ -1359,7 +1403,7 @@
    "regiao": "Frente",
    "nome": "Punho direito",
    "conectores": [
-    "J11"
+    "X_PUNHO_D"
    ],
    "componentes": [
     {
@@ -1367,8 +1411,8 @@
      "valor": "Interruptor do freio dianteiro",
      "rot": 90,
      "pinos": {
-      "1": "J11.1",
-      "2": "J11.2"
+      "1": "X_PUNHO_D.1",
+      "2": "X_PUNHO_D.2"
      }
     },
     {
@@ -1376,8 +1420,8 @@
      "valor": "Corta-corrente",
      "rot": 90,
      "pinos": {
-      "1": "J11.4",
-      "2": "J11.3"
+      "1": "X_PUNHO_D.4",
+      "2": "X_PUNHO_D.3"
      }
     }
    ],
@@ -1587,12 +1631,12 @@
   },
   {
    "regiao": "Centro",
-   "nome": "PCB — Caixa traseira",
+   "nome": "Controladora traseira",
    "conectores": [
     "J1",
     "J2",
     "J3",
-    "J6"
+    "J4"
    ],
    "componentes": [],
    "pos": [
@@ -1603,11 +1647,12 @@
   },
   {
    "regiao": "Frente",
-   "nome": "PCB — Caixa da frente",
+   "nome": "Controladora da frente",
    "conectores": [
-    "J4",
     "J5",
-    "J12"
+    "J6",
+    "J7",
+    "J8"
    ],
    "componentes": [],
    "pos": [

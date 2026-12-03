@@ -1,8 +1,7 @@
 """Confere a netlist do KiCad contra as fontes (o ERC não pega pino trocado nem ligação errada):
   - chicote: cada rede de dados/chicote.json é exatamente uma rede no KiCad (sem partir, sem curto com outra);
     cada terminal de componente dos blocos está na rede do pino/rede que os dados mandam
-  - placas: cada rede da tabela da caixa traseira (gerar_kicad.py) e da caixa da frente (gerar_frente.py, folha Caixa da frente)
-    é exatamente uma rede do KiCad, sem curto entre redes; J4/J5 da frente levam as redes que o chicote manda
+  - a controladora (gerar_controladora.py) usa conferir_placa para a própria netlist
 Os componentes do chicote são "fora da placa" e somem da netlist; por isso a verificação usa uma cópia com on_board yes.
 """
 import json
@@ -104,12 +103,7 @@ def verificar():
                     continue
                 if not k or not alvos <= redes[k]:
                     erros.append(f"chicote: {comp['valor']}.{pn} ({alvo}) na rede errada {k}")
-    tabela = conferir_placa(g.PCB, rede_de, erros, "caixa traseira")
-    import gerar_frente as gf
-    tab_f = conferir_placa(gf.FRENTE, rede_de, erros, "caixa da frente")
-    erros += [f"caixa da frente: {e}" for e in gf.conferir_chicote()]
-    print(f"Verificação: {'OK' if not erros else str(len(erros)) + ' ERROS'} | chicote {len(d['redes'])} redes, "
-          f"caixa traseira {len(tabela)} redes, caixa da frente {len(tab_f)} redes, KiCad {len(redes)} redes")
+    print(f"Verificação: {'OK' if not erros else str(len(erros)) + ' ERROS'} | chicote {len(d['redes'])} redes, KiCad {len(redes)} redes")
     for e in erros[:30]:
         print("  ", e)
     return not erros

@@ -1,5 +1,5 @@
 """Desenho da montagem dos dois andares de cada caixa (vista de cima e vista lateral, com as medidas da pilha),
-a partir de renders/medidas.json gravado por gerar_pcb.py. Saída: renders/montagem.svg de cada caixa.
+a partir de renders/medidas.json gravado por gerar_pcb.py. Saída: kicad/controladora/renders/montagem.svg.
   python3 kicad/montagem_andares.py
 """
 import json
@@ -79,7 +79,7 @@ def svg(m):
 
 
 if __name__ == "__main__":
-    for pasta in (AQUI, os.path.join(AQUI, "frente")):
+    for pasta in (os.path.join(AQUI, "controladora"),):
         arq = os.path.join(pasta, "renders", "medidas.json")
         if os.path.exists(arq):
             m = json.load(open(arq, encoding="utf-8"))

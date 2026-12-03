@@ -85,8 +85,7 @@ def especificacao(c, fp):
     }.get(lib, val) if lib != "D_TVS" else (f"TVS {val}, SOD-123F" if fp == "D_SOD-123F" else f"TVS {val}, SMB (DO-214AA)")
 
 
-def gerar(P=None):
-    P = P or gp.TRASEIRA
+def gerar(P):
     SAIDA = getattr(P, "saida", os.path.join(P.pasta, "fabricacao"))
     os.makedirs(SAIDA, exist_ok=True)
     grupos = defaultdict(list)

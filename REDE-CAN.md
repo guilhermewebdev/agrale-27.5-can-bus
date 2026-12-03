@@ -1,22 +1,29 @@
 # Versão com rede CAN
 
-Duas caixas, cada uma com um módulo ESP32-S3-WROOM-1 soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
-No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
-Cada caixa tem duas placas empilhadas (ver README, Dois andares): `kicad/agrale-baixo/-cima.kicad_pcb` (traseira) e `kicad/frente/frente-baixo/-cima.kicad_pcb` (frente).
+Duas caixas com a **mesma controladora genérica** (ESP32-S3-WROOM-1, projeto `kicad/controladora`, ver
+[CONTROLADORA.md](CONTROLADORA.md)), ligadas por uma rede CAN. O que cada fio faz é configuração do firmware de cada
+caixa; o chicote adaptador de cada uma liga os componentes da moto aos 4 conectores da placa (J1–J4 na traseira, J5–J8
+na frente, folha Chicote do projeto `kicad/agrale`).
 
-- **Caixa traseira** (perto da bateria): alimentação geral, ignição, ventoinha, sensores do motor e do tanque,
-  luzes da rabeta (setas e freio), mostrador de combustível e buzina (os dois no quadro, na aba do tanque).
+> As seções **Conectores** e **Pinos do ESP32-S3** abaixo descrevem as placas específicas de cada caixa (branch `main`).
+> Nesta branch valem a pinagem e o mapa de GPIO de CONTROLADORA.md; a divisão de funções, o cabo CAN, as mensagens e os
+> alertas continuam valendo.
+
+- **Caixa traseira** (perto da bateria): ventoinha, sensores do motor e do tanque, luzes da rabeta (setas e freio),
+  mostrador de combustível, buzina, ACC e AUX.
 - **Caixa da frente** (atrás do farol, gira com o guidão): farol, posição, setas dianteiras, painel e leitura dos
-  punhos. Farol, setas dianteiras e punhos usam rabichos até os conectores existentes. O painel liga ao J4.
+  punhos, tudo pelo chicote adaptador da frente.
 
-Objetivo: o mínimo de fios pela articulação do guidão. Antes eram 13 fios (~9 mm de feixe). Agora passam:
+Objetivo: o mínimo de fios pela articulação do guidão. Passam (contagem em `chicote-montagem/passagens.tsv`):
 
 | Pela articulação | Bitola | Para quê |
 |---|---|---|
-| Tronco (J5): FRENTE_12V | 1,5 mm² | Alimentação da caixa da frente (Wire Guard U23 na caixa traseira, depois da ignição) |
-| Tronco (J5): GND | 1,5 mm² | Retorno da frente (emenda de terra) |
-| Tronco (J5): CDI_CORTE | 0,5 mm² | Corta-corrente: do punho direito, atravessa a placa da frente (só cobre) e vai ao CDI; desligar o motor não depende de eletrônica |
-| Cabo CAN (J12 ↔ J6) | cabo pronto | Rede CAN em cabo próprio, separado do tronco (ver abaixo) |
+| BAT+ | 2,5 mm² | Alimentação da controladora da frente, direto da bateria (fusível próprio no porta-fusível do chicote) |
+| GND | 1,5 mm² | Retorno da frente (emenda de terra) |
+| CHAVE | 0,5 mm² | Ignição: acorda a controladora da frente (a placa só liga pela chave) |
+| CDI_CORTE | 0,5 mm² | Corta-corrente: do punho direito direto ao CDI, sem passar por placa; desligar o motor não depende de eletrônica |
+| MARCHA1–6, NEUTRO | 0,5 mm² | Sensor de marcha original → mostrador de marcha no painel (sem placa no caminho) |
+| Cabo CAN (J2 ↔ J6) | cabo pronto | Rede CAN em cabo próprio, separado do tronco (ver abaixo) |
 
 O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fios do estator.
 

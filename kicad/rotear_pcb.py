@@ -54,7 +54,6 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.
     import contextlib
     import io
     import gerar_pcb
-    P = P or gerar_pcb.TRASEIRA
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
     fixas = getattr(P, "camadas", None)    # placa com número de camadas fixo (ex.: controladora em 4)
     for camadas in (((fixas,),) if fixas else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)):

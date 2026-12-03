@@ -402,7 +402,7 @@ def placa():
     import gerar_pcb as gp
     gp.interligar(T, blocos_pcb)
     footprint_duas_saidas()
-    for n, nome in ((6, "MiniFit_6v"), (8, "MiniFit_8v"), (14, "MiniFit_14v")):
+    for n, nome in ((6, "MiniFit_6v"), (8, "MiniFit_8v"), (14, "MiniFit_14v"), (5, "MicroFit_5v")):
         gp.FIOS_N.setdefault(f"_ctrl{n}", n)
         gp.FIOS.setdefault(f"_ctrl{n}", nome)
     P = gp.Placa(PROJETO, PASTA, T, RAIZ, F_PCB, blocos_pcb, ("J1", "3"), "Controladora",

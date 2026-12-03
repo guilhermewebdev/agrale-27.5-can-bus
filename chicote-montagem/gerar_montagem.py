@@ -72,8 +72,8 @@ def topologia(dados):
         grupos = {}
         for x in pts:
             grupos.setdefault(regiao[x.split(".")[0]], []).append(x)
-        # região central: a que tem a caixa traseira (J1–J3); senão a que tem mais pontas
-        centro = next((g for g, ps in grupos.items() if any(x.split(".")[0] in ("J1", "J2", "J3") for x in ps)),
+        # região central: a que tem a controladora traseira (J1–J4); senão a que tem mais pontas
+        centro = next((g for g, ps in grupos.items() if any(x.split(".")[0] in ("J1", "J2", "J3", "J4") for x in ps)),
                       max(grupos, key=lambda g: len(grupos[g])))
         nos = {}
         for reg, ps in grupos.items():

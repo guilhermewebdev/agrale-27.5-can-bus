@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Gera o projeto KiCad "agrale": folha raiz + folha Chicote + folha Caixa traseira (PCB).
-e folha Caixa da frente (PCB) (gerada por gerar_frente.py).
+"""Gera o projeto KiCad "agrale": folha raiz + folha Chicote (a partir de ../dados/chicote.json, compartilhado com o
+documento de montagem WireViz). Também guarda a infraestrutura de símbolos e a classe Tabela usada pela controladora
+genérica (gerar_controladora.py: projeto kicad/controladora, a mesma placa nas duas caixas).
 
-Fontes:
-  - Chicote: ../dados/chicote.json (compartilhado com o documento de montagem WireViz)
-  - PCB: tabela PCB abaixo (referência, símbolo, valor, posição, rede de cada pino)
-
-Cada pino recebe um rótulo com o nome da rede. Redes que passam pelos conectores J1/J2
-(e o GND) são rótulos globais, então a verificação elétrica cobre chicote + PCB.
+Cada pino recebe um rótulo com o nome da rede; as redes que chegam às controladoras são rótulos globais.
 Componentes do chicote são marcados "fora da placa" (on_board no).
 
 Uso: python3 gerar_kicad.py && kicad-cli sch erc agrale.kicad_sch
@@ -309,163 +305,6 @@ class Tabela(list):
 
 
 OUTP = ("8", "9", "10", "11", "12", "13", "14")
-PCB = Tabela()        # caixa traseira
-comp, profet = PCB.comp, PCB.profet
-
-comp("J1", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: sensores, luzes da rabeta e ignição", 40.64, 81.28, {
-    "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
-    "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
-comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente, mostrador, buzina, estator e AUX", 0, 0,
-     {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
-# rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
-# ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
-comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (4 usadas): rabicho do conector M12 da rede CAN", 0, 0,
-     {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
-comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
-comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
-comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados (cabo da bateria; ancoragem no prensa-cabo da caixa)", 0, 0, {"1": "BAT+", "2": "GND"})
-# sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
-# e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
-# O fusível principal de 25 A, junto da bateria, continua (protege o cabo e cobre a falha em curto de um desses chips).
-PCB.wireguard("U22", "IGN", "ACC", "U22_IN", "U22_DEN", "R81", 6, "R82", "C66", rden="R80")          # ACC: desarma ~7 A
-PCB.wireguard("U23", "IGN", "FRENTE_12V", "U23_IN", "U23_DEN", "R84", 2, "R85", "C67", rden="R83")   # frente: ~10 A
-comp("R86", "Device:R", "22k", 0, 0, {"1": "IGN", "2": "WG_IN"})        # IN alto com a ignição (~4 V com 14 V)
-comp("R87", "Device:R", "10k", 0, 0, {"1": "WG_IN", "2": "GND"})        # e baixo (< 0,8 V) sem ela: rearma o fusível
-comp("R89", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U22_IN"})
-comp("R79", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U23_IN"})
-comp("F7", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})   # AUX (presença, botão de ignição)
-comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
-comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
-comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 248.92, 76.2, {"1": "+12F", "2": "GND"})
-comp("C2", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})   # 2 × 220 µF em paralelo (SMD 10 mm, menos massa por peça)
-PCB.fonte5v()
-# filtro de entrada do buck (segura picos da linha e o ruído de chaveamento do próprio buck) e reserva nos 5 V da placa ESP32
-comp("FB1", "Device:FerriteBead", "Ferrite 2A", 0, 0, {"1": "+12F", "2": "BUCK_IN"})
-comp("C88", "Device:C", "10µF 50V", 0, 0, {"1": "BUCK_IN", "2": "GND"})
-comp("C87", "Device:C", "47µF 10V", 0, 0, {"1": "+5V", "2": "GND"})
-# ---------------- chaves automotivas (PROFET+2)
-# principal: o botão de ignição liga direto (divisor 10k/4,7k: entrada ≤ 5 V); desarma em curto e rearma desligando o botão
-profet("U3", "BTS7004-1EPP", "BAT+", "IGN", "U3_IN", "U3_DEN", None, "R100", "C80")
-comp("R105", "Device:R", "10k", 0, 0, {"1": "CHAVE", "2": "U3_IN"})
-comp("R106", "Device:R", "4.7k", 0, 0, {"1": "U3_IN", "2": "GND"})
-comp("R110", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U3_DEN"})
-# setas traseiras: o ESP32 de trás pisca junto com a frente (mensagem da rede a cada troca).
-# DEN ligado com o IN: só a seta acesa responde no IS, então as duas dividem o mesmo resistor de leitura
-profet("U4", "BTS7008-1EPP", "ACC", "SETA_TE", "U4_IN", "U4_DEN", "SETA_IS", "R101", "C81")
-comp("R107", "Device:R", "4.7k", 0, 0, {"1": "SETA_TE_CTL", "2": "U4_IN"})
-comp("R111", "Device:R", "4.7k", 0, 0, {"1": "SETA_TE_CTL", "2": "U4_DEN"})
-profet("U7", "BTS7008-1EPP", "ACC", "SETA_TD", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
-comp("R115", "Device:R", "4.7k", 0, 0, {"1": "SETA_TD_CTL", "2": "U7_IN"})
-comp("R116", "Device:R", "4.7k", 0, 0, {"1": "SETA_TD_CTL", "2": "U7_DEN"})
-comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
-comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
-comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
-# luz de freio pelo manete (chega pela rede); o pedal traseiro liga a lâmpada direto, sem eletrônica
-profet("U5", "BTS7008-1EPP", "ACC", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102", "C82")
-comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
-comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
-# ventoinha (PWM do ESP32)
-PCB.wireguard("U6", "BAT+", "COOLER", "U6_IN", "U6_DEN", "R88", 1, "R103", "C83")   # ventoinha: PWM + proteção do fio (~11 A)
-comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
-comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
-# reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~99 °C (limite fixo; 2 tempos trabalha a 60–75 °C)
-comp("U8", "Comparator:LMV331", "LMV331", 0, 0, {"1": "TERMO_REF", "3": "ADC_NTC", "5": "+5V", "2": "GND", "4": "TERMO_OUT"})
-comp("R120", "Device:R", "100k", 0, 0, {"1": "+3V3", "2": "TERMO_REF"})     # 0,55 V na saída do amplificador ≈ 99 °C
-comp("R121", "Device:R", "20k", 0, 0, {"1": "TERMO_REF", "2": "GND"})
-comp("R122", "Device:R", "1M", 0, 0, {"1": "TERMO_OUT", "2": "TERMO_REF"})      # histerese
-comp("R123", "Device:R", "1k", 0, 0, {"1": "+5V", "2": "TERMO_OUT"})            # pull-up da saída (vence o FAN_CTL em zero)
-comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U6_IN", "2": "TERMO_OUT"})
-comp("C85", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
-# U8 tem pinos de alimentação: marca +5V (buck U1) e GND (J3) como fontes para o ERC
-comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+5V"})
-comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
-comp("#FLG03", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "BUCK_IN"})   # entrada da fonte (vem pela ferrite)
-comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})            # DZ2 (datasheet): transientes da bateria
-# termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000): R1 alimenta o sensor com ~15 mA
-# e U9 amplifica 16× a tensão entre o sinal e o retorno próprio do sensor (60–110 °C -> 2,5–0,4 V no ADC)
-comp("R1", "Device:R", "220", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
-comp("U9", "Amplifier_Operational:MCP6001-OT", "MCP6001", 0, 0, {"1": "NTC_AMP", "2": "GND", "3": "NTC", "4": "NTC_FB", "5": "+3V3"})
-comp("R124", "Device:R", "15k", 0, 0, {"1": "NTC_AMP", "2": "NTC_FB"})     # ganho = 1 + 15k/1k = 16
-comp("R125", "Device:R", "1k", 0, 0, {"1": "NTC_FB", "2": "NTC_RET"})
-comp("C86", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
-comp("R126", "Device:R", "10k", 0, 0, {"1": "NTC", "2": "NTC_RAW"})       # leitura direta: separa sensor aberto de motor frio
-comp("R2", "Device:R", "1k", 223.52, 152.4, {"1": "NTC_AMP", "2": "ADC_NTC"})
-comp("C3", "Device:C", "100nF", 243.84, 152.4, {"1": "ADC_NTC", "2": "NTC_RET"})
-# sinal do estator (fase A, por um ramal com resistor de proteção de 10 kΩ na emenda): pulsos com o motor girando, mesmo
-# sem carga. Divisor 100k/100k, zener de 12 V na porta (a fase vai a −0,7 V e a dezenas de volts) e 2N7002 -> GPIO8.
-# Motor girando = há pulsos; a frequência é proporcional à rotação (conta-giros). Substitui o trimpot de ajuste
-# (a temperatura da ventoinha passa a ser parâmetro do firmware).
-comp("R200", "Device:R", "100k", 0, 0, {"1": "ESTATOR_SENS", "2": "EST_G"})
-comp("R201", "Device:R", "100k", 0, 0, {"1": "EST_G", "2": "GND"})
-comp("D12", "Device:D_Zener", "BZT52C12 (12 V)", 0, 0, {"1": "EST_G", "2": "GND"})
-comp("C200", "Device:C", "1nF", 0, 0, {"1": "EST_G", "2": "GND"})
-comp("Q56", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "EST_G", "2": "GND", "3": "ENT_ESTATOR"})
-comp("R202", "Device:R", "10k", 0, 0, {"1": "+3V3", "2": "ENT_ESTATOR"})
-comp("R20", "Device:R", "470", 203.2, 213.36, {"1": "+3V3", "2": "COMB_N"})
-comp("R22", "Device:R", "33", 223.52, 213.36, {"1": "COMB_N", "2": "COMB_SENS"})
-comp("R21", "Device:R", "10k", 243.84, 213.36, {"1": "COMB_N", "2": "ADC_COMB"})
-comp("C20", "Device:C", "1µF", 264.16, 213.36, {"1": "ADC_COMB", "2": "COMB_RET"})
-# retornos dos sensores: cada um encontra o GND num ponto só, junto do ESP32
-comp("R70", "Device:R", "0Ω", 0, 0, {"1": "NTC_RET", "2": "GND"})
-comp("R73", "Device:R", "0Ω", 0, 0, {"1": "COMB_RET", "2": "GND"})
-# tensão da bateria (pelo ACC: não consome nada com a chave desligada)
-comp("R71", "Device:R", "100k", 0, 0, {"1": "ACC", "2": "ADC_VBAT"})
-comp("R72", "Device:R", "18k", 0, 0, {"1": "ADC_VBAT", "2": "GND"})   # 14,5 V -> 2,2 V: linear até ~16 V
-comp("C71", "Device:C", "100nF", 0, 0, {"1": "ADC_VBAT", "2": "GND"})
-# temperatura da caixa (só monitoramento): NTC 10k junto da chave principal; ~2,2 V a 25 °C, ~0,7 V a 80 °C (ADC2, sem Wi-Fi)
-comp("R130", "Device:Thermistor_NTC", "NTC 10k B3950", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
-comp("R131", "Device:R", "4.7k", 0, 0, {"1": "+3V3", "2": "TEMP_CAIXA"})
-comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
-# sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
-PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
-PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
-ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144))
-# buzina (no quadro, junto do mostrador): o botão do punho chega pela rede; chave automotiva no ACC
-profet("U14", "BTS7008-1EPP", "ACC", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
-comp("R191", "Device:R", "4.7k", 0, 0, {"1": "BUZ_CTL", "2": "U14_IN"})
-comp("R192", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U14_DEN"})
-# mostrador de combustível (na aba do tanque): sensor virtual 0–190 Ω, escada de 8 degraus; dois 74HC595 em cadeia (3 pinos):
-# U12 comanda a escada, U13 a buzina (saídas livres para o futuro)
-for u, ser, qh2 in (("U12", "SR_DADOS", "SR_CADEIA"), ("U13", "SR_CADEIA", None)):
-    comp(u, "74xx:74HC595", "74HC595", 0, 0, {"16": "+3V3", "8": "GND", "14": ser, "11": "SR_CLK", "12": "SR_LATCH",
-                                             "13": "GND", "10": "+3V3", "9": qh2,
-                                             **({"15": "ESC0", "1": "ESC1", "2": "ESC2", "3": "ESC3", "4": "ESC4", "5": "ESC5",
-                                                 "6": "ESC6", "7": "ESC7"} if u == "U12" else
-                                                {"15": "BUZ_CTL", "1": None, "2": None, "3": None, "4": None, "5": None, "6": None, "7": None})})
-comp("C93", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
-comp("C94", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
-comp("R193", "Device:R", "100k", 0, 0, {"1": "BUZ_CTL", "2": "GND"})
-for k in range(8):
-    topo = "MOST_SIG" if k == 0 else f"T{k}"
-    base = "GND" if k == 7 else f"T{k + 1}"
-    comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 0, 0, {"1": topo, "2": base})
-    comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
-# rede CAN até a caixa da frente
-PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
-# ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres
-_ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
-        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "SETA_TE_CTL",
-        "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
-        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH"}
-PCB.esp32(_ESP)
-NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
-            "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "
-            "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
-            "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
-            "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
-            "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
-            "vão pela rede para a luz de alerta do painel (caixa da frente). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
-            "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
-            "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
-            "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
-            "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), enviadas para o painel pela rede. "
-            "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
-            "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1 na borda de cima, com a antena para fora; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
-            "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela rede (o painel fica na frente).")
-
-
 # ----------------------------------------------------------- Chicote (dados)
 def chicote():
     dados = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
@@ -558,22 +397,14 @@ def gravar(nome, doc):
 
 
 def gerar():
-    raiz, f_ch, f_pcb = U("raiz"), U("folha-chicote"), U("folha-pcb")
-    import gerar_pcb  # footprints (também gravados nos símbolos, para "Atualizar PCB a partir do esquema")
-    gerar_pcb.preparar_biblioteca()
-    for c in PCB:
-        c["fp"] = ("Agrale:" + gerar_pcb.footprint_de(c)) if not c["ref"].startswith("#") else ""
+    raiz, f_ch = U("raiz"), U("folha-chicote")
     ch_comps, linhas, pend = chicote()
-    import gerar_frente as gf
-    redes_pcb = {r for c in PCB for r in c["pinos"].values() if r}
-    redes_fr = {r for c in gf.FRENTE for r in c["pinos"].values() if r}
-    redes_ch = {r for c in ch_comps for r in c["pinos"].values() if r}
-    globais = (redes_pcb & redes_ch) | {"GND"}
-    globais_fr = (redes_fr & redes_ch) | {"GND"}
-    # folha do chicote com fios contínuos (ver chicote_desenho.py)
-    import chicote_desenho as cd
     dados = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
-    Fch, ybar_fim, larg, alt = cd.desenhar(dados, globais | globais_fr)
+    # redes que chegam às controladoras: rótulo global (a ligação entre os pinos da mesma caixa é feita pela placa)
+    caixas = {k for k, c in dados["conectores"].items() if c.get("caixa")}
+    globais = {n for n, r in dados["redes"].items() if any(c in caixas for c, _ in r["pinos"])} | {"GND"}
+    import chicote_desenho as cd
+    Fch, ybar_fim, larg, alt = cd.desenhar(dados, globais)
     erros = cd.validar(Fch)
     assert not erros, f"curto no desenho do chicote: {erros[:5]}"
     por_col = -(-len(linhas) // 3)
@@ -582,42 +413,29 @@ def gerar():
         extras.append((12.7 + (larg / 3) * (i // por_col), ybar_fim + 22, "\n".join(linhas[i:i + por_col]), 1.27, False))
     try:  # fios que atravessam cada divisa da moto (mesma topologia da montagem)
         import gerar_montagem
-        dados_ch = json.load(open(os.path.join(AQUI, "..", "dados", "chicote.json"), encoding="utf-8"))
-        awg = {float(k): v for k, v in dados_ch.get("fio", {}).get("awg", {}).items()}
-        for div, fs in gerar_montagem.passagens(dados_ch).items():
+        awg = {float(k): v for k, v in dados.get("fio", {}).get("awg", {}).items()}
+        for div, fs in gerar_montagem.passagens(dados).items():
             pend.append(f"{div}: {len(fs)} fios (feixe ~{gerar_montagem.diametro_feixe(fs, awg):.0f} mm) — "
                         + ", ".join(sorted(f['rede'] for f in fs)))
     except ImportError:
         pass
-    extras.append((12.7, 25.4, "\n".join(pend + ["PENDÊNCIAS do projeto: notas em vermelho dentro dos blocos. P1/P2/P3 encaixam nos conectores J1/J2/J3 da caixa traseira (folha Caixa traseira); "
-                                               "P4/P5 nos conectores J4/J5 da caixa da frente (folha Caixa da frente). As duas caixas conversam pela rede CAN (REDE-CAN.md). "
+    extras.append((12.7, 25.4, "\n".join(pend + ["PENDÊNCIAS do projeto: notas em vermelho dentro dos blocos. P1–P4 encaixam nos conectores J1–J4 da controladora "
+                                               "traseira e P5–P8 nos J5–J8 da controladora da frente: a mesma placa genérica nas duas caixas "
+                                               "(projeto kicad/controladora, ver CONTROLADORA.md). As duas conversam pela rede CAN. "
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
-    import pcb_desenho as pd
-    Dp = pd.desenhar(PCB, globais)
-    erros = cd.validar(Dp.F)
-    assert not erros, f"curto no desenho da PCB: {erros[:5]}"
-    gravar("caixa-traseira.kicad_sch", pd.emitir(Dp, raiz, f_pcb, NOTA_PCB))
-    n_fr = gf.gerar_folha(globais_fr)
-    folhas = []
-    for i, (fu, nome, arq) in enumerate([(f_ch, "Chicote", "chicote.kicad_sch"),
-                                         (f_pcb, "Caixa traseira (PCB)", "caixa-traseira.kicad_sch"),
-                                         (gf.F_PCB, gf.FOLHA, gf.ARQ)]):
-        x = 30 + 110 * i
-        folhas.append(["sheet", ["at", f2(x), "50"], ["size", "80", "40"], ["fields_autoplaced", "yes"],
-                       ["stroke", ["width", "0.1524"], ["type", "solid"]], ["fill", ["color", "0", "0", "0", "0.0000"]],
-                       ["uuid", fu],
-                       ["property", '"Sheetname"', q(nome), ["at", f2(x), "49.3", "0"], FONTE + [["justify", "left", "bottom"]]],
-                       ["property", '"Sheetfile"', q(arq), ["at", f2(x), "90.6", "0"], FONTE + [["justify", "left", "top"]]],
-                       ["instances", ["project", q(PROJETO), ["path", q("/" + raiz), ["page", q(i + 2)]]]]])
+    folhas = [["sheet", ["at", "30", "50"], ["size", "80", "40"], ["fields_autoplaced", "yes"],
+               ["stroke", ["width", "0.1524"], ["type", "solid"]], ["fill", ["color", "0", "0", "0", "0.0000"]],
+               ["uuid", f_ch],
+               ["property", '"Sheetname"', q("Chicote"), ["at", "30", "49.3", "0"], FONTE + [["justify", "left", "bottom"]]],
+               ["property", '"Sheetfile"', q("chicote.kicad_sch"), ["at", "30", "90.6", "0"], FONTE + [["justify", "left", "top"]]],
+               ["instances", ["project", q(PROJETO), ["path", q("/" + raiz), ["page", '"2"']]]]]]
     gravar("agrale.kicad_sch", ["kicad_sch", ["version", "20231120"], ["generator", '"eeschema"'], ["generator_version", '"8.0"'],
                                 ["uuid", raiz], ["paper", '"A4"'],
-                                ["title_block", ["title", '"Agrale — sistema elétrico"'], ["company", '"Agrale"']],
+                                ["title_block", ["title", '"Agrale — chicote"'], ["company", '"Agrale"']],
                                 ["lib_symbols"]] + folhas +
-           [["text", q("Abra cada folha: Chicote (visão completa do chicote), Caixa traseira (PCB) e Caixa da frente (PCB).\n"
-                       "As redes dos conectores das caixas (J1–J5) e o GND são globais: a verificação elétrica cobre as três folhas.\n"
-                       "Placas: agrale.kicad_pcb (caixa traseira) e frente/frente.kicad_pcb (caixa da frente, peças na série 200).\n"
-                       "As duas caixas conversam pela rede CAN (REDE-CAN.md)."),
+           [["text", q("Chicote completo da moto. As duas caixas usam a mesma controladora genérica (projeto kicad/controladora, "
+                       "CONTROLADORA.md): P1–P4 encaixam na traseira, P5–P8 na da frente; as duas conversam pela rede CAN."),
              ["exclude_from_sim", "no"], ["at", "30", "110", "0"], FONTE + [["justify", "left", "top"]], ["uuid", U("raiz-txt")]],
             ["sheet_instances", ["path", '"/"', ["page", '"1"']]]])
     lib = ["kicad_symbol_lib", ["version", "20231120"], ["generator", '"gerar_kicad"'], ["generator_version", '"8.0"']]
@@ -630,8 +448,7 @@ def gerar():
     if not os.path.exists(pro):
         with open(pro, "w", encoding="utf-8") as f:
             f.write('{\n  "meta": {\n    "filename": "%s.kicad_pro",\n    "version": 1\n  }\n}\n' % PROJETO)
-    print(f"Chicote: {len(ch_comps)} conectores | caixa traseira: {len(PCB)} componentes | caixa da frente: {n_fr} componentes | "
-          f"redes globais: {len(globais | globais_fr)}")
+    print(f"Chicote: {len(ch_comps)} conectores, {len(dados['redes'])} redes")
 
 
 if __name__ == "__main__":

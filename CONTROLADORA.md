@@ -1,4 +1,4 @@
-# Controladora genérica — especificação (rascunho para discussão)
+# Controladora genérica — especificação
 
 Branch `controladora-generica`. Objetivo: **a mesma placa (os dois andares) nas duas caixas**, sem saber o que está ligado
 em cada fio: farol, mostrador, termômetro ou botão da buzina são só configuração do firmware (motor de regras editado pelo
@@ -124,8 +124,10 @@ Pelo I²C: **PCA9685** (16 PWM: 10 saídas para o negativo, 2 ajustes de resist�
 
 ## 4. Implementação (branch controladora-generica)
 
-Gerada por `./ferramentas.sh python3 kicad/gerar_controladora.py`, num projeto KiCad à parte (`kicad/controladora/`):
-esquema, ERC, conferência da netlist, as duas placas (4 camadas) com trilhas, DRC e arquivos de fabricação.
+É o projeto desta branch: `./ferramentas.sh python3 gerar.py` gera o chicote (`kicad/agrale`, com as duas
+controladoras como conectores J1–J4 e J5–J8) e a controladora (`kicad/controladora/`: esquema, ERC, conferência da
+netlist, as duas placas em 4 camadas com trilhas, DRC e arquivos de fabricação). As placas específicas de cada caixa
+ficaram na branch `main`.
 
 Decisões tomadas ao desenhar:
 - **Seleção de canal (DSEL) comum às 4 chaves**: só uma tem o diagnóstico (DEN) ligado por vez, então um fio basta
@@ -137,7 +139,10 @@ Decisões tomadas ao desenhar:
 - **Andares**: embaixo, conectores, entrada da bateria, as 4 chaves de potência, medição de corrente, rede CAN e os
   supressores de surto dos 10 fios; em cima, ESP32, fonte de 5 V, cão de guarda, expansores I²C e os circuitos dos
   10 fios de sinal.
-- Ainda **não há chicote adaptador** em `dados/chicote.json`: vem depois de a placa estar fechada.
+- **Chicote adaptador** em `dados/chicote.json`, com a pinagem da seção 5. Os componentes que antes encaixavam direto
+  na caixa da frente (farol, punhos, setas dianteiras) agora têm conector próprio (X_FAROL, X_PUNHO_E1/E2, X_PUNHO_D,
+  X_SETA_DE/DD) e o adaptador da frente faz a ponte. A frente é alimentada direto da bateria (não mais pela traseira),
+  então a chave (CHAVE) passa a cruzar a articulação do guidão: 12 fios no total, 7 deles do mostrador de marcha.
 
 ## 5. Chicotes adaptadores (pinagem proposta)
 

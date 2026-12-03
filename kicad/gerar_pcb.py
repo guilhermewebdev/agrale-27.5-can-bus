@@ -1,5 +1,5 @@
-"""Gera as duas placas de cada caixa (andar de baixo e andar de cima, ex.: agrale-baixo.kicad_pcb e agrale-cima.kicad_pcb)
-a partir da tabela da caixa (gerar_kicad.py / gerar_frente.py): footprints, ligações e disposição por blocos, com os
+"""Gera as duas placas (andar de baixo e andar de cima) de uma placa em dois andares — a controladora genérica
+(gerar_controladora.py) — a partir da sua tabela: footprints, ligações e disposição por blocos, com os
 conectores na borda, a interligação entre os andares e os furos de fixação nos mesmos lugares nas duas placas.
 
 As trilhas são feitas depois, por rotear_pcb.py.
@@ -220,14 +220,13 @@ def _com_modelo_caixa(nome, altura):
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
 # e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado (ancorado no prensa-cabo da caixa)
-FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J6": 5,
-        "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J12": 5, "J13": 2, "J14": 2}
+FIOS = {}     # conectores gerados (preenchido por quem usa: ex.: gerar_controladora)
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
-# Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
+# Mini-Fit Jr. nos conectores do chicote (Micro-Fit só no da rede CAN).
 # Micro-Fit só nos rabichos internos da rede CAN (fio fino do M12 de painel); o que vai para componentes da moto
 # (punhos, setas, posição) usa Mini-Fit Jr.: fio até 1,3 mm² (16 AWG), terminal mais robusto, igual à fiação da moto
-MICROFIT = {"J6", "J12"}
+MICROFIT = set()
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
 
@@ -293,34 +292,7 @@ def footprint_de(c):
     return tabela[lib]
 
 
-# blocos da placa em duas colunas; cada coluna tem linhas de blocos (título, largura mm, refs). As alturas saem do conteúdo.
-def blocos():
-    """Colunas da esquerda para a direita, cada uma com linhas de blocos (título, largura mm, refs).
-    Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora."""
-    chave = lambda u, extra: [u] + extra
-    bornes = [
-        [("CHICOTE", 16, ["J1", "J2", "J6", "J3"])],
-    ]
-    potencia = [
-        [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7", "D9"])],
-        [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
-         ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
-        [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
-         ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
-        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
-    ]
-    logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
-                                   "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
-        [("CAN", 30, ["U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181"]),
-         ("ENTRADAS", 30, g.ENTRADAS + ["R200", "R201", "D12", "C200", "Q56", "R202"])],
-        [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
-    ]
-    return [(4, bornes), (22, potencia), (88, logica)]
-
-
-# 4 camadas: as duas de dentro dão espaço às trilhas (com 2 camadas a caixa traseira compacta não fechava o roteamento)
+# 4 camadas: as duas de dentro dão espaço às trilhas (a controladora usa 4: P.camadas)
 # e levam o plano de terra; custo pequeno para placas de até 100 × 100 mm
 CAMADAS = 4
 # com as peças repartidas em dois andares, cada placa tenta primeiro 2 camadas (mais barata e mais fabricantes fazem);
@@ -531,21 +503,11 @@ class Andar:
         self.saida = os.path.join(caixa.pasta, "fabricacao", qual)
 
 
-TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
-                 principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
-                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
-# a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
-# que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
-g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
-interligar(g.PCB, blocos)
-
-
 def _flip(item, eixo_x):
     item.Flip(pcbnew.VECTOR2I(pcbnew.FromMM(eixo_x), 0), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
 
 
-def gerar(P=TRASEIRA, folga=1.2):
+def gerar(P, folga=1.2):
     """Disposição das duas placas da caixa (sem trilhas): grava <caixa>-baixo.kicad_pcb e <caixa>-cima.kicad_pcb."""
     preparar_biblioteca()
     for c in P.tabela:
