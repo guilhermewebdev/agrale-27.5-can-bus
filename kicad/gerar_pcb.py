@@ -173,7 +173,48 @@ def preparar_biblioteca():
         nome = FIOS[ref]
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_microfit(n) if nome.startswith("MicroFit") else _minifit(n))
+    # a biblioteca 3D oficial não tem modelo destes (os footprints apontam para arquivos que não existem): modelo
+    # simplificado, uma caixa no pátio (courtyard) do footprint com a altura da peça, para as imagens e as alturas
+    for nome in sorted(set(FIOS[r] for r in FIOS_N)) + ["USB_C_Receptacle_XKB_U262-16XN-4BVC11"]:
+        _com_modelo_caixa(nome, ALTURA_MODELO["MicroFit" if nome.startswith("MicroFit") else
+                                              "MiniFit" if nome.startswith("MiniFit") else "USB"])
     _BIBLIOTECA_PRONTA = True
+
+
+# alturas (mm, acima da placa) dos modelos simplificados: Micro-Fit 3.0 de ângulo reto ~9,9 (10,1 com o plugue),
+# Mini-Fit Jr. de ângulo reto e USB-C vertical: conferir no desenho do fabricante
+ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "USB": 10.0}
+MODELOS_3D = os.path.join(AQUI, ".rota", "3d", "Agrale.3dshapes")
+
+
+def _com_modelo_caixa(nome, altura):
+    """Troca o modelo 3D inexistente do footprint por uma caixa VRML no contorno do pátio (F.CrtYd)."""
+    arq = os.path.join(LIB, nome + ".kicad_mod")
+    txt = open(arq, encoding="utf-8").read()
+    pts = []
+    for m in re.finditer(r'\(fp_(?:line|rect)\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)((?:(?!\(fp_).)*?)\(layer "F.CrtYd"\)', txt, re.S):
+        pts += [(float(m.group(1)), float(m.group(2))), (float(m.group(3)), float(m.group(4)))]
+    for m in re.finditer(r'\(fp_poly\s*\(pts((?:(?!\(fp_).)*?)\)\s*\)(?:(?!\(fp_).)*?\(layer "F.CrtYd"\)', txt, re.S):
+        pts += [(float(a), float(b)) for a, b in re.findall(r'\(xy ([-\d.]+) ([-\d.]+)\)', m.group(1))]
+    if not pts:
+        return
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    os.makedirs(MODELOS_3D, exist_ok=True)
+    u = 1 / 2.54                                   # VRML do KiCad: 1 unidade = 0,1 pol; eixo y para cima
+    v = [(x * u, -y * u, z * u) for z in (0, altura) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    with open(os.path.join(MODELOS_3D, nome + ".wrl"), "w", encoding="utf-8") as f:
+        f.write("#VRML V2.0 utf8\nShape {\n appearance Appearance { material Material { diffuseColor 0.92 0.92 0.88 } }\n"
+                " geometry IndexedFaceSet {\n  solid FALSE\n  coord Coordinate { point [ "
+                + ", ".join(f"{a:.4f} {b:.4f} {c:.4f}" for a, b, c in v) + " ] }\n  coordIndex [ "
+                + ", ".join(" ".join(map(str, fc)) + " -1" for fc in faces) + " ]\n }\n}\n")
+    novo = f'${{KICAD9_3DMODEL_DIR}}/Agrale.3dshapes/{nome}.wrl'
+    txt = re.sub(r'\(model "[^"]*"', f'(model "{novo}"', txt)
+    txt = re.sub(r'(\(model "[^"]*"\s*\(offset\s*\(xyz)[^)]*\)', r'\1 0 0 0)', txt)
+    txt = re.sub(r'(\(model "[^"]*"(?:(?!\(model).)*?\(rotate\s*\(xyz)[^)]*\)', r'\1 0 0 0)', txt, flags=re.S)
+    txt = re.sub(r'(\(model "[^"]*"(?:(?!\(model).)*?\(scale\s*\(xyz)[^)]*\)', r'\1 1 1 1)', txt, flags=re.S)
+    open(arq, "w", encoding="utf-8").write(txt)
 
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
@@ -626,19 +667,27 @@ def gerar(P=TRASEIRA, folga=1.2):
         itens = [(esp, 0, 1 + cxm, cy_m)]
         fim_m = cy_m - cym + hm                           # fundo do módulo no bloco
         xr, yr = 1 + wm + GAP, 0.0
-        melhor = None
+        formas = []
         for k in range(40):
             wr = 12.0 + 2.0 * k
             dentro, _, hd, sobra = prateleiras(outros, wr, hmax=max(0.0, fim_m - yr))
             fora, wf, hf, _ = prateleiras(sobra, xr - 1 + wr)
             W = xr + wr + 1
             H = max(fim_m, yr + hd) + (GAP + hf if sobra else 0) + 1
-            if melhor is None or W * H < melhor[0]:
-                melhor = (W * H, W, H, dentro, fora, max(fim_m, yr + hd))
-        _, W, H, dentro, fora, ybase = melhor
-        itens += [(r, a, xr + x, yr + y) for r, a, x, y in dentro]
-        itens += [(r, a, 1 + x, ybase + GAP + y) for r, a, x, y in fora]
-        return dict(titulo=titulo, w=W, h=H, itens=itens, modulo=True)
+            formas.append((W * H, W, H, dentro, fora, max(fim_m, yr + hd)))
+        # e o formato estreito: só o módulo na largura, as demais peças embaixo dele
+        fora, wf, hf, _ = prateleiras(outros, max(wm, 12.0))
+        formas.append(((1 + max(wm, wf) + 1) * (fim_m + GAP + hf + 1), 1 + max(wm, wf) + 1, fim_m + GAP + hf + 1, [], fora, fim_m))
+        menor = min(f_[0] for f_ in formas)
+        boas = sorted({round(f_[1]): f_ for f_ in formas if f_[0] <= 1.5 * menor}.values(), key=lambda f_: f_[1])
+        boas = [boas[i] for i in sorted({round(j * (len(boas) - 1) / 4) for j in range(5)})]
+        variantes = []
+        for _, W, H, dentro, fora, ybase in boas:
+            its = itens + [(r, a, xr + x, yr + y) for r, a, x, y in dentro]
+            its += [(r, a, 1 + x, ybase + GAP + y) for r, a, x, y in fora]
+            variantes.append(dict(titulo=titulo, w=W, h=H, itens=its, modulo=True))
+        principal = min(variantes, key=lambda v: v["w"] * v["h"])
+        return dict(principal, variantes=variantes)
 
     def skyline(bls, W, ceu=None):
         """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris).
@@ -703,6 +752,7 @@ def gerar(P=TRASEIRA, folga=1.2):
     # de baixo (montado visto por baixo e depois espelhado) a mesma área fica livre
     wi, hi, cxi, cyi = medir(J90, 90)
     wo, ho = wi + 2, hi + 2 + GAP                      # área ocupada pela interligação
+    hh = hi + 2
     LADO_FURO = 2 * 4.0 + 0.6                          # vaga de um furo M3 com o espaçador (raio livre de 4 mm)
 
     def distribuicoes(rs, furo):
@@ -737,44 +787,48 @@ def gerar(P=TRASEIRA, folga=1.2):
         for e, d, bb in opcoes[f]:
             if bb and bb["w"] > Wt:
                 continue
-            if f == "baixo" and hx is None:                # interligação logo depois da coluna da esquerda (furo depois)
-                hb_ = (e["w"] + G) if e else 0.0           # ou logo antes da da direita (furo antes), vista por baixo
-                cands.append((e, d, bb, hb_, hb_ + wo))
-                hb_ = Wt - ((d["w"] + G) if d else 0.0) - wo
-                cands.append((e, d, bb, hb_, hb_ - LADO_FURO))
+            if f == "baixo" and hx is None:                # interligação logo depois da coluna da esquerda ou logo antes
+                for hb_ in ((e["w"] + G) if e else 0.0, Wt - ((d["w"] + G) if d else 0.0) - wo):   # da direita
+                    for xb_ in (hb_, hb_ + wo - LADO_FURO):                 # furo embaixo de uma das pontas
+                        cands.append((e, d, bb, hb_, xb_, None))
+            elif f == "cima":
+                for mv in blocos_and["cima"][0]["variantes"]:              # formatos do bloco do módulo
+                    cands.append((e, d, bb, None, None, mv))
             else:
-                cands.append((e, d, bb, None, None))
-        for e, d, bb, hb_c, sb_c in cands:
+                cands.append((e, d, bb, None, None, None))
+        for e, d, bb, hb_c, xb_c, mod_v in cands:
             fixos = []                                     # (x0, x1, y livre abaixo), presos à borda de cima
             if e:
                 fixos.append((0.0, e["w"], e["h"] + G))
             if d:
                 fixos.append((Wt - d["w"], Wt, d["h"] + G))
             blocos_f, pos0 = blocos_and[f], []
-            # um furo de fixação reservado na borda de cima, logo depois da interligação (sem ele os furos ficavam
-            # todos embaixo e a borda de cima das placas ficava em balanço); o outro canto de cima é procurado depois
+            # um furo de fixação reservado logo abaixo de uma ponta da interligação (sem ele os furos ficavam todos
+            # embaixo e a borda de cima das placas ficava em balanço); os outros são procurados depois
             if f == "cima":                                # interligação e furo onde o andar de baixo pôs; módulo ao lado
-                mod = blocos_f[0]
+                mod = mod_v
                 hx_f, ft = hx, furos_topo
-                hb, furos_b = hx, ft
-                ocup = sorted([(hb, hb + wo)] + [(x_, x_ + LADO_FURO) for x_ in ft])
-                if ocup[0][0] >= mod["w"] + G:
+                hb, xb = hx, ft[0]
+                if hb >= mod["w"] + G:
                     mx = 0.0                               # cabe à esquerda
                 else:
-                    mx = ocup[-1][1] + G                   # vai para a direita
+                    mx = hb + wo + G                       # vai para a direita
                 fixos.append((mx, mx + mod["w"], mod["h"] + G))
                 pos0.append((mod, mx, 0.0))
                 blocos_f = blocos_f[1:]
             elif hx is None:                               # andar de baixo escolhe (visto por baixo)
-                hb, furos_b = hb_c, [sb_c]
-                hx_f = Wt - hb - wo                        # posição vista por cima
-                ft = [Wt - sb_c - LADO_FURO]
+                hb, xb = hb_c, xb_c
+                hx_f = Wt - hb - wo                        # posições vistas por cima
+                ft = [Wt - xb - LADO_FURO]
             else:
                 hx_f, ft = hx, furos_topo
                 hb = Wt - hx - wo                          # visto por baixo
-                furos_b = [Wt - x_ - LADO_FURO for x_ in ft]
-            fixos.append((hb, hb + wo, ho))
-            fixos += [(x_, x_ + LADO_FURO, LADO_FURO - 2.0 + G) for x_ in furos_b]
+                xb = Wt - ft[0] - LADO_FURO
+            if xb > hb + 1e-6:
+                fixos.append((hb, xb, ho))
+            fixos.append((xb, xb + LADO_FURO, hh + LADO_FURO + G))
+            if hb + wo > xb + LADO_FURO + 1e-6:
+                fixos.append((xb + LADO_FURO, hb + wo, ho))
             fixos.sort()
             if any(x0_ < -1e-6 or x1_ > Wt + 1e-6 for x0_, x1_, _ in fixos) or \
                     any(a1 > b0 + 1e-6 for (_, a1, _), (b0, _, _) in zip(fixos, fixos[1:])):
@@ -941,7 +995,7 @@ def gerar(P=TRASEIRA, folga=1.2):
 
     def livre(cx, cy):
         return all(cx + R < a_ or cx - R > c_ or cy + R < b_ or cy - R > d_ for a_, b_, c_, d_ in caixas)
-    furos = [(x_ + LADO_FURO / 2, -2.0 + LADO_FURO / 2) for x_ in disp_c["furos_topo"]]   # o reservado na borda de cima
+    furos = [(x_ + LADO_FURO / 2, hh + LADO_FURO / 2) for x_ in disp_c["furos_topo"]]   # o reservado junto da interligação
 
     def colocar(cx, cy, dx, dy):
         for k in range(0, 40):
@@ -954,8 +1008,10 @@ def gerar(P=TRASEIRA, folga=1.2):
     pedidos = [((x0 + m, y0 + m), (1, 0), (0, 1)), ((x1 - m, y0 + m), (-1, 0), (0, 1)),
                ((x0 + m, y1 - m), (1, 0), (0, -1)), ((x1 - m, y1 - m), (-1, 0), (0, -1))]
     cresceu = False
-    pedidos = [pedidos[0]] + pedidos[2:]       # o canto de cima à direita já tem vaga reservada
+    # (um furo já tem vaga reservada junto da interligação; os quatro cantos são procurados)
     for (cx, cy), d1, d2 in pedidos:
+        if len(furos) >= 4:                    # quatro colunas de espaçadores bastam
+            break
         p = colocar(cx, cy, *d1) or colocar(cx, cy, *d2)
         if p is None:             # sem lugar na borda: o espaço livre mais próximo dentro da placa
             livres = [(abs(px - cx) + abs(py - cy), px, py)

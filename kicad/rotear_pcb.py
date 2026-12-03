@@ -102,6 +102,7 @@ def _rotear_uma(P, passes, tentativas):
         for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
             ol.Append(px, py)
         board.Add(z); faixas.append(z)
+    pontes_usb(board)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
     import re
@@ -143,6 +144,43 @@ def _rotear_uma(P, passes, tentativas):
     print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
+
+
+def pontes_usb(board):
+    """USB-C de 16 vias: os pinos repetidos de D+ (A6/B6) e D− (A7/B7) ficam intercalados (B7 A6 A7 B6) e o roteador às
+    vezes não acha caminho entre eles. Liga cada par antes do roteamento, com trilhas travadas: D− por baixo do corpo do
+    conector (lado onde não há pads) e D+ pelo lado de fora; o roteador só leva cada rede até a ESP32."""
+    import math
+    for fp in board.GetFootprints():
+        if "USB_C_Receptacle" not in str(fp.GetFPID().GetLibItemName()):
+            continue
+        pads = {p.GetNumber(): p for p in fp.Pads()}
+        if not all(k in pads for k in ("A6", "A7", "B6", "B7")):
+            continue
+        c = fp.GetPosition()
+        a, b = pads["B7"].GetPosition(), pads["B6"].GetPosition()
+        ux, uy = b.x - a.x, b.y - a.y                      # direção da fileira de pads
+        n = math.hypot(ux, uy)
+        ux, uy = ux / n, uy / n
+        vx, vy = -uy, ux                                   # perpendicular; aponta para o corpo do conector
+        if (c.x - a.x) * vx + (c.y - a.y) * vy < 0:
+            vx, vy = -vx, -vy
+        meio = max(pcbnew.ToMM(pads["A6"].GetSize().x), pcbnew.ToMM(pads["A6"].GetSize().y)) / 2
+        camada = pads["A6"].GetLayer() if pads["A6"].IsOnLayer(pcbnew.F_Cu) is False else pcbnew.F_Cu
+        for p1, p2, lado in (("B7", "A7", 1), ("A6", "B6", -1)):
+            q1, q2 = pads[p1].GetPosition(), pads[p2].GetPosition()
+            d = pcbnew.FromMM(meio + 0.55) * lado
+            pts = [q1, pcbnew.VECTOR2I(int(q1.x + vx * d), int(q1.y + vy * d)),
+                   pcbnew.VECTOR2I(int(q2.x + vx * d), int(q2.y + vy * d)), q2]
+            for s_, e_ in zip(pts, pts[1:]):
+                t = pcbnew.PCB_TRACK(board)
+                t.SetStart(s_)
+                t.SetEnd(e_)
+                t.SetLayer(camada)
+                t.SetWidth(pcbnew.FromMM(0.25))
+                t.SetNet(pads[p1].GetNet())
+                t.SetLocked(True)
+                board.Add(t)
 
 
 def remover_pontas_soltas(board):
