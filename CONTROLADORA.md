@@ -122,10 +122,28 @@ O circuito não sabe o que está ligado: só a configuração diz.
 Pelo I²C: **PCA9685** (16 PWM: 10 saídas para o negativo, 2 ajustes de resistência virtual, LED de estado) e **TCA9555**
 (16 pinos: pull-up e pull-down de cada fio, DEN e DSEL das 4 chaves).
 
-## 4. Pontos em aberto
+## 4. Implementação (branch controladora-generica)
+
+Gerada por `./ferramentas.sh python3 kicad/gerar_controladora.py`, num projeto KiCad à parte (`kicad/controladora/`):
+esquema, ERC, conferência da netlist, as duas placas (4 camadas) com trilhas, DRC e arquivos de fabricação.
+
+Decisões tomadas ao desenhar:
+- **Seleção de canal (DSEL) comum às 4 chaves**: só uma tem o diagnóstico (DEN) ligado por vez, então um fio basta
+  (menos pinos na interligação).
+- **Pull-up para 3,3 V** (não 5 V), com diodo Schottky em série: o expansor de 3,3 V comanda o transistor direto e o
+  diodo protege o 3,3 V quando o fio está em 12 V. Leitura de NTC e boia continua pelo ADC (o firmware compensa o
+  diodo e o divisor de leitura).
+- **Terminação CAN por resistor de 0 Ω (R7)**: montado só nas placas das pontas da rede (as duas, nesta moto).
+- **Andares**: embaixo, conectores, entrada da bateria, as 4 chaves de potência, medição de corrente, rede CAN e os
+  supressores de surto dos 10 fios; em cima, ESP32, fonte de 5 V, cão de guarda, expansores I²C e os circuitos dos
+  10 fios de sinal.
+- Ainda **não há chicote adaptador** em `dados/chicote.json`: vem depois de a placa estar fechada.
+
+## 5. Pontos em aberto
 
 1. ~~Modelo das chaves duplas~~: BTS7008-2EPA (acima).
 2. Teste do mostrador de combustível com a resistência virtual (curva da boia: 0 a ~190 Ω).
 3. ~~Pinos do ESP32-S3~~: plano acima (a fechar no esquema).
 4. Tamanho dos dois andares com 4 conectores no lugar de 13 (deve encolher).
 5. Chicotes adaptadores das duas caixas (dados/chicote.json).
+6. Firmware (Rust): motor de regras e configuração pelo app.

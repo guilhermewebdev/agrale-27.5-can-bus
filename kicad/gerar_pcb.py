@@ -578,6 +578,10 @@ def gerar(P=TRASEIRA, folga=1.2):
             fp.SetValue(c["valor"])
             fp.SetFPID(pcbnew.LIB_ID("Agrale", nome))
             fp.SetPath(pcbnew.KIID_PATH(f"/{f_pcb}/{g.U('sym', f_pcb, ref)}"))
+            if c.get("dnp"):                       # "não montar", como no esquema
+                fp.SetDNP(True)
+                fp.SetExcludedFromBOM(True)
+                fp.SetExcludedFromPosFiles(True)
             for pad in fp.Pads():
                 rede = c["pinos"].get(pad.GetNumber())
                 if rede or (ref, pad.GetNumber()) in nome_kicad:

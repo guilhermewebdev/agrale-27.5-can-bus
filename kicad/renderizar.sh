@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 M=.rota/3d; URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.9
-cat agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb | grep -oE '\(model "[^"]+"' | sed -E 's/\(model "//; s/"$//; s#\$\{KICAD9_3DMODEL_DIR\}/##' | sort -u |
+cat agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb $(ls controladora/controladora-*.kicad_pcb 2>/dev/null) | grep -oE '\(model "[^"]+"' | sed -E 's/\(model "//; s/"$//; s#\$\{KICAD9_3DMODEL_DIR\}/##' | sort -u |
 while read -r m; do
     [ -s "$M/$m" ] && continue
     src=$m; [ "$m" = Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step ] && src=Package_SO.3dshapes/PowerSSO-16-1EP_3.9x4.9mm_P0.5mm_EP2.5x3.61mm.step
@@ -15,7 +15,9 @@ while read -r m; do
 done
 # as quatro placas (dois andares por caixa) em paralelo, um contêiner para cada
 for P in agrale-baixo.kicad_pcb:renders/baixo agrale-cima.kicad_pcb:renders/cima \
-         frente/frente-baixo.kicad_pcb:frente/renders/baixo frente/frente-cima.kicad_pcb:frente/renders/cima; do
+         frente/frente-baixo.kicad_pcb:frente/renders/baixo frente/frente-cima.kicad_pcb:frente/renders/cima \
+         controladora/controladora-baixo.kicad_pcb:controladora/renders/baixo controladora/controladora-cima.kicad_pcb:controladora/renders/cima; do
+    [ -f "${P%%:*}" ] || continue
     pcb=${P%%:*}; out=${P##*:}; mkdir -p "$out"
     ../ferramentas.sh sh -c "cd $PWD
 R='kicad-cli pcb render --define-var KICAD9_3DMODEL_DIR=$PWD/.rota/3d --quality high'

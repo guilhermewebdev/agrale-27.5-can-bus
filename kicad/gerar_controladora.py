@@ -174,7 +174,7 @@ for k in range(4):
              "7": None, "11": None, "15": "VBAT"}
     pinos.update({n: f"POT{a}" for n in ("12", "13", "14")})
     pinos.update({n: f"POT{b}" for n in ("8", "9", "10")})
-    c(u, "Agrale:BTS7008-2EPA", "BTS7008-2EPA", pinos, pegada="Infineon_PG-TSDSO-14-22")
+    c(u, "Agrale:BTS7008-2EPA", "BTS7008-2EPA", pinos, pegada="Infineon_PG-TSDSO-14-22_DuasSaidas")
     R(f"R{base}", "47", f"{u}_GND", "GND")                               # RGND (folha de dados)
     C(f"C{base}", "100nF", "VBAT", "GND")                                # CVS
     C(f"C{base + 1}", "47nF", "VBAT", f"{u}_GND")                        # CVSGND
@@ -232,7 +232,7 @@ for n in range(1, N_SIN + 1):            # o resto de cada canal fica no andar d
     if n in (3, 4):                      # resistência virtual (mostrador de boia/temperatura)
         c(f"U{b}", "Amplifier_Operational:MCP6001-OT", "MCP6001", {"1": f"RV{n}_B", "2": "GND", "3": f"RV{n}_SET", "4": f"RV{n}_E", "5": "+5V"})
         R(f"R{b + 8}", "1k", f"RV{n}_B", f"RV{n}_BB")
-        c(f"Q{b + 3}", "Transistor_BJT:BCP56", "BCP56", {"1": f"RV{n}_BB", "2": s, "3": f"RV{n}_E", "4": s})
+        c(f"Q{b + 3}", "Transistor_BJT:BCP56", "BCP56", {"1": f"RV{n}_BB", "2": s, "3": f"RV{n}_E", "4": None})   # aba = pino 2 no footprint
         R(f"R{b + 9}", "2.2 1% 0.5W", f"RV{n}_E", "GND")                 # corrente = ajuste / 2,2 Ω (até ~0,2 A)
         R(f"R{b + 10}", "10k", f"RV{n}_PWM", f"RV{n}_F")                  # PWM do PCA9685 filtrado
         C(f"C{b + 1}", "1µF", f"RV{n}_F", "GND")
@@ -270,7 +270,8 @@ def desenhar():
             comp = 2.54 + 1.3 * len(rede or "x") * 0.75 + 1.27
             xs += [vx, vx + ox * comp]
             ys += [vy, vy + oy * comp]
-        return min(xs) - 2.54, min(ys) - 2.54, max(xs) + 2.54, max(ys) + 2.54
+        texto = 1.27 + 0.85 * max(len(ref), len(D.c[ref]["valor"]))    # referência e valor à direita do símbolo
+        return min(xs) - 2.54, min(ys) - 2.54, max(max(xs), max(vx_ for vx_ in xs) + texto) + 2.54, max(ys) + 2.54
     retangulos, x_col, y, larg_col, LIM = [], 25.4, 30.48, 0.0, 780.0
     for titulo, refs in blocos:
         caixas = {r: caixa(r) for r in refs}
@@ -374,8 +375,24 @@ def conferir():
     print(f"ERC: sem erros | netlist confere: {len(redes)} redes, {sum(1 for x in T if not x['ref'].startswith('#'))} componentes")
 
 
+def footprint_duas_saidas():
+    """PG-TSDSO-14 da chave dupla com cada saída numa barra: o pad do meio (9 e 13) cresce até cobrir os vizinhos da
+    mesma saída (8–10 e 12–14), para a trilha larga de potência entrar; o 11 (sem ligação) fica como está."""
+    import re
+    import gerar_pcb as gp
+    gp.preparar_biblioteca()
+    orig = open(os.path.join(gp.LIB, "Infineon_PG-TSDSO-14-22.kicad_mod"), encoding="utf-8").read()
+    var = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_DuasSaidas"', 1)
+    for n in ("9", "13"):
+        var, k = re.subn(r'(\(pad "%s" smd rect\s*\(at [^)]*\)\s*\(size [\d.]+ )0\.45\)' % n, r'\g<1>1.75)', var)
+        assert k == 1, f"pad {n} do TSDSO não encontrado"
+    open(os.path.join(gp.LIB, "Infineon_PG-TSDSO-14-22_DuasSaidas.kicad_mod"), "w", encoding="utf-8").write(var)
+
+
 def placa():
     import gerar_pcb as gp
+    gp.interligar(T, blocos_pcb)
+    footprint_duas_saidas()
     for n, nome in ((6, "MiniFit_6v"), (8, "MiniFit_8v"), (14, "MiniFit_14v")):
         gp.FIOS_N.setdefault(f"_ctrl{n}", n)
         gp.FIOS.setdefault(f"_ctrl{n}", nome)

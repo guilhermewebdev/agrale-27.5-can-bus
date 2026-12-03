@@ -302,10 +302,13 @@ def drc(P):
             open(os.path.join(tmp, f), "w", encoding="utf-8").write(t)
     shutil.copy(P.pcb, os.path.join(tmp, projeto + ".kicad_pcb"))
     os.symlink(os.path.join(AQUI, "Agrale.pretty"), os.path.join(tmp, "Agrale.pretty"))
+    with open(os.path.join(tmp, "fp-lib-table"), "w", encoding="utf-8") as f:   # biblioteca ao lado da cópia
+        f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr ""))\n)\n')
     rpt = os.path.join(tmp, "drc.rpt")
     subprocess.run(["kicad-cli", "pcb", "drc", "--schematic-parity", "-o", rpt, os.path.join(tmp, projeto + ".kicad_pcb")],
                    check=True, capture_output=True)
     txt = open(rpt, encoding="utf-8").read()
+    shutil.copy(rpt, os.path.join(ROTA, f"drc-{P.nome}.rpt"))      # relatório completo, para conferir
     tipos = {}
     for t in re.findall(r"^\[(\w+)\]", txt, re.M):
         tipos[t] = tipos.get(t, 0) + 1
