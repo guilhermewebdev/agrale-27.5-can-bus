@@ -134,11 +134,15 @@ def gerar(placa, placa_filha=False):
                 pad.SetNet(nets[nome_rede])
             andares[-1][ref] = fp
 
+    # Na placa-filha, os contatos laterais ocupam faixas junto às bordas.
+    # Mantém 2 mm livres de cada lado para os pads preliminares.
+    lateral = 2.0 if placa_filha else 0.0
+    reserva_superior = 0.0 if placa_filha else INTERLIGACAO[1] + FOLGA
     candidatos = []
     for largura in range(40, 121):
-        layouts = [distribuir(andar, largura) for andar in andares]
+        layouts = [distribuir(andar, largura - 2 * lateral) for andar in andares]
         if all(layouts):
-            altura = max(altura for _, altura in layouts) + INTERLIGACAO[1] + FOLGA + 2 * MARGEM
+            altura = max(altura for _, altura in layouts) + reserva_superior + 2 * MARGEM
             largura_total = largura + 2 * MARGEM
             excesso = max(0.0, max(largura_total, altura) - 100)
             candidatos.append((excesso, largura_total * altura, largura, altura, layouts))
@@ -146,7 +150,7 @@ def gerar(placa, placa_filha=False):
     largura += 2 * MARGEM
     pasta = SAIDA / ("placa-filha" if placa_filha else "") / placa.nome
     pasta.mkdir(parents=True, exist_ok=True)
-    alturas = [h + INTERLIGACAO[1] + FOLGA + 2 * MARGEM for _, h in layouts]
+    alturas = [h + reserva_superior + 2 * MARGEM for _, h in layouts]
     (pasta / "medidas.json").write_text(json.dumps({
         "largura_mm": round(largura, 1), "altura_mm": round(altura, 1),
         "altura_potencia_mm": round(alturas[0], 1), "altura_logica_mm": round(alturas[1], 1),
@@ -155,7 +159,7 @@ def gerar(placa, placa_filha=False):
     for b, refs, (posicoes, _), nome, altura_andar in zip(placas, andares, layouts, ("potencia", "logica"), alturas):
         for ref, angulo, x, y in posicoes:
             refs[ref].SetOrientationDegrees(angulo)
-            refs[ref].SetPosition(vetor(x + MARGEM, y + MARGEM + INTERLIGACAO[1] + FOLGA))
+            refs[ref].SetPosition(vetor(x + MARGEM + lateral, y + MARGEM + reserva_superior))
         retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura_andar)
         if len(redes) > 24:
             raise ValueError("A interligação preliminar de 24 vias não comporta todas as redes")

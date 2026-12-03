@@ -5,13 +5,19 @@
 #   ./kicad/renderizar.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ "${1:-}" = --andares ]; then
+if [ "${1:-}" = --andares ] || [ "${1:-}" = --placa-filha ]; then
     ../ferramentas.sh sh -ec '
-        python3 kicad/estudar_andares.py
+        pasta=""
+        opcao=""
+        if [ "$1" = --placa-filha ]; then
+            pasta="placa-filha/"
+            opcao="--placa-filha"
+        fi
+        python3 kicad/estudar_andares.py $opcao
         cd kicad
         for caixa in frente agrale; do
             for andar in potencia logica; do
-                base=".rota/andares/$caixa/$andar"
+                base=".rota/andares/$pasta$caixa/$andar"
                 mkdir -p "$base"
                 kicad-cli pcb render --define-var "KICAD9_3DMODEL_DIR=$PWD/.rota/3d" --quality high \
                     -w 1800 --height 1200 -o "$base/placa-topo.png" "$base.kicad_pcb"
@@ -20,7 +26,7 @@ if [ "${1:-}" = --andares ]; then
                     -o "$base/placa-3d.png" "$base.kicad_pcb"
             done
         done
-    '
+    ' render "$1"
     exit
 fi
 M=.rota/3d; URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.9

@@ -24,7 +24,7 @@
 </head>
 <body>
 <h1>Placas em dois andares</h1>
-<p>Estudo de posicionamento. O conector J900 representa os pinos de interligação. A escolha do par de conectores, a montagem e o roteamento ainda estão pendentes.</p>
+<p>Estudo de placa-filha com contatos laterais preliminares. A montagem, a posição dos contatos, o roteamento e a distância entre placas ainda estão pendentes. Os componentes mantêm a distribuição do estudo anterior.</p>
 <nav><a href="#frente">Dianteira</a><a href="#traseira">Traseira</a></nav>
 <main></main>
 <script>
@@ -38,7 +38,7 @@ const andares = [
 ];
 const formatar = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 for (const caixa of caixas) {
-    const base = `.rota/andares/${caixa.pasta}`;
+    const base = `.rota/andares/placa-filha/${caixa.pasta}`;
     const secao = document.createElement("section");
     secao.id = caixa.id;
     secao.innerHTML = `<h2>${caixa.nome} <small></small></h2>
@@ -54,7 +54,7 @@ for (const caixa of caixas) {
         const fig = document.createElement("figure");
         fig.innerHTML = `<a href="${pasta}/placa-3d.png"><img src="${pasta}/placa-3d.png" alt="${caixa.nome}: ${andar.nome}"></a>
             <figcaption><strong>${andar.nome}</strong> <small></small></figcaption>
-            <a href="${pasta}/placa-topo.png">Vista superior</a> · <a href="${base}/${andar.pasta}.kicad_pcb">Arquivo KiCad</a>`;
+            <a href="${pasta}/estudo.svg">Contatos e cobre</a> · <a href="${pasta}/placa-topo.png">Vista superior</a> · <a href="${base}/${andar.pasta}.kicad_pcb">Arquivo KiCad</a>`;
         secao.querySelector("article").append(fig);
     }
     document.querySelector("main").append(secao);
