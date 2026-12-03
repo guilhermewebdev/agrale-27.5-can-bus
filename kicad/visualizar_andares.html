@@ -47,7 +47,7 @@ for (const caixa of caixas) {
                 <img src="${base}/potencia/placa-3d.png" alt="Andar inferior: potência">
                 <img src="${base}/logica/placa-3d.png" alt="Andar superior: lógica">
             </div>
-            <small>Vista explodida ilustrativa. O afastamento vertical não é uma medida.</small>
+            <small>Vista explodida ilustrativa. A projeção é ilustrativa. Consulte as dimensões de cada andar e o deslocamento indicados abaixo.</small>
         </details><article></article>`;
     for (const andar of andares) {
         const pasta = `${base}/${andar.pasta}`;
@@ -60,7 +60,7 @@ for (const caixa of caixas) {
     document.querySelector("main").append(secao);
     fetch(`${base}/medidas.json`, { cache: "no-store" }).then(r => r.json()).then(m => {
         secao.querySelector("h2 small").textContent =
-            `${formatar.format(m.largura_mm)} × ${formatar.format(m.altura_mm)} mm`;
+            `${formatar.format(m.largura_mm)} × ${formatar.format(m.altura_mm)} mm · placa-filha deslocada ${formatar.format(m.deslocamento_filha_mm)} mm`;
         const legendas = secao.querySelectorAll("figcaption small");
         for (const [i, andar] of andares.entries()) legendas[i].textContent = ` · ${m[andar.pasta]} componentes · ${formatar.format(m.largura_mm)} × ${formatar.format(m["altura_" + andar.pasta + "_mm"])} mm`;
     }).catch(() => {});

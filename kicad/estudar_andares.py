@@ -148,6 +148,28 @@ def gerar(placa, placa_filha=False):
             candidatos.append((excesso, largura_total * altura, largura, altura, layouts))
     _, _, largura, altura, layouts = min(candidatos)
     largura += 2 * MARGEM
+    deslocamento_filha = 0.0
+    if placa_filha:
+        # Todas as caixas são conservadoras: incluem contorno e serigrafia do footprint.
+        inferiores = andares[0]
+        conectores = []
+        for ref, ang, x, y in layouts[0][0]:
+            if ref not in gerar_pcb.FIOS:
+                continue
+            _, h, _, cy = medir(inferiores[ref], ang)
+            conectores.append((ref, ang, y - cy + MARGEM, y - cy + MARGEM + h))
+        cima = [item for item in conectores if item[1] == 0]
+        baixo = [item for item in conectores if item[1] == 180]
+        folga_conector = 2.0
+        inicio = max((item[3] for item in cima), default=0.0) + folga_conector
+        altura_filha = layouts[1][1] + 2 * MARGEM
+        fim_livre = min((item[2] for item in baixo), default=altura)
+        acrescimo = max(0.0, inicio + altura_filha + folga_conector - fim_livre)
+        posicoes, altura_inferior = layouts[0]
+        layouts[0] = ([(r, a, x, y + acrescimo if r in {c[0] for c in baixo} else y)
+                       for r, a, x, y in posicoes], altura_inferior + acrescimo)
+        deslocamento_filha = inicio
+        altura += acrescimo
     pasta = SAIDA / ("placa-filha" if placa_filha else "") / placa.nome
     pasta.mkdir(parents=True, exist_ok=True)
     alturas = [h + reserva_superior + 2 * MARGEM for _, h in layouts]
@@ -155,12 +177,14 @@ def gerar(placa, placa_filha=False):
         "largura_mm": round(largura, 1), "altura_mm": round(altura, 1),
         "altura_potencia_mm": round(alturas[0], 1), "altura_logica_mm": round(alturas[1], 1),
         "potencia": len(grupos[0]), "logica": len(grupos[1]),
+        "deslocamento_filha_mm": round(deslocamento_filha, 1),
     }), encoding="utf-8")
     for b, refs, (posicoes, _), nome, altura_andar in zip(placas, andares, layouts, ("potencia", "logica"), alturas):
+        origem_y = deslocamento_filha if placa_filha and nome == "logica" else 0.0
         for ref, angulo, x, y in posicoes:
             refs[ref].SetOrientationDegrees(angulo)
-            refs[ref].SetPosition(vetor(x + MARGEM + lateral, y + MARGEM + reserva_superior))
-        retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura_andar)
+            refs[ref].SetPosition(vetor(x + MARGEM + lateral, y + MARGEM + reserva_superior + origem_y))
+        retangulo(b, pcbnew.Edge_Cuts, 0, origem_y, largura, origem_y + altura_andar)
         if len(redes) > 24:
             raise ValueError("A interligação preliminar de 24 vias não comporta todas as redes")
         if placa_filha:
@@ -171,7 +195,7 @@ def gerar(placa, placa_filha=False):
                 lado = 0 if numero <= 12 else 1
                 indice = (numero - 1) % 12
                 x = 1.0 if lado == 0 else largura - 1.0
-                y = MARGEM + indice * 2.54
+                y = MARGEM + deslocamento_filha + indice * 2.54
                 fp = pcbnew.FOOTPRINT(b)
                 fp.SetReference(f"J9{numero:02d}")
                 fp.SetValue("CONTATO DE ESTUDO")
