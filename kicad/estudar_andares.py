@@ -145,16 +145,18 @@ def gerar(placa):
     largura += 2 * MARGEM
     pasta = SAIDA / placa.nome
     pasta.mkdir(parents=True, exist_ok=True)
+    alturas = [h + INTERLIGACAO[1] + FOLGA + 2 * MARGEM for _, h in layouts]
     (pasta / "medidas.json").write_text(json.dumps({
         "largura_mm": round(largura, 1), "altura_mm": round(altura, 1),
+        "altura_potencia_mm": round(alturas[0], 1), "altura_logica_mm": round(alturas[1], 1),
         "potencia": len(grupos[0]), "logica": len(grupos[1]),
     }), encoding="utf-8")
-    for b, refs, (posicoes, _), nome in zip(placas, andares, layouts, ("potencia", "logica")):
+    for b, refs, (posicoes, _), nome, altura_andar in zip(placas, andares, layouts, ("potencia", "logica"), alturas):
         for ref, angulo, x, y in posicoes:
             refs[ref].SetOrientationDegrees(angulo)
-            refs[ref].SetPosition(vetor(x + MARGEM, y + MARGEM))
-        retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura)
-        x, y = (largura - INTERLIGACAO[0]) / 2, altura - MARGEM - INTERLIGACAO[1]
+            refs[ref].SetPosition(vetor(x + MARGEM, y + MARGEM + INTERLIGACAO[1] + FOLGA))
+        retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura_andar)
+        x, y = (largura - INTERLIGACAO[0]) / 2, MARGEM
         retangulo(b, pcbnew.F_Fab, x, y, x + INTERLIGACAO[0], y + INTERLIGACAO[1])
         b.Save(str(pasta / f"{nome}.kicad_pcb"))
     with (pasta / "redes-entre-andares.tsv").open("w", encoding="utf-8", newline="") as f:

@@ -62,7 +62,7 @@ for (const caixa of caixas) {
         secao.querySelector("h2 small").textContent =
             `${formatar.format(m.largura_mm)} × ${formatar.format(m.altura_mm)} mm`;
         const legendas = secao.querySelectorAll("figcaption small");
-        for (const [i, andar] of andares.entries()) legendas[i].textContent = ` · ${m[andar.pasta]} componentes`;
+        for (const [i, andar] of andares.entries()) legendas[i].textContent = ` · ${m[andar.pasta]} componentes · ${formatar.format(m.largura_mm)} × ${formatar.format(m["altura_" + andar.pasta + "_mm"])} mm`;
     }).catch(() => {});
 }
 </script>
