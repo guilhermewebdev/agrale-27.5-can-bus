@@ -406,7 +406,7 @@ def placa():
         gp.FIOS_N.setdefault(f"_ctrl{n}", n)
         gp.FIOS.setdefault(f"_ctrl{n}", nome)
     P = gp.Placa(PROJETO, PASTA, T, RAIZ, F_PCB, blocos_pcb, ("J1", "3"), "Controladora",
-                 principal=["VBAT"], potencia=[f"POT{k}" for k in range(1, 9)] + ["+12F", "BUCK_IN"],   # saídas: 1 mm (~3 A)
+                 principal=["VBAT"], potencia=[f"POT{k}" for k in range(1, 9)] + ["+12F"],   # saídas: 1 mm (~3 A); BUCK_IN fina (< 0,3 A, pino SOT-23)
                  folha_nome=FOLHA, sch=os.path.join(PASTA, PROJETO + ".kicad_sch"), radio=True, folha_arq=ARQ)
     P.dir_projeto, P.projeto = PASTA, PROJETO
     P.camadas = 4                      # plano de terra interno: leituras analógicas, ruído, calor (CONTROLADORA.md)
