@@ -169,7 +169,8 @@ BLOCOS = [(25.4, 30.48, 76.2, 271.78, "Conectores (J7–J11, J13, J14: rabichos 
           (83.82, 88.9, 190.5, 127.0, "Rede CAN (até a caixa traseira)"), (83.82, 132.08, 190.5, 236.22, "Comandos dos punhos (inclui o botão da buzina)"),
           (198.12, 30.48, 266.7, 220.98, "Painel (74HC595: luzes de reserva, óleo e neutro)"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, tensão e temperatura da caixa"), (332.74, 30.48, 424.18, 144.78, "ESP32-S3: 3,3 V e USB-C de gravação"),
-          (431.8, 30.48, 556.26, 360.68, "Chaves automotivas (PROFET+2): farol baixo/alto, posição, setas, ACC_F")]
+          (431.8, 30.48, 556.26, 360.68, "Chaves automotivas (PROFET+2): farol baixo/alto, posição, setas, ACC_F"),
+          (25.4, 279.4, 190.5, 335.28, "Interligação entre os andares (barra de pinos embaixo, soquete em cima)")]
 
 
 def desenhar(globais):
@@ -186,6 +187,7 @@ def desenhar(globais):
                 D.nc(f"{ref}.{p}")
         y += 2.54 * (n + 3)
     pd.em_linha(D, ("R180", "C180"), 93.98, 251.46)
+    pd.interligacao(D, (45.72, 289.56), (139.7, 289.56))
     # alimentação
     pd.em_linha(D, ("D9", "D1", "D3", "C1", "C2", "FB1", "C88", "C87", "C21"), 93.98, 45.72)
     pd.ci(D, "U1", "5", 101.6, 60.96)
@@ -312,9 +314,12 @@ def placa():
     return gerar_pcb.Placa("frente", PASTA, FRENTE, RAIZ, F_PCB, blocos, ("J5", "2"), "Caixa da frente",
                            principal=["FRENTE_12V"],
                            potencia=["FAROL_ALTO", "FAROL_BAIXO", "POSICAO", "SETA_E", "SETA_D", "ACC_F"],   # +12F só alimenta o buck e a luz de reserva (< 0,5 A)
-                           folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"), radio=True)   # o Bluetooth fica nesta caixa
+                           folha_nome=FOLHA, sch=os.path.join(AQUI, g.PROJETO + ".kicad_sch"), radio=True,
+                           folha_arq=ARQ)   # o Bluetooth fica nesta caixa
 
 
+import gerar_pcb as _gp  # noqa: E402
+_gp.interligar(ORIG, _blocos)
 FRENTE = g.Tabela(dict(c, ref=N(c["ref"])) for c in ORIG)   # tabela do projeto (placa, verificação, fabricação)
 _REF = re.compile(r"\b(U|Q|R|D|C)(\d+)\b")
 NOTA = _REF.sub(lambda m: N(m.group(0)), NOTA)

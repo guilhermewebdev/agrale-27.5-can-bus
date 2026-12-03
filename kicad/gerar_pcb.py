@@ -1,7 +1,8 @@
-"""Gera a placa (agrale.kicad_pcb) a partir da tabela PCB de gerar_kicad.py: footprints, ligações e uma
-disposição inicial por blocos (fusíveis na borda, chaves automotivas, alimentação, ESP32, mostrador, conectores).
+"""Gera as duas placas de cada caixa (andar de baixo e andar de cima, ex.: agrale-baixo.kicad_pcb e agrale-cima.kicad_pcb)
+a partir da tabela da caixa (gerar_kicad.py / gerar_frente.py): footprints, ligações e disposição por blocos, com os
+conectores na borda, a interligação entre os andares e os furos de fixação nos mesmos lugares nas duas placas.
 
-As trilhas ainda não são roteadas: a placa mostra tamanho, disposição e as ligações a fazer (ratsnest).
+As trilhas são feitas depois, por rotear_pcb.py.
 Footprints: biblioteca oficial do KiCad (tag 9.0.9, baixada para Agrale.pretty, inclusive o módulo ESP32-S3-WROOM-1 com a
 área proibida da antena) + do projeto: módulo buck (provisório, conferir com a peça real).
 """
@@ -19,7 +20,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
-    "R_Array_Convex_4x0402": "Resistor_SMD", "SOT-363_SC-70-6": "Package_TO_SOT_SMD",
+    "R_Array_Convex_4x0603": "Resistor_SMD", "SOT-363_SC-70-6": "Package_TO_SOT_SMD",
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "R_0603_1608Metric": "Resistor_SMD", "C_0603_1608Metric": "Capacitor_SMD", "LED_0603_1608Metric": "LED_SMD",
     "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
@@ -56,7 +57,6 @@ def _provisorio(nome, descr, w, h, pads):
 
 # módulo ESP32-S3-WROOM-1 na borda da placa: o footprint oficial traz a área livre de 48 × 21 mm pedida quando a antena
 # fica no meio da placa. Aqui a antena encosta na borda, então basta a área livre embaixo da própria antena.
-LADO_MAX = 96.0       # placa até ~100 × 100 mm (a borda e os furos somam uns 4 mm): faixa mais barata de fabricação
 ESP_MOD = "ESP32-S3-WROOM-1_Borda"
 ESP_CORPO = (-9.0, -12.75, 9.0, 12.75)          # corpo do módulo (18 × 25,5 mm); antena de y = -12,75 a -6,56
 
@@ -210,6 +210,8 @@ def footprint_de(c):
     ref, lib, val = c["ref"], c["lib"], c["valor"]
     if ref.startswith("#"):
         return ""
+    if c.get("andar"):
+        return footprint_interligacao(c)
     if ref in FIOS:
         return FIOS[ref]
     if lib == "Agrale:Buck_5V":
@@ -218,7 +220,7 @@ def footprint_de(c):
         return "D_SMA"
     if lib.startswith(("Agrale:BTS", "Agrale:BTG")):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
-    tabela = {"Agrale:YC124": "R_Array_Convex_4x0402", "Agrale:2N7002BKS": "SOT-363_SC-70-6",
+    tabela = {"Agrale:YC164": "R_Array_Convex_4x0603", "Agrale:2N7002BKS": "SOT-363_SC-70-6",
               "Device:C": "C_0603_1608Metric", "Device:LED": "LED_0603_1608Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1812_4532Metric",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
@@ -332,66 +334,200 @@ def ordenar_footprints(caminho):
     open(caminho, "w", encoding="utf-8").write("\n".join(saida))
 
 
-class Placa:
-    """Uma placa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivo de saída."""
 
-    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None, radio=False):
+# ------------------------------------------------------------------ dois andares
+# Cada caixa tem duas placas do mesmo tamanho, empilhadas:
+#   andar de baixo: conectores do chicote na borda, chaves de potência, proteção e fonte, com as peças NA FACE DE BAIXO
+#                   (a placa de cima nunca atrapalha os plugues; as peças altas ficam viradas para o fundo da caixa)
+#   andar de cima:  ESP32 (antena na borda), USB-C vertical, rede CAN, entradas e painel, com as peças na face de cima
+# Entre os dois: só a interligação (barra de pinos 2,54 mm na face de cima do andar de baixo e soquete fêmea na face
+# de baixo do andar de cima) e quatro espaçadores M3 de 11 mm nos furos de fixação, que são os mesmos nas duas placas.
+LADO_MAX = 100.0        # lado máximo de cada placa (mm), com a margem da borda
+ANDAR_DE_CIMA = {"ESP32", "CAN", "ENTRADAS", "COMANDOS", "MOSTRADOR", "PAINEL"}
+ESPACO_ANDARES = 11.0   # barra de pinos (plástico 2,5 mm) + soquete fêmea (8,5 mm)
+FOLGA_PLUGUE = 0.0      # os plugues entram pela borda do andar de baixo: nada do andar de cima passa da borda
+
+
+def refs_de_cima(blocos_fn, tabela):
+    """Peças do andar de cima: os blocos de ANDAR_DE_CIMA e os conectores do chicote cujos circuitos ficam mais em cima."""
+    cima = {r if isinstance(r, str) else r[0] for _, col in blocos_fn() for linha in col for t, _, rs in linha
+            if t in ANDAR_DE_CIMA for r in rs}
+    conectores = [r for _, col in blocos_fn() for linha in col for t, _, rs in linha if t in ("CHICOTE", "CHICOTE D") for r in rs]
+    por_rede = {}
+    for c in tabela:
+        if c["ref"].startswith("#") or c.get("andar") or c["ref"] in conectores:
+            continue
+        for rede in set(c["pinos"].values()):
+            if rede and rede != "GND":
+                por_rede.setdefault(rede, []).append(c["ref"] in cima)
+    por_ref = {c["ref"]: c for c in tabela}
+    # redes de carga (saídas e alimentação das chaves de potência): o conector que leva alguma fica embaixo, para a
+    # corrente não passar pela interligação (ACC/ACC_F só alimentam chaves de comando: podem subir)
+    pesadas = {r for c in tabela if c["lib"].startswith(("Agrale:BTS", "Agrale:BTG"))
+               for p, r in c["pinos"].items() if p.isdigit() and int(p) >= 8 and r and not r.startswith("ACC")}
+    for j in conectores:
+        if pesadas & set(por_ref[j]["pinos"].values()):
+            continue
+        votos = sum(1 if v else -1 for rede in set(por_ref[j]["pinos"].values()) if rede in por_rede for v in por_rede[rede])
+        if votos > 0:
+            cima.add(j)
+    return cima
+
+
+def interligar(tabela, blocos_fn, refs=("J90", "J91")):
+    """Acrescenta à tabela a interligação entre os andares: as redes que têm peças nos dois andares. Terra nas duas
+    pontas e no meio, alimentações em dois pinos; as demais pela ordem dos blocos do andar de baixo."""
+    if any(c["ref"] == refs[0] for c in tabela):
+        return
+    cima = refs_de_cima(blocos_fn, tabela)
+    ordem = {}
+    for _, col in blocos_fn():
+        for linha in col:
+            for _, _, rs in linha:
+                for r in rs:
+                    ordem.setdefault(r if isinstance(r, str) else r[0], len(ordem))
+    redes, pos = [set(), set()], {}
+    for c in tabela:
+        if c["ref"].startswith("#"):
+            continue
+        for r in c["pinos"].values():
+            if r:
+                redes[c["ref"] in cima].add(r)
+                if c["ref"] not in cima:
+                    pos[r] = min(pos.get(r, 1e9), ordem.get(c["ref"], 1e9))
+    cruzam = redes[0] & redes[1]
+    alim = sorted(r for r in cruzam if r.startswith("+"))
+    sinais = sorted((r for r in cruzam if r != "GND" and r not in alim), key=lambda r: (pos.get(r, 1e9), r))
+    n = len(sinais) + 2 * len(alim) + 6
+    n += n % 2
+    colunas = n // 2
+    pinos = {}
+    # coluna k (1..colunas) tem os pinos 2k-1 e 2k; terra nas duas pontas e no meio, alimentações perto do meio
+    meio = (colunas + 1) // 2
+    for k in (1, meio, colunas):
+        pinos[2 * k - 1] = pinos[2 * k] = "GND"
+    livres = [k for k in range(1, colunas + 1) if 2 * k not in pinos]
+    livres.sort(key=lambda k: abs(k - meio))
+    for r in alim:
+        k = livres.pop(0)
+        pinos[2 * k - 1] = pinos[2 * k] = r
+    resto = [p for p in range(1, n + 1) if p not in pinos]
+    for p, r in zip(resto, sinais):
+        pinos[p] = r
+    for p in resto[len(sinais):]:
+        pinos[p] = "GND"
+    simbolo = f"Connector_Generic:Conn_02x{colunas:02d}_Odd_Even"
+    mapa = {str(p): r for p, r in sorted(pinos.items())}
+    tabela.append(dict(ref=refs[0], lib=simbolo, valor=f"Barra de pinos 2×{colunas} 2,54 mm (interligação, andar de baixo)",
+                       x=0, y=0, pinos=dict(mapa), fp="", placa=True, andar="baixo"))
+    tabela.append(dict(ref=refs[1], lib=simbolo, valor=f"Soquete fêmea 2×{colunas} 2,54 mm 8,5 mm (interligação, andar de cima)",
+                       x=0, y=0, pinos=dict(mapa), fp="", placa=True, andar="cima"))
+    OFICIAIS[f"PinHeader_2x{colunas:02d}_P2.54mm_Vertical"] = "Connector_PinHeader_2.54mm"
+    OFICIAIS[f"PinSocket_2x{colunas:02d}_P2.54mm_Vertical"] = "Connector_PinSocket_2.54mm"
+
+
+def footprint_interligacao(c):
+    colunas = int(c["lib"].split("_02x")[1][:2])
+    return f"{'PinHeader' if c['andar'] == 'baixo' else 'PinSocket'}_2x{colunas:02d}_P2.54mm_Vertical"
+
+
+class Placa:
+    """Uma caixa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivos de saída.
+    A caixa tem dois andares (andares()), cada um com a sua placa."""
+
+    def __init__(self, nome, pasta, tabela, raiz, folha, blocos, gnd, titulo, principal, potencia, folha_nome, sch=None,
+                 radio=False, folha_arq=None):
         self.nome, self.pasta, self.tabela, self.raiz, self.folha = nome, pasta, tabela, raiz, folha
         self.blocos, self.gnd, self.titulo = blocos, gnd, titulo
         self.principal, self.potencia = principal, potencia        # redes de trilha larga (1,5 mm e 1,0 mm)
         self.prefixo = f"/{folha_nome}/"                           # redes locais da folha da placa
         self.sch = sch or os.path.join(pasta, nome + ".kicad_sch")   # esquema do projeto (nomes das redes)
-        self.pcb = os.path.join(pasta, nome + ".kicad_pcb")
-        self.radio = radio      # Bluetooth ligado nesta placa: área livre embaixo da antena da ESP32
+        self.folha_arq = folha_arq                                 # arquivo da folha desta caixa no projeto
+        self.radio = radio      # Bluetooth ligado nesta caixa: área livre embaixo da antena da ESP32
+
+    def andares(self):
+        return Andar(self, "baixo"), Andar(self, "cima")
+
+
+class Andar:
+    """Uma das duas placas de uma caixa (mesmas redes e regras da caixa, só as peças daquele andar)."""
+
+    def __init__(self, caixa, qual):
+        self.caixa, self.qual = caixa, qual
+        cima = refs_de_cima(caixa.blocos, caixa.tabela)
+        self.refs = {c["ref"] for c in caixa.tabela if not c["ref"].startswith("#")
+                     and (c.get("andar") == qual if c.get("andar") else (c["ref"] in cima) == (qual == "cima"))}
+        self.tabela = [c for c in caixa.tabela if c["ref"] in self.refs]
+        self.nome = f"{caixa.nome}-{qual}"
+        self.titulo = f"{caixa.titulo}, andar de {qual}"
+        self.pasta, self.sch, self.prefixo = caixa.pasta, caixa.sch, caixa.prefixo
+        self.principal, self.potencia = caixa.principal, caixa.potencia
+        self.pcb = os.path.join(caixa.pasta, self.nome + ".kicad_pcb")
+        self.saida = os.path.join(caixa.pasta, "fabricacao", qual)
 
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
                  potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
-                 folha_nome="Caixa traseira (PCB)")
+                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
+interligar(g.PCB, blocos)
 
 
-def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
+def _flip(item, eixo_x):
+    item.Flip(pcbnew.VECTOR2I(pcbnew.FromMM(eixo_x), 0), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+
+
+def gerar(P=TRASEIRA, folga=1.2):
+    """Disposição das duas placas da caixa (sem trilhas): grava <caixa>-baixo.kicad_pcb e <caixa>-cima.kicad_pcb."""
     preparar_biblioteca()
     for c in P.tabela:
-        c["fp"] = ("Agrale:" + footprint_de(c)) if not c["ref"].startswith("#") else ""
-    raiz, f_pcb = P.raiz, P.folha
+        if c["ref"].startswith("#"):
+            c["fp"] = ""
+        else:
+            c["fp"] = "Agrale:" + (footprint_interligacao(c) if c.get("andar") else footprint_de(c))
+    f_pcb = P.folha
     # nomes dos circuitos exatamente como o KiCad os nomeia no esquema (para "Atualizar PCB" sem conflitos)
-    import re, tempfile
+    import tempfile
     tmp = os.path.join(tempfile.mkdtemp(), "n.net")
-    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", tmp, P.sch],
-                   check=True, capture_output=True)
+    subprocess.run(["kicad-cli", "sch", "export", "netlist", "-o", tmp, P.sch], check=True, capture_output=True)
     nome_kicad = {}
     for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\(net |\Z)', open(tmp).read(), re.S):
         for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"', m.group(2)):
             nome_kicad[(ref, pin)] = m.group(1)
-    board = pcbnew.BOARD()
-    board.SetCopperLayerCount(CAMADAS)
-    ds = board.GetDesignSettings()
-    nets = {}
-    def net_de(ref, pin, rede):
-        nome = nome_kicad.get((ref, pin), rede)
-        if nome not in nets:
-            nets[nome] = pcbnew.NETINFO_ITEM(board, nome)
-            board.Add(nets[nome])
-        return nets[nome]
+    baixo, cima = P.andares()
     por_ref = {c["ref"]: c for c in P.tabela if not c["ref"].startswith("#")}
-    fps = {}
-    for ref, c in por_ref.items():
-        fp = pcbnew.FootprintLoad(LIB, c["fp"].split(":")[1])
-        assert fp is not None, c["fp"]
-        fp.SetReference(ref)
-        fp.SetValue(c["valor"])
-        fp.SetFPID(pcbnew.LIB_ID("Agrale", c["fp"].split(":")[1]))
-        fp.SetPath(pcbnew.KIID_PATH(f"/{f_pcb}/{g.U('sym', f_pcb, ref)}"))
-        for pad in fp.Pads():
-            rede = c["pinos"].get(pad.GetNumber())
-            if rede or (ref, pad.GetNumber()) in nome_kicad:
-                pad.SetNet(net_de(ref, pad.GetNumber(), rede))
-        board.Add(fp)
-        fps[ref] = fp
-    # ---------------- disposição compacta
+
+    def montar(A):
+        board = pcbnew.BOARD()
+        board.SetCopperLayerCount(CAMADAS)
+        nets, fps = {}, {}
+        for c in A.tabela:
+            ref = c["ref"]
+            nome = c["fp"].split(":")[1]
+            fp = pcbnew.FootprintLoad(LIB, nome)
+            assert fp is not None, c["fp"]
+            fp.SetReference(ref)
+            fp.SetValue(c["valor"])
+            fp.SetFPID(pcbnew.LIB_ID("Agrale", nome))
+            fp.SetPath(pcbnew.KIID_PATH(f"/{f_pcb}/{g.U('sym', f_pcb, ref)}"))
+            for pad in fp.Pads():
+                rede = c["pinos"].get(pad.GetNumber())
+                if rede or (ref, pad.GetNumber()) in nome_kicad:
+                    n = nome_kicad.get((ref, pad.GetNumber()), rede)
+                    if n not in nets:
+                        nets[n] = pcbnew.NETINFO_ITEM(board, n)
+                        board.Add(nets[n])
+                    pad.SetNet(nets[n])
+            board.Add(fp)
+            fps[ref] = fp
+        return board, fps
+    Bb, fb = montar(baixo)
+    Bc, fc = montar(cima)
+    fps = {**fb, **fc}
+    J90 = next(r for r in fb if por_ref[r].get("andar"))
+    J91 = next(r for r in fc if por_ref[r].get("andar"))
     GAP = folga          # espaço entre peças (o roteamento pode pedir um pouco mais)
+    TITULO = 3.2
 
     def medir(ref, ang=0):
         fp = fps[ref]
@@ -409,35 +545,25 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
             if x > 0 and x + w > bw:
                 x, y, alt = 0.0, y + alt + GAP, 0.0
             if hmax is not None and y + h > hmax:
-                sobras.append(r); continue
+                sobras.append(r)
+                continue
             itens.append((ref, ang, x + cx, y + cy))
-            x += w + GAP; usada = max(usada, x - GAP); alt = max(alt, h)
+            x += w + GAP
+            usada = max(usada, x - GAP)
+            alt = max(alt, h)
         return itens, usada, (y + alt if itens else 0.0), sobras
 
-    compacto = variante_compacta and P.nome == "frente"
-    TITULO = 2.2 if compacto else 3.2
-    verso = set()
-
     def bloco(titulo, rs):
-        """Ajusta a largura do bloco e distribui resistores de comando nas duas faces."""
-        traseiros = []
-        if compacto and titulo in ("COMANDOS", "PAINEL"):
-            resistores = [r for r in rs if isinstance(r, str) and footprint_de(por_ref[r]) == "R_0603_1608Metric"]
-            traseiros = resistores[::2]
-        frente = [r for r in rs if r not in traseiros]
+        """Escolhe a largura que dá a menor área (proporção até 3:1)."""
         minw = max(medir(*(r if isinstance(r, tuple) else (r, 0)))[0] for r in rs)
         melhor = None
-        passo = 1.0 if compacto else 1.5
-        for k in range(round(90 / passo)):
-            limite = minw + passo * k
-            topo, w, h, _ = prateleiras(frente, limite)
-            base, wb, hb, _ = prateleiras(traseiros, limite)
-            W, H = max(w, wb) + 2, max(h, hb) + TITULO + 1
+        for k in range(60):
+            itens, w, h, _ = prateleiras(rs, minw + 1.5 * k)
+            W, H = w + 2, h + TITULO + 1
             pena = 0 if max(W / H, H / W) <= 3 else 1e6
             if melhor is None or W * H + pena < melhor[0] - 1e-6:
-                melhor = (W * H + pena, W, H, topo + base)
+                melhor = (W * H + pena, W, H, itens)
         _, W, H, itens = melhor
-        verso.update(traseiros)
         W = max(W, len(titulo) * 0.9 + 2)
         return dict(titulo=titulo, w=W, h=H, itens=[(r, a, x + 1, y + TITULO) for r, a, x, y in itens])
 
@@ -467,24 +593,18 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
         return dict(titulo=titulo, w=W + 2, h=H + TITULO + 1, itens=itens)
 
     def bloco_modulo(titulo, rs):
-        """Módulo ESP32 com a antena encostada na borda de cima da placa e o USB-C ao lado, com a boca para fora
-        (os dois a 2 mm acima do bloco = na borda da placa, que tem 2 mm de margem). Demais peças à direita e embaixo."""
+        """Módulo ESP32 com a antena encostada na borda de cima da placa; demais peças à direita e embaixo."""
         esp = next(r for r in rs if por_ref[r]["lib"].startswith("RF_Module:ESP32"))
-        usb = None                                        # USB-C vertical: entra com as demais peças
-        outros = [r for r in rs if r not in (esp, usb)]
+        outros = [r for r in rs if r != esp]
         wm, hm, cxm, cym = medir(esp)
         topo_m = -2.0                                     # borda de cima do corpo do módulo = borda da placa
         cy_m = topo_m - pcbnew.ToMM(fps[esp].GetBoundingBox(False).GetTop() - fps[esp].GetPosition().y) - 0.225
         itens = [(esp, 0, 1 + cxm, cy_m)]
         fim_m = cy_m - cym + hm                           # fundo do módulo no bloco
         xr, yr = 1 + wm + GAP, 0.0
-        if usb:
-            wu, hu, cxu, cyu = medir(usb, 180)
-            itens.append((usb, 180, xr + cxu, -2.0 + cyu))   # boca do USB-C na borda de cima
-            yr = -2.0 + hu + GAP
         melhor = None
         for k in range(40):
-            wr = max(12.0, (medir(usb, 180)[0] if usb else 0)) + 2.0 * k
+            wr = 12.0 + 2.0 * k
             dentro, _, hd, sobra = prateleiras(outros, wr, hmax=max(0.0, fim_m - yr))
             fora, wf, hf, _ = prateleiras(sobra, xr - 1 + wr)
             W = xr + wr + 1
@@ -496,9 +616,10 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
         itens += [(r, a, 1 + x, ybase + GAP + y) for r, a, x, y in fora]
         return dict(titulo=titulo, w=W, h=H, itens=itens, modulo=True)
 
-    def skyline(bls, W):
-        """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris)."""
-        ceu, pos = [(0.0, W, 0.0)], []
+    def skyline(bls, W, ceu=None):
+        """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris).
+        ceu: perfil inicial [(x, largura, y livre)] (áreas já ocupadas junto da borda de cima)."""
+        ceu, pos = sorted(ceu or [(0.0, W, 0.0)]), []
         for b in bls:
             melhor = None
             for sx, _, _ in ceu:
@@ -510,19 +631,22 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
             if melhor is None:
                 return None
             x, y = melhor
+            if b.get("modulo") and y > 1e-6:
+                return None                    # a antena tem de ficar na borda de cima
             pos.append((b, x, y))
-            topo, novo_ceu = y + b["h"] + (1.0 if compacto else 1.5), []
+            topo, novo_ceu = y + b["h"] + 1.5, []
             for x_, w_, sy in ceu:
                 a, c = x_, x_ + w_
                 if c <= x + 1e-6 or a >= x + b["w"] - 1e-6:
-                    novo_ceu.append((x_, w_, sy)); continue
+                    novo_ceu.append((x_, w_, sy))
+                    continue
                 if a < x:
                     novo_ceu.append((a, x - a, sy))
                 if c > x + b["w"]:
                     novo_ceu.append((x + b["w"], c - x - b["w"], sy))
             novo_ceu.append((x, b["w"], topo))
             ceu = sorted(novo_ceu)
-        return pos, max(y + b["h"] for b, x, y in pos)
+        return pos, max([y + b["h"] for b, x, y in pos] + [0.0])
 
     def refs_do(titulo):
         for _, coluna in P.blocos():
@@ -530,116 +654,183 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
                 for t, _, rs in linha:
                     if t == titulo:
                         return rs
-    esq_inicial = list(refs_do("CHICOTE"))
-    dir_inicial = list(refs_do("CHICOTE D") or [])
-    todos = sorted(esq_inicial + dir_inicial, key=lambda r: -medir(r, 90)[1]) if dir_inicial else esq_inicial
-    # Os ramais curtos podem sair pela borda inferior sem atravessar a caixa.
-    inferiores = [()]
-    if dir_inicial:
-        inferiores += [("J13", "J14"), ("J8", "J13", "J14"), ("J7", "J8", "J13", "J14")]
-        if compacto:
-            inferiores += [("J7", "J4"), ("J7", "J4", "J8"), ("J4", "J8", "J13", "J14"),
-                           ("J5", "J7", "J13", "J14"), ("J5", "J7", "J8", "J13", "J14"),
-                           ("J12", "J13", "J14"), ("J12", "J7", "J8", "J13", "J14"), ("J9", "J10", "J11")]
-    fusiveis = [bloco("FUSÍVEIS", refs_do("FUSÍVEIS"))] if refs_do("FUSÍVEIS") else []
-    resto = []
+    import itertools
+    conectores = list(refs_do("CHICOTE")) + list(refs_do("CHICOTE D") or [])
+    # cada conector fica no andar do seu circuito: os de baixo pendem da face de baixo, os de cima saem da face de cima,
+    # então a mesma borda recebe conectores dos dois andares sem um atrapalhar o outro (~14 mm entre eles)
+    con = {"baixo": sorted((r for r in conectores if r in fb), key=lambda r: -medir(r, 90)[1]),
+           "cima": sorted((r for r in conectores if r in fc), key=lambda r: -medir(r, 90)[1])}
+    blocos_and = {"baixo": [], "cima": []}
     for _, coluna in P.blocos():
         for linha in coluna:
             for t, _, rs in linha:
-                if t in ("CHICOTE", "CHICOTE D", "FUSÍVEIS"):
+                if t in ("CHICOTE", "CHICOTE D"):
                     continue
                 tem_modulo = any(por_ref[r if not isinstance(r, tuple) else r[0]]["lib"].startswith("RF_Module:ESP32") for r in rs)
-                resto.append(bloco_modulo(t, rs) if tem_modulo else bloco(t, rs))
-    resto.sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o bloco do módulo vai primeiro: fica na borda de cima
-    melhor = None
-    ordem = [b for b in resto if b.get("modulo")] + fusiveis + [b for b in resto if not b.get("modulo")]
-    for refs_baixo in inferiores:
-        esq, dir_, alturas = [], [], [0.0, 0.0]
-        for r in todos:
-            if r in refs_baixo:
+                b = bloco_modulo(t, rs) if tem_modulo else bloco(t, rs)
+                blocos_and["cima" if t in ANDAR_DE_CIMA else "baixo"].append(b)
+    blocos_and["baixo"].sort(key=lambda b: -b["h"])
+    blocos_and["cima"].sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o módulo primeiro: fica na borda de cima
+    # interligação deitada (pinos ao longo da largura) na borda de cima, logo depois do módulo no andar de cima; no andar
+    # de baixo (montado visto por baixo e depois espelhado) a mesma área fica livre
+    wi, hi, cxi, cyi = medir(J90, 90)
+    wo, ho = wi + 2, hi + 2 + GAP                      # área ocupada pela interligação
+
+    def distribuicoes(rs):
+        """Divisões dos conectores entre as bordas esquerda, direita e de baixo (até 3 embaixo)."""
+        vistas = set()
+        for k in range(min(3, len(rs)) + 1):
+            for baixo_rs in itertools.combinations(rs, k):
+                for dois_lados in (False, True):
+                    esq, dir_, alt = [], [], [0.0, 0.0]
+                    for r in rs:
+                        if r in baixo_rs:
+                            continue
+                        lado = int(dois_lados and alt[1] < alt[0])
+                        (esq, dir_)[lado].append(r)
+                        alt[lado] += medir(r, 90)[1] + GAP
+                    chave = (tuple(esq), tuple(dir_), baixo_rs)
+                    if chave in vistas:
+                        continue
+                    vistas.add(chave)
+                    yield (bloco_conectores("CHICOTE", esq, "E"), bloco_conectores("CHICOTE", dir_, "D"),
+                           bloco_conectores("CHICOTE", list(baixo_rs), "B"))
+    opcoes = {f: list(distribuicoes(con[f])) for f in con}
+
+    def andar(f, Wt, hx=None):
+        """Menor altura do andar f na largura Wt: [(altura, disposição)] ordenado. No andar de cima a interligação vai
+        logo depois do bloco do módulo (hx sai daí); no de baixo, hx (posição vista por cima) já vem dada."""
+        res = []
+        for e, d, bb in opcoes[f]:
+            x_int = e["w"] + 2 if e else 0.0
+            W = Wt - x_int - (d["w"] + 2 if d else 0.0)
+            if W <= 0 or (bb and bb["w"] > Wt):
                 continue
-            lado = int(bool(dir_inicial) and alturas[1] < alturas[0])
-            (esq, dir_)[lado].append(r)
-            alturas[lado] += medir(r, 90)[1] + GAP
-        chicote = bloco_conectores("CHICOTE", esq, "E")
-        chicote_d = bloco_conectores("CHICOTE", dir_, "D")
-        baixo = bloco_conectores("CHICOTE", refs_baixo, "B")
-        largura_min = max(b["w"] for b in ordem)
-        passo = 1 if compacto else 2
-        for k in range(160 // passo):
-            W = largura_min + passo * k
-            r = skyline(ordem, W)
+            if f == "cima":
+                h0 = blocos_and["cima"][0]["w"] + 1.5
+                hx_f = x_int + h0
+            else:
+                hx_f = hx
+                h0 = Wt - hx - wo - x_int                  # visto por baixo
+            if h0 < 0 or h0 + wo > W:
+                continue
+            ceu = [(0.0, h0, 0.0), (h0, wo, ho), (h0 + wo, W - h0 - wo, 0.0)]
+            r = skyline(blocos_and[f], W, [c for c in ceu if c[1] > 1e-6])
             if not r:
                 continue
             pos, H = r
-            Wt = chicote["w"] + 2 + W + (2 + chicote_d["w"] if chicote_d else 0)
-            Ht = max(H, chicote["h"], chicote_d["h"] if chicote_d else 0)
-            if baixo and baixo["w"] > Wt:
+            Hc = max(H, ho, e["h"] if e else 0.0, d["h"] if d else 0.0)
+            L = Hc + (GAP + bb["h"] if bb else 0.0)
+            res.append((L, dict(e=e, d=d, b=bb, pos=pos, x_int=x_int, W=W, Hc=Hc, hx=hx_f)))
+        res.sort(key=lambda x: x[0])
+        return res
+    melhor = None
+    for k in range(60):
+        Wt = 30 + 1.5 * k
+        vistos = set()
+        for Lc, dc in andar("cima", Wt):
+            if dc["hx"] in vistos or len(vistos) >= 6:
                 continue
-            L = Ht + (GAP + baixo["h"] if baixo else 0)
-            excesso = max(0, max(Wt, L) - LADO_MAX)
-            pena = 1e6 if max(Wt / L, L / Wt) > 2 else 0
-            pena += (1e5 + 1000 * excesso) if excesso else 0
-            custo = Wt * L + pena
+            vistos.add(dc["hx"])
+            rb = andar("baixo", Wt, dc["hx"])
+            if not rb:
+                continue
+            Lb, db = rb[0]
+            Ltot = max(Lb, Lc)
+            pena = 1e6 if max(Wt / Ltot, Ltot / Wt) > 1.6 else 0
+            pena += 1e7 if max(Wt, Ltot) + 4 > LADO_MAX else 0       # a caixa na moto não comporta mais que isso
+            custo = Wt * Ltot + pena
             if melhor is None or custo < melhor[0]:
-                melhor = (custo, chicote, chicote_d, baixo, pos, Ht, W, Wt)
-    _, chicote, chicote_d, baixo, pos, Ht, Wr, Wt = melhor
-    colocados, contorno = set(), []
-    lista = [(chicote, 0.0, 0.0)] + [(b, chicote["w"] + 2 + x, y) for b, x, y in pos]
-    if chicote_d:
-        lista.append((chicote_d, chicote["w"] + 2 + Wr + 2, 0.0))
-    if baixo:
-        lista.append((baixo, (Wt - baixo["w"]) / 2, Ht + GAP))
-    for b, bx, by in lista:
-        for ref, ang, ix, iy in b["itens"]:
-            fp = fps[ref]
-            if ref in verso:
-                fp.Flip(fp.GetPosition(), False)
-            fp.SetOrientationDegrees(ang)
-            fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
-            if compacto and footprint_de(por_ref[ref]) in {"R_0603_1608Metric", "C_0603_1608Metric"}:
-                # Com os passivos juntos, mantenha as referências no desenho de montagem.
-                fp.Reference().SetLayer(pcbnew.B_Fab if ref in verso else pcbnew.F_Fab)
-            colocados.add(ref)
-        contorno.append((b["titulo"], bx, by, b["w"], b["h"]))
+                melhor = (custo, Wt, Ltot, db, dc)
+    assert melhor, "nenhuma disposição dos dois andares coube"
+    _, Wt, Ltot, disp_b, disp_c = melhor
+    print(f"  ({P.titulo}: {Wt:.0f} mm de largura; altura usada embaixo "
+          f"{disp_b['Hc'] + (GAP + disp_b['b']['h'] if disp_b['b'] else 0):.0f}, em cima "
+          f"{disp_c['Hc'] + (GAP + disp_c['b']['h'] if disp_c['b'] else 0):.0f} mm; conectores embaixo {con['baixo']}, em cima {con['cima']})")
+    # ---------------- aplica: andar de baixo é montado visto por baixo e depois espelhado para a face de baixo
+    contorno = {"baixo": [], "cima": []}
+    colocados = set()
+    for f, dsp in (("baixo", disp_b), ("cima", disp_c)):
+        lista = [(b, dsp["x_int"] + x, y) for b, x, y in dsp["pos"]]
+        if dsp["e"]:
+            lista.append((dsp["e"], 0.0, 0.0))
+        if dsp["d"]:
+            lista.append((dsp["d"], Wt - dsp["d"]["w"], 0.0))
+        if dsp["b"]:
+            lista.append((dsp["b"], (Wt - dsp["b"]["w"]) / 2, Ltot - dsp["b"]["h"]))
+        for b, bx, by in lista:
+            for ref, ang, ix, iy in b["itens"]:
+                fps[ref].SetOrientationDegrees(ang)
+                fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
+                colocados.add(ref)
+            contorno[f].append((b["titulo"], bx, by, b["w"], b["h"]))
+    contorno_b, contorno_c = contorno["baixo"], contorno["cima"]
+    colocados |= {J90, J91}
     faltam = set(fps) - colocados
     assert not faltam, f"componentes sem bloco na placa: {sorted(faltam)}"
-    # molduras e títulos dos blocos (serigrafia)
-    for titulo, bx, by, bw, bh in contorno:
-        r = pcbnew.PCB_SHAPE(board)
-        r.SetShape(pcbnew.SHAPE_T_RECT)
-        r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(bx), pcbnew.FromMM(by)))
-        r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(bx + bw), pcbnew.FromMM(by + bh)))
-        r.SetLayer(pcbnew.F_SilkS)
-        r.SetWidth(pcbnew.FromMM(0.15))
-        board.Add(r)
-        t = pcbnew.PCB_TEXT(board)
-        t.SetText(titulo)
-        t.SetLayer(pcbnew.F_SilkS)
-        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
-        t.SetTextThickness(pcbnew.FromMM(0.15))
-        t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
-        t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + TITULO / 2)))
-        board.Add(t)
-    # contorno da placa e furos de fixação (M3, sem cobre: a placa fica isolada da caixa)
-    xs = [b[1] for b in contorno] + [b[1] + b[3] for b in contorno]
-    ys = [b[2] for b in contorno] + [b[2] + b[4] for b in contorno]
-    margem_lateral = 1.5 if compacto else 2.0
-    margem_inferior = 1.3 if compacto else 2.0
-    x0, x1 = min(xs) - margem_lateral, max(xs) + margem_lateral
-    y0, y1 = min(ys) - 2, max(ys) + margem_inferior
+
+    def molduras(board, contorno):
+        itens = []
+        for titulo, bx, by, bw, bh in contorno:
+            r = pcbnew.PCB_SHAPE(board)
+            r.SetShape(pcbnew.SHAPE_T_RECT)
+            r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(bx), pcbnew.FromMM(by)))
+            r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(bx + bw), pcbnew.FromMM(by + bh)))
+            r.SetLayer(pcbnew.F_SilkS)
+            r.SetWidth(pcbnew.FromMM(0.15))
+            t = pcbnew.PCB_TEXT(board)
+            t.SetText(titulo)
+            t.SetLayer(pcbnew.F_SilkS)
+            t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
+            t.SetTextThickness(pcbnew.FromMM(0.15))
+            t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+            t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + 1.6)))
+            for it in (r, t):
+                board.Add(it)
+                itens.append(it)
+        return itens
+    eixo = Wt / 2
+    for it in molduras(Bb, contorno_b):
+        _flip(it, eixo)
+    molduras(Bc, contorno_c)
+    for ref, fp in fb.items():
+        if ref == J90:       # a barra de pinos fica na face de cima, na área reservada (vista por cima)
+            fp.SetOrientationDegrees(90)
+            fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(disp_c["hx"] + 1 + cxi), pcbnew.FromMM(1 + cyi)))
+        else:
+            _flip(fp, eixo)
+    # soquete do andar de cima: face de baixo, cada pino exatamente sobre o pino da barra
+    alvo = {p.GetNumber(): p.GetPosition() for p in fps[J90].Pads()}
+    sq = fps[J91]
+    sq.Flip(sq.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+    melhor_sq = None
+    for ang in (0, 90, 180, 270):
+        sq.SetOrientationDegrees(ang)
+        sq.SetPosition(pcbnew.VECTOR2I(0, 0))
+        p1 = next(p for p in sq.Pads() if p.GetNumber() == "1").GetPosition()
+        sq.SetPosition(alvo["1"] - p1)
+        erro = sum((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() for p in sq.Pads())
+        if melhor_sq is None or erro < melhor_sq[0]:
+            melhor_sq = (erro, ang)
+    sq.SetOrientationDegrees(melhor_sq[1])
+    sq.SetPosition(pcbnew.VECTOR2I(0, 0))
+    p1 = next(p for p in sq.Pads() if p.GetNumber() == "1").GetPosition()
+    sq.SetPosition(alvo["1"] - p1)
+    assert all((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() < 1000 for p in sq.Pads()), \
+        "soquete da interligação não alinhou com a barra de pinos"
+    # ---------------- contorno (igual nos dois andares) e furos de fixação (os mesmos nos dois: espaçadores)
+    x0, x1, y0, y1 = -2.0, Wt + 2.0, -2.0, Ltot + 2.0
     caixas = []
     for fp in fps.values():
         bb = fp.GetBoundingBox(False)
         caixas.append((pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom())))
-    R = 4.0   # raio livre em volta do furo (cabeça do parafuso / espaçador)
+    R = 4.0   # raio livre em volta do furo (espaçador sextavado M3)
 
     def livre(cx, cy):
-        return all(cx + R < a or cx - R > c or cy + R < b or cy - R > d for a, b, c, d in caixas)
+        return all(cx + R < a_ or cx - R > c_ or cy + R < b_ or cy - R > d_ for a_, b_, c_, d_ in caixas)
     furos = []
 
     def colocar(cx, cy, dx, dy):
-        """Procura lugar livre deslizando ao longo da borda (dx, dy); devolve o centro ou None."""
         for k in range(0, 40):
             px, py = cx + dx * k, cy + dy * k
             if x0 + R <= px <= x1 - R and y0 + R <= py <= y1 - R and livre(px, py) and \
@@ -649,13 +840,10 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
     m = R + 0.3
     pedidos = [((x0 + m, y0 + m), (1, 0), (0, 1)), ((x1 - m, y0 + m), (-1, 0), (0, 1)),
                ((x0 + m, y1 - m), (1, 0), (0, -1)), ((x1 - m, y1 - m), (-1, 0), (0, -1))]
-    if x1 - x0 > 100:
-        meio = (x0 + x1) / 2
-        pedidos += [((meio, y0 + m), (1, 0), (-1, 0)), ((meio, y1 - m), (1, 0), (-1, 0))]
-    cresceu = {"cima": False, "baixo": False}
+    cresceu = False
     for (cx, cy), d1, d2 in pedidos:
         p = colocar(cx, cy, *d1) or colocar(cx, cy, *d2)
-        if p is None:             # sem lugar na borda: procura o espaço livre mais próximo dentro da placa
+        if p is None:             # sem lugar na borda: o espaço livre mais próximo dentro da placa
             livres = [(abs(px - cx) + abs(py - cy), px, py)
                       for px in [x0 + R + 1.0 * k for k in range(int(x1 - x0 - 2 * R))]
                       for py in [y0 + R + 1.0 * k for k in range(int(y1 - y0 - 2 * R))]
@@ -663,69 +851,64 @@ def gerar(P=TRASEIRA, folga=1.2, variante_compacta=True):
             if livres:
                 _, px, py = min(livres)
                 p = (px, py)
-        if p is None:             # sem lugar nenhum: o furo vai para uma faixa nova na borda (cada lado cresce uma vez só)
-            lado = "cima" if cy < (y0 + y1) / 2 else "baixo"
-            if lado == "cima" and any(b.get("modulo") for b in resto):
-                lado = "baixo"    # a borda de cima é da antena e do USB-C: a placa não cresce para cima
-                q = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0)
-                if q:             # cabe na borda de baixo sem crescer
-                    furos.append(q)
-                    continue
-            if not cresceu[lado]:
-                if lado == "cima":
-                    y0 -= 2 * R
-                else:
-                    y1 += 2 * R
-                cresceu[lado] = True
-            p = (cx, y0 + m if lado == "cima" else y1 - m)
-            if any(abs(p[0] - fx) + abs(p[1] - fy) < 12 for fx, fy in furos):
-                continue          # já há um furo ali (veio de outro pedido): não repete
-        furos.append(p)
-    # furos extras junto das peças pesadas (placa ESP32 e módulo buck sobre pinos, porta-fusíveis): a placa fica presa
-    # perto de onde a massa está e vibra menos ali. Só onde houver lugar livre; a placa não cresce por causa deles.
-    def caixa_de(fps_):
-        bbs = [fp.GetBoundingBox(False) for fp in fps_]
-        return (min(pcbnew.ToMM(b.GetLeft()) for b in bbs), min(pcbnew.ToMM(b.GetTop()) for b in bbs),
-                max(pcbnew.ToMM(b.GetRight()) for b in bbs), max(pcbnew.ToMM(b.GetBottom()) for b in bbs))
-    nomes = {r: str(fp.GetFPID().GetLibItemName()) for r, fp in fps.items()}
-    grupos = [[fps[r]] for r in fps if nomes[r] == "Modulo_Buck_PROVISORIO"]   # o módulo ESP32 é SMD baixo e leve
-    # (os porta-fusíveis ficam na borda, junto dos furos de canto: não ganham furo extra)
-    extras = 0
-    for grupo in grupos:
-        a, b, c, d = caixa_de(grupo)
-        cx, cy, k = (a + c) / 2, (b + d) / 2, R + 0.4
-        cands = [(a - k, cy), (cx, b - k), (cx, d + k), (a - k, b - k), (a - k, d + k), (a + (c - a) / 4, b - k), (a + (c - a) / 4, d + k)]
-        cands += [(c + k, cy), (c + k, b - k), (c + k, d + k)]
-        for px, py in cands:
-            if x0 + R <= px <= x1 - R and y0 + R <= py <= y1 - R and livre(px, py) and \
-                    all(abs(px - fx) + abs(py - fy) > 10 for fx, fy in furos):
-                furos.append((px, py)); extras += 1
-                break
-    P.furos_extras = extras
-    for i, (fx, fy) in enumerate(furos, 1):
-        fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
-        fp.SetReference(f"H{i}"); fp.SetValue("Fixação M3")
-        fp.SetFPID(pcbnew.LIB_ID("Agrale", "MountingHole_3.2mm_M3"))
-        fp.SetBoardOnly(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True)
-        fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(fx), pcbnew.FromMM(fy)))
-        fp.Reference().SetVisible(False)
-        board.Add(fp)
-    r = pcbnew.PCB_SHAPE(board)
-    r.SetShape(pcbnew.SHAPE_T_RECT)
-    r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
-    r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
-    r.SetLayer(pcbnew.Edge_Cuts)
-    r.SetWidth(pcbnew.FromMM(0.1))
-    board.Add(r)
-    plano_gnd(board, net_de(*P.gnd, "GND"))
-    caminho = P.pcb
-    board.Save(caminho)
-    preencher(caminho)
+        if p is None:             # sem lugar: a placa cresce embaixo (a borda de cima é da antena e da interligação)
+            if not cresceu:
+                y1 += 2 * R
+                cresceu = True
+            p = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0) or (cx, y1 - m)
+        if all(abs(p[0] - fx) + abs(p[1] - fy) >= 12 for fx, fy in furos):
+            furos.append(p)
+    for board in (Bb, Bc):
+        for i, (fx, fy) in enumerate(furos, 1):
+            fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
+            fp.SetReference(f"H{i}")
+            fp.SetValue("Fixação M3 (espaçador)")
+            fp.SetFPID(pcbnew.LIB_ID("Agrale", "MountingHole_3.2mm_M3"))
+            fp.SetBoardOnly(True)
+            fp.SetExcludedFromBOM(True)
+            fp.SetExcludedFromPosFiles(True)
+            fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(fx), pcbnew.FromMM(fy)))
+            fp.Reference().SetVisible(False)
+            board.Add(fp)
+        r = pcbnew.PCB_SHAPE(board)
+        r.SetShape(pcbnew.SHAPE_T_RECT)
+        r.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
+        r.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
+        r.SetLayer(pcbnew.Edge_Cuts)
+        r.SetWidth(pcbnew.FromMM(0.1))
+        board.Add(r)
+    # andar de baixo: sem cobre embaixo da antena da ESP32 (o andar de cima fica a 11 mm, com a antena na borda)
+    if P.radio:
+        esp = next(r for r in fc if por_ref[r]["lib"].startswith("RF_Module:ESP32"))
+        pe = fps[esp].GetPosition()
+        ax0, ax1 = pcbnew.ToMM(pe.x) + ESP_CORPO[0], pcbnew.ToMM(pe.x) + ESP_CORPO[2]
+        ay1 = pcbnew.ToMM(pe.y) - 6.56
+        z = pcbnew.ZONE(Bb)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowCopperPour(True)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        z.SetLayerSet(pcbnew.LSET.AllCuMask(CAMADAS))
+        ol = z.Outline()
+        ol.NewOutline()
+        for px, py in ((ax0, y0), (ax1, y0), (ax1, ay1), (ax0, ay1)):
+            ol.Append(pcbnew.FromMM(px), pcbnew.FromMM(py))
+        Bb.Add(z)
+    for board, A in ((Bb, baixo), (Bc, cima)):
+        plano_gnd(board, board.FindNet("GND"))
+        board.Save(A.pcb)
+        preencher(A.pcb)
     import json as _json
     os.makedirs(os.path.join(P.pasta, "renders"), exist_ok=True)     # lido pelas páginas de visualização
-    _json.dump({"placa": P.titulo, "largura_mm": round(x1 - x0, 1), "altura_mm": round(y1 - y0, 1), "componentes": len(fps)},
+    _json.dump({"placa": P.titulo, "largura_mm": round(x1 - x0, 1), "altura_mm": round(y1 - y0, 1),
+                "componentes": len(fps), "andares": {"baixo": len(fb), "cima": len(fc)},
+                "espaco_entre_andares_mm": ESPACO_ANDARES, "interligacao": por_ref[J90]["lib"].split("_02x")[1][:2]},
                open(os.path.join(P.pasta, "renders", "medidas.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"Placa ({P.titulo}): {len(fps)} componentes, {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas); {len(furos)} furos de fixação ({P.furos_extras} junto das peças pesadas)")
+    print(f"Placa ({P.titulo}): dois andares de {x1 - x0:.0f} × {y1 - y0:.0f} mm (sem trilhas); "
+          f"{len(fb)} peças embaixo, {len(fc)} em cima; interligação 2×{int(por_ref[J90]['lib'].split('_02x')[1][:2])}; "
+          f"{len(furos)} furos de fixação")
 
 
 if __name__ == "__main__":

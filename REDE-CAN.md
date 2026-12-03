@@ -2,7 +2,7 @@
 
 Duas caixas, cada uma com um módulo ESP32-S3-WROOM-1 soldado na placa (o mesmo nas duas), ligadas por uma rede CAN.
 No KiCad é um projeto só (`kicad/agrale`) com três folhas: Chicote, Caixa traseira e Caixa da frente; as peças da frente usam a série 200 (U202 = ESP32 da frente).
-As placas são `kicad/agrale.kicad_pcb` (traseira) e `kicad/frente/frente.kicad_pcb` (frente).
+Cada caixa tem duas placas empilhadas (ver README, Dois andares): `kicad/agrale-baixo/-cima.kicad_pcb` (traseira) e `kicad/frente/frente-baixo/-cima.kicad_pcb` (frente).
 
 - **Caixa traseira** (perto da bateria): alimentação geral, ignição, ventoinha, sensores do motor e do tanque,
   luzes da rabeta (setas e freio), mostrador de combustível e buzina (os dois no quadro, na aba do tanque).

@@ -47,32 +47,39 @@ def freerouting():
     return jar
 
 
-def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8)):
-    """Disposição + trilhas. Se nenhuma tentativa do Freerouting fechar a placa, refaz a disposição com um pouco mais
-    de espaço entre as peças (folga) e tenta de novo; no fim fica a melhor (as rotas ficam no cache, então é rápido)."""
+def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)):
+    """Disposição dos dois andares + trilhas de cada um. Se alguma placa não fechar, refaz a disposição com um pouco mais
+    de espaço entre as peças (folga) e tenta de novo; no fim fica a melhor (as rotas ficam no cache, então é rápido).
+    Devolve (violações, ligações sem rota) somadas dos dois andares."""
     import contextlib
     import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
     notas = []
-    layouts = [(folga, False) for folga in folgas]
-    if P.nome == "frente":
-        layouts = [(0.75, True), (1.0, True), (1.2, True)] + layouts
-    for folga, compacta in layouts:
+    for folga in folgas:
         with contextlib.redirect_stdout(io.StringIO()):
-            nota = _rotear_uma(P, passes, tentativas, folga, compacta)
-        notas.append((nota, len(notas), folga, compacta))
+            nota = _rotear_caixa(P, passes, tentativas, folga)
+        notas.append((nota, len(notas), folga))
         if nota == (0, 0):
             break
-    _, _, folga, compacta = min(notas)
-    return _rotear_uma(P, passes, tentativas, folga, compacta)
+    _, _, folga = min(notas)
+    return _rotear_caixa(P, passes, tentativas, folga)
 
 
-def _rotear_uma(P, passes, tentativas, folga, compacta=True):
+def _rotear_caixa(P, passes, tentativas, folga):
+    import gerar_pcb
+    from concurrent.futures import ThreadPoolExecutor
+    gerar_pcb.gerar(P, folga)              # parte sempre da disposição limpa (sem trilhas), os dois andares juntos
+    with ThreadPoolExecutor(2) as ex:      # um Freerouting para cada andar
+        notas = list(ex.map(lambda A: _rotear_uma(A, passes, tentativas), P.andares()))
+    return tuple(map(sum, zip(*notas)))
+
+
+def _rotear_uma(P, passes, tentativas):
+    """Trilhas de um andar (P é um gerar_pcb.Andar), sobre a disposição já gravada."""
     os.makedirs(ROTA, exist_ok=True)
     import gerar_pcb
     PLACA = P.pcb
-    gerar_pcb.gerar(P, folga, compacta)    # parte sempre da disposição limpa (sem trilhas)
     board = pcbnew.LoadBoard(PLACA)
     classes(board, P)
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
@@ -113,7 +120,7 @@ def _rotear_uma(P, passes, tentativas, folga, compacta=True):
             shutil.move(saida, ses)
         arq = os.path.join(ROTA, chave + ".log")
         log = open(arq).read() if os.path.exists(arq) else ""
-        fim = re.findall(r"\((\d+) unrouted and (\d+) violations\)", log)
+        fim = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
         nota = (int(fim[-1][1]), int(fim[-1][0])) if fim else (0, 0)     # violações pesam mais que ligação sem rota
         if melhor is None or nota < melhor[0]:
             melhor = (nota, chave, ses)
@@ -132,7 +139,7 @@ def _rotear_uma(P, passes, tentativas, folga, compacta=True):
     arq = os.path.join(ROTA, chave + ".log")
     log = open(arq).read() if os.path.exists(arq) else ""
     import re
-    m = re.findall(r"\((\d+) unrouted and (\d+) violations\)", log)
+    m = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
     print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
@@ -177,17 +184,22 @@ def remover_pontas_soltas(board):
             board.Remove(t)
 
 def drc(P):
-    """DRC com conferência contra o esquema. O projeto tem uma folha por caixa e uma placa por caixa: numa cópia
-    temporária, as peças da outra caixa ficam "fora da placa" e a placa vira a placa do projeto."""
+    """DRC de um andar (gerar_pcb.Andar) com conferência contra o esquema. O projeto tem uma folha por caixa e duas
+    placas por caixa: numa cópia temporária, as peças da outra caixa e do outro andar ficam "fora da placa" e a placa
+    vira a placa do projeto."""
     import re, tempfile
     import gerar_kicad as g
     tmp = tempfile.mkdtemp()
-    outra = "caixa-frente.kicad_sch" if P.nome == g.PROJETO else "caixa-traseira.kicad_sch"
+    caixa = P.caixa
+    outra = "caixa-frente.kicad_sch" if caixa.nome == g.PROJETO else "caixa-traseira.kicad_sch"
     for f in os.listdir(AQUI):
         if f.endswith((".kicad_sch", ".kicad_pro", ".kicad_sym")) or f in ("sym-lib-table", "fp-lib-table"):
             t = open(os.path.join(AQUI, f), encoding="utf-8").read()
             if f == outra:
                 t = t.replace("(on_board yes)", "(on_board no)")
+            elif f == caixa.folha_arq:     # peças do outro andar ficam "fora da placa"
+                t = re.sub(r'\(on_board yes\)(?=(?:(?!\(on_board ).)*?\(property "Reference" "([^"]+)")',
+                           lambda m: m.group(0) if m.group(1) in P.refs else "(on_board no)", t, flags=re.S)
             open(os.path.join(tmp, f), "w", encoding="utf-8").write(t)
     shutil.copy(P.pcb, os.path.join(tmp, g.PROJETO + ".kicad_pcb"))
     os.symlink(os.path.join(AQUI, "Agrale.pretty"), os.path.join(tmp, "Agrale.pretty"))

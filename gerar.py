@@ -2,7 +2,8 @@
 """Regenera tudo a partir das fontes (versão com rede CAN: duas caixas, ver REDE-CAN.md):
   1. KiCad: projeto kicad/agrale (folhas Chicote, Caixa traseira e Caixa da frente),
      com verificação elétrica (ERC) e conferência das ligações contra as fontes
-  2. Placas (agrale.kicad_pcb e frente/frente.kicad_pcb): footprints, disposição por blocos e trilhas (Freerouting via Docker)
+  2. Placas em dois andares por caixa (agrale-baixo/agrale-cima.kicad_pcb e frente/frente-baixo/frente-cima.kicad_pcb):
+     footprints, disposição por blocos e trilhas (Freerouting via Docker)
   3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
 """
@@ -42,11 +43,13 @@ def processar_placa(placa):
             print(f"Trilhas ({placa.titulo}): não roteadas —", e)
             gerar_pcb.gerar(placa)
             nota_rota = None
-        aprovado, relatorio = rotear_pcb.drc(placa)
-        print(f"DRC ({placa.titulo}):", relatorio)
-        aprovado = aprovado and nota_rota == (0, 0)
-        if aprovado:
-            gerar_fabricacao.gerar(placa)
+        aprovado = nota_rota == (0, 0)
+        for andar in placa.andares():           # cada caixa tem duas placas empilhadas
+            ok, relatorio = rotear_pcb.drc(andar)
+            print(f"DRC ({andar.titulo}):", relatorio)
+            if ok and nota_rota == (0, 0):
+                gerar_fabricacao.gerar(andar)
+            aprovado = aprovado and ok
     return aprovado, saida.getvalue()
 
 

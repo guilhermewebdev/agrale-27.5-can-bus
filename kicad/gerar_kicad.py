@@ -151,7 +151,7 @@ ESP_MOD = {"1": "GND", "2": "3V3", "3": "EN", "4": "GPIO4", "5": "GPIO5", "6": "
            "30": "GPIO37", "31": "GPIO38", "32": "GPIO39", "33": "GPIO40", "34": "GPIO41", "35": "GPIO42", "36": "RXD0",
            "37": "TXD0", "38": "GPIO2", "39": "GPIO1", "40": "GND", "41": "GND"}
 CUSTOM = {
-    "YC124": simbolo_custom("YC124", "RN", 10.16, ["R1A", "R2A", "R3A", "R4A"], ["R4B", "R3B", "R2B", "R1B"]),
+    "YC164": simbolo_custom("YC164", "RN", 10.16, ["R1A", "R2A", "R3A", "R4A"], ["R4B", "R3B", "R2B", "R1B"]),
     "2N7002BKS": simbolo_custom("2N7002BKS", "Q", 10.16, ["S1", "G1", "D2"], ["S2", "G2", "D1"]),
     "Buck_5V": simbolo_custom("Buck_5V", "U", 15.24, ["IN+", "GND"], ["OUT+"]),
     "BTS7004-1EPP": simbolo_profet("BTS7004-1EPP"),
@@ -282,7 +282,7 @@ class Tabela(list):
                 pinos[str(k)] = r["pinos"]["1"]
                 pinos[str(9 - k)] = r["pinos"]["2"]
             ref = f"RN{140 + i // 4}"
-            self.comp(ref, "Agrale:YC124", "YC124-FR-0710KL", 0, 0, pinos)
+            self.comp(ref, "Agrale:YC164", "YC164-FR-0710KL", 0, 0, pinos)
             fisicos.append(ref)
         for i in range(0, len(mosfets), 2):
             q1 = mosfets[i]

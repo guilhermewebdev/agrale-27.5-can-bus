@@ -79,15 +79,19 @@ O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação
 | Infineon BTG7007A-1EPW (Wire Guard) | traseira: ACC, alimentação da frente e ventoinha |
 | PTC Littelfuse 1812L050/30PR, 0,5 A / 30 V | traseira: AUX |
 | TI LMR16006YQ5, indutor 10 µH, SS14 e capacitores do conversor | ambas as placas |
-| LED verde 0603 | uma unidade por placa |
+| LED verde 0603 | uma unidade por caixa (andar de cima) |
+| Barra de pinos 2,54 mm, 2 fileiras, reta (2×14 traseira, 2×12 frente) | andar de baixo de cada caixa (interligação) |
+| Soquete fêmea 2,54 mm, 2 fileiras, 8,5 mm de altura (2×14 e 2×12) | andar de cima de cada caixa |
+| Espaçador sextavado M3 × 11 mm fêmea–fêmea (latão ou náilon) + parafusos M3 × 6 | 4 por caixa, entre os dois andares |
+| Espaçador M3 ≥ 15 mm + parafusos | 4 por caixa, entre o andar de baixo e o fundo da caixa |
 
 Use a BOM gerada para referências, quantidades e códigos. Confira o código exato dos componentes de potência antes da compra.
 
-Os seguintes componentes agrupados são usados na branch `placas-dois-andares`.
+Componentes agrupados das entradas (redes de resistores e MOSFET duplo):
 
 | Componente | Frente | Traseira | Fornecedores |
 |---|---:|---:|---|
-| YAGEO YC124-FR-0710KL, 4 × 10 kΩ isolados, ±1% | 4 | 2 | [LCSC C136853](https://www.lcsc.com/product-detail/C136853.html) · [DigiKey, fita cortada](https://www.digikey.com/en/products/detail/yageo/YC124-FR-0710KL/12707922) |
+| YAGEO YC164-FR-0710KL, 4 × 10 kΩ isolados, ±1%, 4 × 0603 (passo 0,8 mm, solda à mão) | 4 | 2 | LCSC, DigiKey ou Mouser (conferir o código no pedido) |
 | Nexperia 2N7002BKS,115, MOSFET N duplo, SOT-363 | 2 | 1 | [LCSC C68181](https://www.lcsc.com/product-detail/C68181.html) · [DigiKey, fita cortada](https://www.digikey.com/en/products/detail/nexperia-usa-inc/2N7002BKS-115/2405956) |
 
 Os resistores de limpeza de 3,3 kΩ permanecem discretos. A dianteira mantém também um 2N7002 simples porque tem cinco entradas. Confira o estoque e o lote mínimo no pedido.

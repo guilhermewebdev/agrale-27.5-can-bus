@@ -85,6 +85,14 @@ class Desenho:
 
 
 
+def interligacao(D, xy_baixo, xy_cima):
+    """Barra de pinos do andar de baixo e soquete do andar de cima (mesmos pinos), com etiqueta em todos os pinos."""
+    for c, (x, y) in zip(sorted((c for c in D.c.values() if c.get("andar")), key=lambda c: c["andar"]), (xy_baixo, xy_cima)):
+        D.por(c["ref"], "1", x, y)
+        for p in c["pinos"]:
+            D.etiqueta(f"{c['ref']}.{p}", 5.08)
+
+
 def gravacao(D, x0, y0):
     """Módulo ESP32-S3: 3,3 V (U20) e USB-C de gravação (J20 vertical, D20, U21 contra ESD). Ocupa ~85 × 95 mm."""
     em_linha(D, ("C60", "C61", "C62", "C63", "R60"), x0 + 5.08, y0 + 5.08)
@@ -180,6 +188,7 @@ def desenhar(pcb, globais):
                 E(f"{ref}.{p}", 5.08)
             else:
                 D.nc(f"{ref}.{p}")
+    interligacao(D, (45.72, 172.72), (45.72, 223.52))
     # ======================= Fusíveis
     # fusíveis eletrônicos (Wire Guard): IGN -> U22 -> ACC ; IGN -> U23 -> FRENTE_12V ; BAT+ -> F7 (PTC) -> AUX
     chave(D, "U22", 121.92, 40.64, "R89", None, "R80", "R82", "C66")
@@ -349,7 +358,7 @@ PENDENCIAS = [
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
           (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 330.2, "ESP32-S3: 3,3 V e USB-C de gravação"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"),
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"), (25.4, 162.56, 76.2, 264.16, "Interligação entre os andares"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
           (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
 

@@ -17,12 +17,12 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"YC124": "C136853", "2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
-MPN = {"YC124": "YC124-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
+MPN = {"YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
        "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
@@ -31,6 +31,11 @@ MPN = {"YC124": "YC124-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP":
 FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13)), *(f"MicroFit_{n}v" for n in range(2, 13))}
+
+
+def manual(fp):
+    """Peças soldadas à mão (furo passante): fora do pedido de montagem SMT."""
+    return fp in MANUAL or fp.startswith(("PinHeader_2x", "PinSocket_2x"))
 
 
 def especificacao(c, fp):
@@ -52,7 +57,7 @@ def especificacao(c, fp):
         v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
-        "YC124": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 0804 (4 × 0402)",
+        "YC164": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 1206 (4 × 0603, passo 0,8 mm: dá para soldar à mão)",
         "2N7002BKS": "MOSFET duplo Nexperia 2N7002BKS,115, SOT-363",
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A", "LED": "LED verde 0603",
@@ -77,7 +82,7 @@ def especificacao(c, fp):
 
 def gerar(P=None):
     P = P or gp.TRASEIRA
-    SAIDA = os.path.join(P.pasta, "fabricacao")
+    SAIDA = getattr(P, "saida", os.path.join(P.pasta, "fabricacao"))
     os.makedirs(SAIDA, exist_ok=True)
     grupos = defaultdict(list)
     for c in P.tabela:
@@ -88,7 +93,7 @@ def gerar(P=None):
             continue
         grupos[(c["valor"], fp, c["lib"])].append(c)
     linhas = []
-    for (val, fp, lib), cs in sorted(grupos.items(), key=lambda kv: (kv[0][1] in MANUAL, kv[0][1], kv[0][0])):
+    for (val, fp, lib), cs in sorted(grupos.items(), key=lambda kv: (manual(kv[0][1]), kv[0][1], kv[0][0])):
         c = cs[0]
         refs = ",".join(sorted((x["ref"] for x in cs), key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):] or 0))))
         simbolo = lib.split(":")[1]
@@ -99,7 +104,7 @@ def gerar(P=None):
             mpn = f"43045-{vias:02d}00" if fp.startswith("MicroFit_") else f"5569-{vias:02d}A2"
         linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo, ""),
                        "MPN": mpn,
-                       "Montagem": "manual" if fp in MANUAL else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
+                       "Montagem": "manual" if manual(fp) else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
     with open(os.path.join(SAIDA, "bom-jlcpcb.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(linhas[0]))
         w.writeheader(); w.writerows(linhas)
@@ -107,7 +112,7 @@ def gerar(P=None):
     tmp = os.path.join(SAIDA, "_pos.csv")
     subprocess.run(["kicad-cli", "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
                     "-o", tmp, P.pcb], check=True, capture_output=True)
-    manuais = {c["ref"] for c in P.tabela if gp.footprint_de(c) in MANUAL | FIACAO}
+    manuais = {c["ref"] for c in P.tabela if manual(gp.footprint_de(c)) or gp.footprint_de(c) in FIACAO}
     with open(tmp, encoding="utf-8") as f, open(os.path.join(SAIDA, "cpl-jlcpcb.csv"), "w", newline="", encoding="utf-8") as o:
         w = csv.writer(o)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
