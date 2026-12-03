@@ -1047,15 +1047,8 @@ def gerar(P=TRASEIRA, folga=1.2):
             if livres:
                 _, px, py = min(livres)
                 p = (px, py)
-        if p is None:             # sem lugar: as placas crescem embaixo (a borda de cima é da antena e da interligação)
-            if not cresceu:
-                y1 += 2 * R
-                for c in contornos.values():
-                    c[3] = max(c[3], y1)
-                cresceu = True
-            p = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0)
-            if p is None:
-                continue          # sem lugar livre: este furo fica de fora (nunca em cima de uma peça)
+        if p is None:             # sem lugar livre: este furo fica de fora (as placas não crescem por causa dele;
+            continue              # as vagas entre os conectores garantem os apoios)
         if all(abs(p[0] - fx) + abs(p[1] - fy) >= 20 for fx, fy in furos):
             furos.append(p)
     # onde um andar passa muito da área comum (o de cima é menor), furos só dele nos cantos da sobra: espaçador do fundo
@@ -1070,6 +1063,31 @@ def gerar(P=TRASEIRA, folga=1.2):
         dentro = cc[0] + R <= p_[0] <= cc[2] - R and cc[1] + R <= p_[1] <= cc[3] - R
         livre_c = all(p_[0] + R < a_ or p_[0] - R > c_ or p_[1] + R < b_ or p_[1] - R > d_ for a_, b_, c_, d_ in caixas_de["cima"])
         (furos if dentro and livre_c else so_de["baixo"]).append(p_)
+    # o andar de cima precisa de pelo menos 3 apoios: se faltar, cresce até ~10 mm para alcançar a vaga mais próxima
+    while len(furos) < 3:
+        cands_ = []
+        for p_ in so_de["baixo"]:
+            livre_c = all(p_[0] + R < a_ or p_[0] - R > c_ or p_[1] + R < b_ or p_[1] - R > d_ for a_, b_, c_, d_ in caixas_de["cima"])
+            novo = [min(cc[0], p_[0] - R - 0.3), cc[1], max(cc[2], p_[0] + R + 0.3), max(cc[3], p_[1] + R + 0.3)]
+            cresce = (novo[2] - novo[0]) * (novo[3] - novo[1]) - (cc[2] - cc[0]) * (cc[3] - cc[1])
+            if livre_c and max(cc[0] - novo[0], novo[2] - cc[2], novo[3] - cc[3]) <= 10.0:
+                cands_.append((cresce, p_, novo))
+        cb_ = contornos["baixo"]
+        for k in range(int(cc[2] - cc[0] - 2 * R)):          # ou um ponto livre nas duas placas logo abaixo dela
+            px = cc[0] + R + k
+            for j in range(11):
+                py = cc[3] - R - 0.3 + j
+                if py + R > cb_[3] or not livre(px, py) or any(abs(px - fx) + abs(py - fy) < 20 for fx, fy in furos):
+                    continue
+                cands_.append((max(0.0, py + R + 0.3 - cc[3]) * (cc[2] - cc[0]), (px, py), [cc[0], cc[1], cc[2], max(cc[3], py + R + 0.3)]))
+                break
+        if not cands_:
+            break
+        _, p_, novo = min(cands_)
+        cc[:] = [max(-2.0, novo[0]), novo[1], min(Wt + 2.0, novo[2]), min(Ltot + 2.0, novo[3])]
+        if p_ in so_de["baixo"]:
+            so_de["baixo"].remove(p_)
+        furos.append(p_)
     for qual, c in contornos.items():
         cx_ = [p_ for p_ in caixas_de[qual]]
         def livre_q(px, py):
