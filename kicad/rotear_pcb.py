@@ -55,32 +55,47 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.
     import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
-    notas = []
-    for folga in folgas:
-        with contextlib.redirect_stdout(io.StringIO()):
-            nota = _rotear_caixa(P, passes, tentativas, folga)
-        notas.append((nota, len(notas), folga))
-        if nota == (0, 0):
+    # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
+    for camadas in ((2,), gerar_pcb.CAMADAS_TENTATIVAS):
+        notas = []
+        for folga in folgas:
+            with contextlib.redirect_stdout(io.StringIO()):
+                nota = _rotear_caixa(P, passes, tentativas, folga, camadas)
+            notas.append((nota, len(notas), folga))
+            if nota == (0, 0):
+                break
+        if min(notas)[0] == (0, 0):
             break
     _, _, folga = min(notas)
-    return _rotear_caixa(P, passes, tentativas, folga)
+    return _rotear_caixa(P, passes, tentativas, folga, camadas)
 
 
-def _rotear_caixa(P, passes, tentativas, folga):
+def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None):
     import gerar_pcb
     from concurrent.futures import ThreadPoolExecutor
     gerar_pcb.gerar(P, folga)              # parte sempre da disposição limpa (sem trilhas), os dois andares juntos
+
+    def andar(A):
+        """Cada placa tenta primeiro 2 camadas (mais barata, mais fabricantes); se não fechar, 4."""
+        origem = os.path.join(ROTA, A.nome + "-disposicao.kicad_pcb")
+        shutil.copy(A.pcb, origem)
+        for camadas in camadas_tentativas or gerar_pcb.CAMADAS_TENTATIVAS:
+            nota = _rotear_uma(A, passes, tentativas, camadas, origem)
+            if nota == (0, 0):
+                break
+        return nota
     with ThreadPoolExecutor(2) as ex:      # um Freerouting para cada andar
-        notas = list(ex.map(lambda A: _rotear_uma(A, passes, tentativas), P.andares()))
+        notas = list(ex.map(andar, P.andares()))
     return tuple(map(sum, zip(*notas)))
 
 
-def _rotear_uma(P, passes, tentativas):
-    """Trilhas de um andar (P é um gerar_pcb.Andar), sobre a disposição já gravada."""
+def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
+    """Trilhas de um andar (P é um gerar_pcb.Andar) com o número de camadas pedido, sobre a disposição gravada."""
     os.makedirs(ROTA, exist_ok=True)
     import gerar_pcb
     PLACA = P.pcb
-    board = pcbnew.LoadBoard(PLACA)
+    board = pcbnew.LoadBoard(origem or PLACA)
+    board.SetCopperLayerCount(camadas)
     classes(board, P)
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
     # o plano volta depois da importação, como reforço
@@ -141,7 +156,7 @@ def _rotear_uma(P, passes, tentativas):
     log = open(arq).read() if os.path.exists(arq) else ""
     import re
     m = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
-    print(f"Trilhas ({P.titulo}): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
+    print(f"Trilhas ({P.titulo}, {camadas} camadas): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
 

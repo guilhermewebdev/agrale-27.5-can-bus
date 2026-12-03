@@ -130,7 +130,8 @@ def gerar(P=None):
 
 
 def exportar_placa(pcb, saida):
-    camadas = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,F.Paste,B.Paste,Edge.Cuts"
+    internas = "In1.Cu,In2.Cu," if '"In1.Cu"' in open(pcb, encoding="utf-8").read() else ""
+    camadas = f"F.Cu,{internas}B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,F.Paste,B.Paste,Edge.Cuts"
     with tempfile.TemporaryDirectory(dir=saida) as temp:
         pasta = Path(temp)
         for parametros in (["gerbers", "--layers", camadas, "--no-protel-ext"], ["drill", "--format", "excellon", "--excellon-separate-th"]):

@@ -20,13 +20,17 @@ Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das 
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
 | **1. Projeto (KiCad)**: chicote completo + as duas caixas (PCB), com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch`, `caixa-traseira.kicad_sch` e `caixa-frente.kicad_sch`, esta gerada por `kicad/gerar_frente.py`; peças da frente na série 200) |
-| **1b. PCBs (KiCad)**: dois andares por caixa, quatro camadas, disposição por blocos, roteamento e DRC | `kicad/gerar_pcb.py` e `kicad/rotear_pcb.py` | `kicad/agrale-baixo.kicad_pcb`, `kicad/agrale-cima.kicad_pcb`, `kicad/frente/frente-baixo.kicad_pcb` e `kicad/frente/frente-cima.kicad_pcb` |
+| **1b. PCBs (KiCad)**: dois andares por caixa, 2 camadas (4 só se alguma placa não fechar o roteamento), disposição por blocos, roteamento e DRC | `kicad/gerar_pcb.py` e `kicad/rotear_pcb.py` | `kicad/agrale-baixo.kicad_pcb`, `kicad/agrale-cima.kicad_pcb`, `kicad/frente/frente-baixo.kicad_pcb` e `kicad/frente/frente-cima.kicad_pcb` |
 | **1c. Fabricação**: Gerbers, furação, BOM e posicionamento SMT | `kicad/gerar_fabricacao.py` | `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao/{baixo,cima}` e `kicad/frente/fabricacao/{baixo,cima}` |
 | **2. Montagem do chicote (WireViz)**: fios com cor e bitola, uma emenda por região (frente, centro, motor, traseira) ligada por tronco à região da PCB, conectores sugeridos e lista de materiais | `chicote-montagem/gerar_montagem.py` + `dados/chicote.json` | `chicote-montagem/chicote.html`, `.svg`, `.bom.tsv` e `rabichos.tsv` |
 
 Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
 ## Dois andares
+
+As quatro placas são de **2 camadas** (mais baratas, feitas por mais fabricantes): o gerador tenta 2 camadas em cada
+placa e só passa para 4 se o roteamento não fechar (`CAMADAS_TENTATIVAS` em `kicad/gerar_pcb.py`). A placa nua precisa de
+fábrica; a montagem (peças SMD numa face só de cada placa) pode ser feita em casa.
 
 Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100 × 100 mm):
 
@@ -48,10 +52,12 @@ Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100
   4. andar de cima;
   5. parafuso M3 × 6 com arruela de pressão (ou trava-rosca médio).
 
-  Os furos comuns às duas placas ficam na área que elas compartilham (um deles reservado na borda de cima, junto da
-  interligação). Onde o andar de baixo passa do de cima, ou no meio de uma coluna de conectores, há furos só dele:
-  espaçador de 15 mm embaixo e parafuso por cima (antes de encaixar o andar de cima). São os espaçadores que seguram a
-  vibração e o esforço dos plugues; a interligação só faz o contato.
+  Os furos ficam em vagas reservadas na disposição, onde se faz força nos plugues: no meio de cada coluna de
+  conectores, no meio da fileira de baixo, depois de um conector sozinho e junto da interligação. A vaga vira furo das
+  duas placas quando o andar de cima também está livre ali; senão é furo só do andar de baixo (espaçador de 15 mm
+  embaixo e parafuso por cima, apertado antes de encaixar o andar de cima). Nenhum furo cai sobre uma peça (o gerador
+  confere pelo contorno de cada uma). São os espaçadores que seguram a vibração e o esforço dos plugues; a interligação
+  só faz o contato.
 - **Alturas** (desenho em `kicad/renders/montagem.svg` e `kicad/frente/renders/montagem.svg`): fundo → 15 mm (peças e
   conectores da face de baixo, até ~13 mm, e 2 mm de folga) → andar de baixo 1,6 → 6 → andar de cima 1,6 → ~12 mm
   (USB-C vertical ~10 e folga) → tampa: **altura interna da caixa ~36 mm**. As alturas do Mini-Fit Jr. e do USB-C

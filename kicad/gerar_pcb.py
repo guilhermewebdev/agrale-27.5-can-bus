@@ -318,14 +318,17 @@ def blocos():
 # 4 camadas: as duas de dentro dão espaço às trilhas (com 2 camadas a caixa traseira compacta não fechava o roteamento)
 # e levam o plano de terra; custo pequeno para placas de até 100 × 100 mm
 CAMADAS = 4
+# com as peças repartidas em dois andares, cada placa tenta primeiro 2 camadas (mais barata e mais fabricantes fazem);
+# só a que não fechar o roteamento fica com 4
+CAMADAS_TENTATIVAS = (2, 4)
 
 
 def plano_gnd(board, net):
-    """Plano de GND na camada de baixo e na primeira interna, ocupando a placa toda (pads de furo passante ligados
-    direto, sem raios térmicos)."""
+    """Plano de GND ocupando a placa toda (pads de furo passante ligados direto, sem raios térmicos): na camada de baixo
+    e na primeira interna (4 camadas) ou nas duas faces (2 camadas)."""
     bb = board.GetBoardEdgesBoundingBox()
     m = pcbnew.FromMM(0.5)
-    for camada in ((pcbnew.B_Cu, pcbnew.In1_Cu) if board.GetCopperLayerCount() >= 4 else (pcbnew.B_Cu,)):
+    for camada in ((pcbnew.B_Cu, pcbnew.In1_Cu) if board.GetCopperLayerCount() >= 4 else (pcbnew.B_Cu, pcbnew.F_Cu)):
         z = pcbnew.ZONE(board)
         z.SetLayer(camada)
         z.SetNet(net)
@@ -643,10 +646,13 @@ def gerar(P=TRASEIRA, folga=1.2):
             med.append((r, ang, w, h, cx, cy))
         larg, alt = max(m[2] for m in med), max(m[3] for m in med)
         itens, cursor, furos_b = [], 0.0, []
-        meio = len(med) // 2 if furo and not horizontal and len(med) >= 2 else None
+        meio = (len(med) // 2 if len(med) >= 2 else len(med)) if furo else None   # vaga do furo entre os conectores
         for n_, (r, ang, w, h, cx, cy) in enumerate(med):
             if n_ == meio:
-                furos_b.append((1 + larg / 2, TITULO + cursor + LADO_FURO / 2))
+                if horizontal:
+                    furos_b.append((1 + cursor + LADO_FURO / 2, TITULO + alt - LADO_FURO / 2))
+                else:
+                    furos_b.append((1 + larg / 2, TITULO + cursor + LADO_FURO / 2))
                 cursor += LADO_FURO + GAP
             if horizontal:
                 itens.append((r, ang, 1 + cursor + cx, TITULO + alt - h + cy))
@@ -655,6 +661,12 @@ def gerar(P=TRASEIRA, folga=1.2):
                 x = larg - w if lado == "D" else 0.0
                 itens.append((r, ang, 1 + x + cx, TITULO + cursor + cy))
                 cursor += h + GAP
+        if meio is not None and meio >= len(med):          # conector sozinho: a vaga vem depois dele
+            if horizontal:
+                furos_b.append((1 + cursor + LADO_FURO / 2, TITULO + alt - LADO_FURO / 2))
+            else:
+                furos_b.append((1 + larg / 2, TITULO + cursor + LADO_FURO / 2))
+            cursor += LADO_FURO + GAP
         W = cursor - GAP if horizontal else larg
         H = alt if horizontal else cursor - GAP
         return dict(titulo=titulo, w=W + 2, h=H + TITULO + 1, itens=itens, furos=furos_b)
@@ -775,7 +787,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                         continue
                     vistas.add(chave)
                     yield (bloco_conectores("CHICOTE", esq, "E", furo), bloco_conectores("CHICOTE", dir_, "D", furo),
-                           bloco_conectores("CHICOTE", list(baixo_rs), "B"))
+                           bloco_conectores("CHICOTE", list(baixo_rs), "B", furo))
     opcoes = {f: list(distribuicoes(con[f], f == "baixo")) for f in con}
 
     def andar(f, Wt, hx=None, furos_topo=None):
@@ -976,8 +988,23 @@ def gerar(P=TRASEIRA, folga=1.2):
     # ---------------- contorno de cada andar (rente ao que ele tem, 2 mm de margem) e furos de fixação (os mesmos nos
     # dois: espaçadores), dentro da área comum às duas placas
     def bb_mm(fp):
-        b_ = fp.GetBoundingBox(False)
-        return pcbnew.ToMM(b_.GetLeft()), pcbnew.ToMM(b_.GetTop()), pcbnew.ToMM(b_.GetRight()), pcbnew.ToMM(b_.GetBottom())
+        """Caixa da peça pelo pátio (courtyard) e pelos pads, recalculados (a caixa guardada pelo KiCad pode ficar
+        desatualizada depois de espelhar a peça para a face de baixo)."""
+        fp.BuildCourtyardCaches()
+        cy = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd)
+        xs, ys = [], []
+        if cy.OutlineCount():
+            b_ = cy.BBox()
+            xs += [b_.GetLeft(), b_.GetRight()]
+            ys += [b_.GetTop(), b_.GetBottom()]
+        for pd_ in fp.Pads():
+            b_ = pd_.GetBoundingBox()
+            xs += [b_.GetLeft(), b_.GetRight()]
+            ys += [b_.GetTop(), b_.GetBottom()]
+        if not xs:
+            b_ = fp.GetBoundingBox(False)
+            xs, ys = [b_.GetLeft(), b_.GetRight()], [b_.GetTop(), b_.GetBottom()]
+        return pcbnew.ToMM(min(xs)), pcbnew.ToMM(min(ys)), pcbnew.ToMM(max(xs)), pcbnew.ToMM(max(ys))
     contornos = {}
     for qual, cont, inter, espelho in (("baixo", contorno_b, J90, True), ("cima", contorno_c, J91, False)):
         cx = [(Wt - bx - bw, by, Wt - bx, by + bh) if espelho else (bx, by, bx + bw, by + bh) for _, bx, by, bw, bh in cont]
@@ -989,10 +1016,7 @@ def gerar(P=TRASEIRA, folga=1.2):
     y0 = -2.0
     y1 = min(c[3] for c in contornos.values())
     caixas_de = {"baixo": [bb_mm(fp) for fp in fb.values()], "cima": [bb_mm(fp) for fp in fc.values()]}
-    caixas = []
-    for fp in fps.values():
-        bb = fp.GetBoundingBox(False)
-        caixas.append((pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom())))
+    caixas = [bb_mm(fp) for fp in fps.values()]
     R = 4.0   # raio livre em volta do furo (espaçador sextavado M3)
 
     def livre(cx, cy):
@@ -1029,13 +1053,23 @@ def gerar(P=TRASEIRA, folga=1.2):
                 for c in contornos.values():
                     c[3] = max(c[3], y1)
                 cresceu = True
-            p = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0) or (cx, y1 - m)
+            p = colocar(cx, y1 - m, 1, 0) or colocar(cx, y1 - m, -1, 0)
+            if p is None:
+                continue          # sem lugar livre: este furo fica de fora (nunca em cima de uma peça)
         if all(abs(p[0] - fx) + abs(p[1] - fy) >= 20 for fx, fy in furos):
             furos.append(p)
     # onde um andar passa muito da área comum (o de cima é menor), furos só dele nos cantos da sobra: espaçador do fundo
     # da caixa e parafuso por cima
-    so_de = {"baixo": [p_ for p_ in furos_col["baixo"] if all(abs(p_[0] - fx) + abs(p_[1] - fy) >= 20 for fx, fy in furos)],
-             "cima": []}
+    # vagas entre os conectores do andar de baixo: furo dos dois andares se o de cima também estiver livre ali (e dentro
+    # dele); senão só do de baixo (espaçador do fundo e parafuso por cima, antes de encaixar o andar de cima)
+    so_de = {"baixo": [], "cima": []}
+    cc = contornos["cima"]
+    for p_ in furos_col["baixo"]:
+        if any(abs(p_[0] - fx) + abs(p_[1] - fy) < 12 for fx, fy in furos + so_de["baixo"]):
+            continue
+        dentro = cc[0] + R <= p_[0] <= cc[2] - R and cc[1] + R <= p_[1] <= cc[3] - R
+        livre_c = all(p_[0] + R < a_ or p_[0] - R > c_ or p_[1] + R < b_ or p_[1] - R > d_ for a_, b_, c_, d_ in caixas_de["cima"])
+        (furos if dentro and livre_c else so_de["baixo"]).append(p_)
     for qual, c in contornos.items():
         cx_ = [p_ for p_ in caixas_de[qual]]
         def livre_q(px, py):
@@ -1059,6 +1093,12 @@ def gerar(P=TRASEIRA, folga=1.2):
                     break
             if achou:
                 so_de[qual].append(achou)
+    # conferência final: nenhum furo (com o espaçador, raio livre R) em cima de peça do andar dele
+    for lista, quais in ((furos, ("baixo", "cima")),) + tuple((so_de[q], (q,)) for q in so_de):
+        for fx, fy in list(lista):
+            if any(not (fx + R < a_ or fx - R > c_ or fy + R < b_ or fy - R > d_) for q in quais for a_, b_, c_, d_ in caixas_de[q]):
+                print(f"  aviso: furo em ({fx:.1f}, {fy:.1f}) cairia sobre uma peça; retirado")
+                lista.remove((fx, fy))
     for board, qual in ((Bb, "baixo"), (Bc, "cima")):
         for i, (fx, fy) in enumerate(furos + so_de[qual], 1):
             fp = pcbnew.FootprintLoad(LIB, "MountingHole_3.2mm_M3")
