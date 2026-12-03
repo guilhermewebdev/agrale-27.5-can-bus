@@ -212,14 +212,14 @@
   "J8": {
    "descricao": "Caixa da frente — luz de posição do farol",
    "pinos": 2,
-   "modelo": "Molex Micro-Fit 3.0 de 2 vias na placa (43045-0200); rabicho 43025-0200 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },
   "J9": {
    "descricao": "Caixa da frente — punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
    "pinos": 3,
-   "modelo": "Molex Micro-Fit 3.0 de 4 vias na placa (43045-0400); rabicho 43025-0400 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },
@@ -229,14 +229,14 @@
    "livres": [
     1
    ],
-   "modelo": "Molex Micro-Fit 3.0 de 6 vias na placa (43045-0600); rabicho 43025-0600 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (5569-06A2); rabicho 39-01-2060 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },
   "J11": {
    "descricao": "Caixa da frente — punho direito (freio dianteiro e corta-corrente)",
    "pinos": 4,
-   "modelo": "Molex Micro-Fit 3.0 de 4 vias na placa (43045-0400); rabicho 43025-0400 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },
@@ -261,14 +261,14 @@
   "J13": {
    "descricao": "Caixa da frente — seta dianteira esquerda",
    "pinos": 2,
-   "modelo": "Molex Micro-Fit 3.0 de 2 vias na placa (43045-0200); rabicho 43025-0200 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },
   "J14": {
    "descricao": "Caixa da frente — seta dianteira direita",
    "pinos": 2,
-   "modelo": "Molex Micro-Fit 3.0 de 2 vias na placa (43045-0200); rabicho 43025-0200 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Mini-Fit Jr. de 2 vias na placa (5569-02A2); rabicho 39-01-2020 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
   },

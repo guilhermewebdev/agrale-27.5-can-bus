@@ -224,7 +224,9 @@ FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 3, "J
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
 # Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
-MICROFIT = { "J6", "J8", "J9", "J10", "J11", "J12", "J13", "J14"}
+# Micro-Fit só nos rabichos internos da rede CAN (fio fino do M12 de painel); o que vai para componentes da moto
+# (punhos, setas, posição) usa Mini-Fit Jr.: fio até 1,3 mm² (16 AWG), terminal mais robusto, igual à fiação da moto
+MICROFIT = {"J6", "J12"}
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
 

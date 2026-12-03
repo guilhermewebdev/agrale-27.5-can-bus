@@ -44,14 +44,12 @@ As caixas não usam Deutsch: o chicote entra por prensa-cabo e encaixa nos Molex
 | Conector na placa e carcaça do rabicho | Qtd. | Onde |
 |---|---:|---|
 | Mini-Fit Jr. 12 vias 5569-12A2 + 39-01-2120 | 2 | J1 e J4 |
-| Mini-Fit Jr. 6 vias 5569-06A2 + 39-01-2060 | 1 | J2 |
-| Mini-Fit Jr. 4 vias 5569-04A2 + 39-01-2040 | 2 | J5 e J7 |
-| Micro-Fit 3.0 6 vias 43045-0600 + 43025-0600 | 3 | J6, J10 e J12 |
-| Micro-Fit 3.0 4 vias 43045-0400 + 43025-0400 | 2 | J9 e J11 |
-| Micro-Fit 3.0 2 vias 43045-0200 + 43025-0200 | 3 | J8, J13 e J14 |
-| Terminais Mini-Fit Jr. | conforme o pino | selecionar por bitola e isolação; HCS nos pinos de potência |
-| Terminais Micro-Fit 43030-0007, 20–24 AWG | conforme o pino | fios de até 0,5 mm² com isolação compatível |
-| Terminais Micro-Fit 43030-0038, 0,75 mm² | conforme o pino | confecção local com ferramenta compatível ou rabichos pré-crimpados |
+| Mini-Fit Jr. 6 vias 5569-06A2 + 39-01-2060 | 2 | J2 e J10 |
+| Mini-Fit Jr. 4 vias 5569-04A2 + 39-01-2040 | 4 | J5, J7, J9 e J11 |
+| Mini-Fit Jr. 2 vias 5569-02A2 + 39-01-2020 | 3 | J8, J13 e J14 |
+| Micro-Fit 3.0 6 vias 43045-0600 + 43025-0600 | 2 | J6 e J12 (só o rabicho interno do M12 da rede CAN) |
+| Terminais Mini-Fit Jr. | conforme o pino | fio de 0,5 a 1,3 mm² (16–24 AWG) conforme o terminal; HCS (16 AWG) nos pinos de potência |
+| Terminais Micro-Fit 43030-0007, 20–24 AWG | 8 | rabichos dos M12 (fio fino) |
 | Contrapartes dos conectores da moto e prensa-cabos | medir na moto | farol, posição, punhos e setas; conferir trava, chave e tamanho do inserto |
 
 O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação e como selecionar a isolação. A compra de pares Deutsch para os componentes depende de quais conectores existentes precisam de substituição.

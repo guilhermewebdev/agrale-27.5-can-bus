@@ -54,11 +54,11 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | painel | X_ALERTA DT04-2P | luz de alerta (+ ACC_F, − alerta) |
 | frente | J5 Mini-Fit Jr. 4 vias | tronco: FRENTE_12V, GND, corta-corrente |
 | frente | J7 Mini-Fit Jr. 4 vias | farol alto/baixo |
-| frente | J8 Micro-Fit 3.0 2 vias | luz de posição |
-| frente | J9 / J10 Micro-Fit 3.0 4 / 6 vias | punho esquerdo |
-| frente | J11 Micro-Fit 3.0 4 vias | punho direito |
+| frente | J8 Mini-Fit Jr. 2 vias | luz de posição |
+| frente | J9 / J10 Mini-Fit Jr. 4 / 6 vias | punho esquerdo |
+| frente | J11 Mini-Fit Jr. 4 vias | punho direito |
 | frente | J12 M12 5 pinos → Micro-Fit 3.0 6 vias | cabo CAN |
-| frente | J13 / J14 Micro-Fit 3.0 2 vias | setas dianteiras esquerda / direita |
+| frente | J13 / J14 Mini-Fit Jr. 2 vias | setas dianteiras esquerda / direita |
 
 Os conectores Molex ficam dentro das caixas. Os rabichos dos componentes atravessam prensa-cabos e terminam nas contrapartes dos conectores existentes. O M12 do CAN fica na parede e usa um rabicho interno curto. Veja o guia do chicote para pinagem e crimpagem.
 

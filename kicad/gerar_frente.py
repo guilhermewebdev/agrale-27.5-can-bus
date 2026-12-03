@@ -44,14 +44,14 @@ comp("J5", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): tron
     "1": "FRENTE_12V", "2": "GND", "3": "CDI_CORTE"})
 # Farol, setas e punhos ligam à caixa por rabichos; o corta-corrente só atravessa a placa.
 comp("J7", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): farol", 0, 0, {"1": "FAROL_ALTO", "2": "GND", "3": "FAROL_BAIXO"})
-comp("J8", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: luz de posição", 0, 0, {"1": "GND", "2": "POSICAO"})
-comp("J9", "Connector_Generic:Conn_01x03", "Micro-Fit 3.0 4 vias (3 usadas): punho esquerdo", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
-comp("J10", "Connector_Generic:Conn_01x06", "Micro-Fit 3.0 6 vias: punho esquerdo", 0, 0, {
+comp("J8", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: luz de posição", 0, 0, {"1": "GND", "2": "POSICAO"})
+comp("J9", "Connector_Generic:Conn_01x03", "Mini-Fit Jr. 4 vias (3 usadas): punho esquerdo", 0, 0, {"1": "ACC_F", "2": "ACC_F", "3": "ACC_F"})
+comp("J10", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: punho esquerdo", 0, 0, {
     "1": None, "2": "SEL_ALTO", "3": "SW_SETA_D", "4": "SW_SETA_E", "5": "ACC_F", "6": "SW_BUZINA"})
-comp("J11", "Connector_Generic:Conn_01x04", "Micro-Fit 3.0 4 vias: punho direito", 0, 0, {
+comp("J11", "Connector_Generic:Conn_01x04", "Mini-Fit Jr. 4 vias: punho direito", 0, 0, {
     "1": "ACC_F", "2": "FREIO_D", "3": "GND", "4": "CDI_CORTE"})
-comp("J13", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: seta dianteira esquerda", 0, 0, {"1": "SETA_E", "2": "GND"})
-comp("J14", "Connector_Generic:Conn_01x02", "Micro-Fit 3.0 2 vias: seta dianteira direita", 0, 0, {"1": "SETA_D", "2": "GND"})
+comp("J13", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira esquerda", 0, 0, {"1": "SETA_E", "2": "GND"})
+comp("J14", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira direita", 0, 0, {"1": "SETA_D", "2": "GND"})
 comp("J12", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (4 usadas): rabicho do conector M12 da rede CAN", 0, 0, {
     "1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
 comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
