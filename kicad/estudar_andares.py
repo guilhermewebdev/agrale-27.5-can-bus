@@ -1,7 +1,7 @@
 """Gera quatro estudos mecânicos KiCad sem trilhas e lista as redes entre andares.
 
 Executar depois de gerar.py. A área de interligação é uma reserva mecânica. Os
-arquivos de estudo não têm conector entre andares, furação ou dados de fabricação.
+arquivos de estudo usam pinos genéricos para avaliar a interligação e não têm furação de fixação ou dados de fabricação.
 """
 import csv
 import json
@@ -156,13 +156,30 @@ def gerar(placa):
             refs[ref].SetOrientationDegrees(angulo)
             refs[ref].SetPosition(vetor(x + MARGEM, y + MARGEM + INTERLIGACAO[1] + FOLGA))
         retangulo(b, pcbnew.Edge_Cuts, 0, 0, largura, altura_andar)
-        x, y = (largura - INTERLIGACAO[0]) / 2, MARGEM
-        retangulo(b, pcbnew.F_Fab, x, y, x + INTERLIGACAO[0], y + INTERLIGACAO[1])
+        if len(redes) > 24:
+            raise ValueError("A interligação preliminar de 24 vias não comporta todas as redes")
+        con = pcbnew.FootprintLoad(gerar_pcb.LIB, "PinHeader_2x12_P2.54mm_Vertical")
+        if con is None:
+            raise RuntimeError("Footprint de pinos ausente. Execute gerar.py para preparar a biblioteca.")
+        con.SetReference("J900")
+        con.SetValue("INTERLIGACAO PRELIMINAR 2x12")
+        con.SetFPID(pcbnew.LIB_ID("Agrale", "PinHeader_2x12_P2.54mm_Vertical"))
+        b.Add(con)
+        con.SetOrientationDegrees(90)
+        caixa = con.GetBoundingBox(False)
+        pos = con.GetPosition()
+        x = (largura - pcbnew.ToMM(caixa.GetWidth())) / 2
+        y = MARGEM
+        con.SetPosition(vetor(x + pcbnew.ToMM(pos.x - caixa.GetLeft()), y + pcbnew.ToMM(pos.y - caixa.GetTop())))
+        for pad in con.Pads():
+            numero = int(pad.GetNumber())
+            if numero <= len(redes):
+                pad.SetNet(b.FindNet(redes[numero - 1][0]))
         b.Save(str(pasta / f"{nome}.kicad_pcb"))
     with (pasta / "redes-entre-andares.tsv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, delimiter="\t")
-        w.writerow(("rede", "terminais na potência", "terminais na lógica"))
-        w.writerows(redes)
+        w.writerow(("pino J900", "rede", "terminais na potência", "terminais na lógica"))
+        w.writerows((i, *rede) for i, rede in enumerate(redes, 1))
     print(f"{placa.titulo}: estudo {largura:.1f} × {altura:.1f} mm; "
           f"{len(grupos[0])}/{len(grupos[1])} componentes, {len(redes)} redes entre andares")
 

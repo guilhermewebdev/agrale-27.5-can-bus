@@ -19,6 +19,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(AQUI, "Agrale.pretty")
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
+    "PinHeader_2x12_P2.54mm_Vertical": "Connector_PinHeader_2.54mm",
     "R_Array_Convex_4x0402": "Resistor_SMD", "SOT-363_SC-70-6": "Package_TO_SOT_SMD",
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "R_0603_1608Metric": "Resistor_SMD", "C_0603_1608Metric": "Capacitor_SMD", "LED_0603_1608Metric": "LED_SMD",

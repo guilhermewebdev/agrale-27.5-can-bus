@@ -16,7 +16,7 @@ Imagens da placa (topo, baixo, 3D e trilhas em `kicad/renders`): `./kicad/render
 
 Imagens do estudo de dois andares: `./kicad/renderizar.sh --andares` e [galeria dos quatro andares](kicad/visualizar_andares.html).
 
-Estudo mecânico em dois andares: `./ferramentas.sh python3 kicad/estudar_andares.py`, depois de gerar a biblioteca de footprints com `gerar.py`. Os arquivos de posicionamento e as redes que cruzam entre os andares saem em `kicad/.rota/andares/`. O retângulo na camada F.Fab reserva 32 × 10 mm para a interligação. As medidas são dos contornos das PCBs. A caixa, a saída e curvatura dos cabos, o conector entre placas e os espaçadores precisam ser definidos antes do roteamento.
+Estudo mecânico em dois andares: `./ferramentas.sh python3 kicad/estudar_andares.py`, depois de gerar a biblioteca de footprints com `gerar.py`. Os arquivos de posicionamento e as redes que cruzam entre os andares saem em `kicad/.rota/andares/`. O footprint J900 representa uma interligação preliminar de 24 pinos com pinagem no arquivo TSV. É preciso definir o par macho e fêmea, fixação, altura entre placas e capacidade de corrente. As medidas são dos contornos das PCBs. A caixa, a saída e curvatura dos cabos, o conector entre placas e os espaçadores precisam ser definidos antes do roteamento.
 
 Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das placas): `./ferramentas.sh python3 simulacao/simular.py` → `simulacao/RESULTADOS.md` e gráficos em `simulacao/resultados/`.
 
