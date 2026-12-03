@@ -411,7 +411,7 @@ def refs_de_cima(blocos_fn, tabela):
     """Peças do andar de cima: os blocos de ANDAR_DE_CIMA. Os conectores do chicote ficam todos no andar de baixo, numa
     placa só (as placas podem ficar bem próximas e nenhum plugue fica do outro lado)."""
     cima = {r if isinstance(r, str) else r[0] for _, col in blocos_fn() for linha in col for t, _, rs in linha
-            if t in ANDAR_DE_CIMA for r in rs}
+            if t in ANDAR_DE_CIMA for r in rs} | set(getattr(tabela, "sobem", ()))
     conectores = [r for _, col in blocos_fn() for linha in col for t, _, rs in linha if t in ("CHICOTE", "CHICOTE D") for r in rs]
     por_rede = {}
     for c in tabela:
@@ -530,6 +530,9 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  principal=["BAT+", "IGN", "FRENTE_12V"],
                  potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
+# a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
+# que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
+g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
 interligar(g.PCB, blocos)
 
 
@@ -703,6 +706,34 @@ def gerar(P=TRASEIRA, folga=1.2):
         principal = min(variantes, key=lambda v: v["w"] * v["h"])
         return dict(principal, variantes=variantes)
 
+    def encaixe(bls, W, ceu, obst):
+        """Como skyline, mas com obstáculos soltos no meio da placa (x0, y0, x1, y1): cada bloco vai para o ponto
+        livre mais alto (e mais à esquerda) que não encosta em nada já colocado."""
+        G_ = 1.5
+        rects = [(x_, 0.0, x_ + w_, yl) for x_, w_, yl in ceu if yl > 1e-6] + [(a_ - G_, b_ - G_, c_ + G_, d_ + G_) for a_, b_, c_, d_ in obst]
+        pos = []
+        for b0 in bls:
+            melhor = None
+            for b in b0.get("variantes", [b0]):
+                xs = {0.0} | {r[2] for r in rects} | {r[0] - b["w"] for r in rects}
+                ys = {0.0} | {r[3] for r in rects}
+                for x in xs:
+                    if x < -1e-6 or x + b["w"] > W + 1e-6:
+                        continue
+                    for y in sorted(ys):
+                        if all(x + b["w"] <= r[0] + 1e-6 or x >= r[2] - 1e-6 or y + b["h"] <= r[1] + 1e-6 or y >= r[3] - 1e-6
+                               for r in rects):
+                            chave = (round(y + b["h"], 3), round(y, 3), x)
+                            if melhor is None or chave < melhor[0]:
+                                melhor = (chave, x, y, b)
+                            break
+            if melhor is None:
+                return None
+            _, x, y, b = melhor
+            pos.append((b, x, y))
+            rects.append((x, y, x + b["w"], y + b["h"] + G_))
+        return pos, max([y + b["h"] for b, x, y in pos] + [0.0])
+
     def skyline(bls, W, ceu=None):
         """Encaixa os blocos (ordem dada) na largura W, sempre no ponto mais alto livre (estilo Tetris).
         ceu: perfil inicial [(x, largura, y livre)] (áreas já ocupadas junto da borda de cima)."""
@@ -755,9 +786,15 @@ def gerar(P=TRASEIRA, folga=1.2):
             for t, _, rs in linha:
                 if t in ("CHICOTE", "CHICOTE D"):
                     continue
-                tem_modulo = any(por_ref[r if not isinstance(r, tuple) else r[0]]["lib"].startswith("RF_Module:ESP32") for r in rs)
-                b = bloco_modulo(t, rs) if tem_modulo else bloco(t, rs)
-                blocos_and["cima" if t in ANDAR_DE_CIMA else "baixo"].append(b)
+                nome_r = lambda r: r if not isinstance(r, tuple) else r[0]
+                partes = {"cima": [r for r in rs if nome_r(r) in fc], "baixo": [r for r in rs if nome_r(r) in fb]}
+                principal_f = max(partes, key=lambda f_: len(partes[f_]))
+                for f_, rs_f in partes.items():         # um bloco pode ficar dividido entre os andares
+                    if not rs_f:
+                        continue
+                    t_f = t if f_ == principal_f else (t + " (entrada)")
+                    tem_modulo = any(por_ref[nome_r(r)]["lib"].startswith("RF_Module:ESP32") for r in rs_f)
+                    blocos_and[f_].append(bloco_modulo(t_f, rs_f) if tem_modulo else bloco(t_f, rs_f))
     blocos_and["baixo"].sort(key=lambda b: -b["h"])
     blocos_and["cima"].sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o módulo primeiro: fica na borda de cima
     ordens = {f: [sorted(bs, key=lambda b: (not b.get("modulo"), ch(b))) for ch in
@@ -790,7 +827,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                            bloco_conectores("CHICOTE", list(baixo_rs), "B", furo))
     opcoes = {f: list(distribuicoes(con[f], f == "baixo")) for f in con}
 
-    def andar(f, Wt, hx=None, furos_topo=None):
+    def andar(f, Wt, hx=None, furos_topo=None, obst=()):
         """Disposições do andar f na largura Wt, da mais baixa para a mais alta: [(altura, disposição)].
         Encaixe na largura toda: as colunas de conectores das laterais, a interligação e (em cima) o módulo entram como
         obstáculos presos à borda de cima, então os blocos podem descer por baixo de uma coluna curta; a fileira de
@@ -858,7 +895,7 @@ def gerar(P=TRASEIRA, folga=1.2):
             r = None
             for ordem in ordens[f]:                        # algumas ordens de encaixe; fica a mais baixa
                 ordem = [b_ for b_ in ordem if not b_.get("modulo")] if f == "cima" else ordem
-                ri = skyline(ordem, Wt, ceu)
+                ri = encaixe(ordem, Wt, ceu, obst) if obst else skyline(ordem, Wt, ceu)
                 if ri and (r is None or ri[1] < r[1] - 1e-6):
                     r = ri
             if not r:
@@ -881,6 +918,16 @@ def gerar(P=TRASEIRA, folga=1.2):
             res.append((L, dict(e=e, d=d, b=bb, bx=bx, pos=pos, Hc=Hc, hx=hx_f, L=L, W=Wt, furos_topo=ft)))
         res.sort(key=lambda x: x[0])
         return res
+    def vagas_de(db, Wt):
+        """Vagas de furo do andar de baixo (entre os conectores), vistas por cima: no andar de cima viram obstáculos,
+        para cada uma ser furo das duas placas."""
+        v = []
+        for blk, bx_, by_ in ((db["e"], 0.0, 0.0), (db["d"], (Wt - db["d"]["w"]) if db["d"] else 0.0, 0.0),
+                              (db["b"], db["bx"], db["L"] - db["b"]["h"] if db["b"] else 0.0)):
+            for hx_, hy_ in (blk or {}).get("furos", []):
+                x_, y_ = Wt - (bx_ + hx_), by_ + hy_
+                v.append((x_ - 4.0, y_ - 4.0, x_ + 4.0, y_ + 4.0))
+        return v
     melhor = None
     for k in range(60):
         Wt = 30 + 1.5 * k
@@ -890,7 +937,7 @@ def gerar(P=TRASEIRA, folga=1.2):
             if chave_h in vistos or len(vistos) >= 6:
                 continue
             vistos.add(chave_h)
-            rc = andar("cima", Wt, db["hx"], db["furos_topo"])
+            rc = andar("cima", Wt, db["hx"], db["furos_topo"], vagas_de(db, Wt))
             if not rc:
                 continue
             Lc, dc = rc[0]
@@ -907,7 +954,7 @@ def gerar(P=TRASEIRA, folga=1.2):
     # o andar de cima pode ficar menor que o de baixo: a menor área que cabe na altura da caixa, com a interligação
     # no mesmo lugar
     for Wu in [Wt - 1.0 * k for k in range(1, int(Wt / 2))]:
-        for Lu, dc in andar("cima", Wu, disp_c["hx"], disp_c["furos_topo"]):
+        for Lu, dc in andar("cima", Wu, disp_c["hx"], disp_c["furos_topo"], vagas_de(disp_b, Wt)):
             if Lu <= Ltot + 1e-6 and Wu * Lu < disp_c["W"] * disp_c["L"] - 1e-6:
                 disp_c = dc
     print(f"  ({P.titulo}: {Wt:.0f} × {Ltot:.0f} mm de área útil; conectores embaixo {con['baixo']}, em cima {con['cima']})")

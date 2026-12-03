@@ -319,8 +319,12 @@ def placa():
 
 
 import gerar_pcb as _gp  # noqa: E402
+# a fonte de 5 V sobe para o andar de cima; o diodo de entrada (D1) e o supressor de surto (D9) ficam embaixo, junto da
+# entrada de 12 V: só o +12F (já protegido por D1, baixa corrente) passa pela interligação
+ORIG.sobem = {r for _, col in _blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs} - {"D1", "D9"}
 _gp.interligar(ORIG, _blocos)
-FRENTE = g.Tabela(dict(c, ref=N(c["ref"])) for c in ORIG)   # tabela do projeto (placa, verificação, fabricação)
+FRENTE = g.Tabela(dict(c, ref=N(c["ref"])) for c in ORIG)
+FRENTE.sobem = {N(r) for r in ORIG.sobem}   # tabela do projeto (placa, verificação, fabricação)
 _REF = re.compile(r"\b(U|Q|R|D|C)(\d+)\b")
 NOTA = _REF.sub(lambda m: N(m.group(0)), NOTA)
 PENDENCIAS = [_REF.sub(lambda m: N(m.group(0)), p) for p in PENDENCIAS]

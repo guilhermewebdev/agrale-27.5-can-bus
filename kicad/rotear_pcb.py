@@ -150,6 +150,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     gerar_pcb.plano_gnd(board, gnd)
     board.Save(PLACA)
     gerar_pcb.preencher(PLACA)
+    limpar_pelo_drc(PLACA)
     trilhas = [t for t in board.GetTracks()]
     vias = sum(1 for t in trilhas if t.GetClass() == "PCB_VIA")
     arq = os.path.join(ROTA, chave + ".log")
@@ -196,6 +197,48 @@ def pontes_usb(board):
                 t.SetNet(pads[p1].GetNet())
                 t.SetLocked(True)
                 board.Add(t)
+
+
+def limpar_pelo_drc(placa):
+    """Segunda passada: apaga as pontas de trilha que o próprio DRC do KiCad acusa como soltas (a limpeza acima às vezes
+    acha que a ponta encosta em outra trilha) e preenche o plano de novo."""
+    import re
+    rpt = os.path.join(ROTA, os.path.basename(placa) + ".soltas.rpt")
+    copia = placa + ".antes"
+
+    def sem_ligacao(txt):
+        m = re.search(r"Found (\d+) unconnected", txt)
+        return int(m.group(1)) if m else 0
+    antes = None
+    for _ in range(3):
+        subprocess.run(["kicad-cli", "pcb", "drc", "-o", rpt, placa], capture_output=True)
+        txt = open(rpt, encoding="utf-8").read() if os.path.exists(rpt) else ""
+        if antes is not None and sem_ligacao(txt) > antes:      # apagar desligou algo: volta como estava
+            shutil.move(copia, placa)
+            return
+        antes = sem_ligacao(txt)
+        shutil.copy(placa, copia)
+        pontos = [(float(x), float(y)) for x, y in
+                  re.findall(r"\[track_dangling\][^\n]*\n[^\n]*\n\s*@\(([-\d.]+) mm, ([-\d.]+) mm\)", txt)]
+        if not pontos:
+            os.remove(copia)
+            return
+        board = pcbnew.LoadBoard(placa)
+        for t in list(board.GetTracks()):
+            if t.GetClass() == "PCB_VIA":
+                continue
+            if any(any(abs(pcbnew.ToMM(q.x) - x) < 0.01 and abs(pcbnew.ToMM(q.y) - y) < 0.01 for q in (t.GetStart(), t.GetEnd()))
+                   or t.HitTest(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))) for x, y in pontos):
+                if t.GetLength() < pcbnew.FromMM(2.0):     # só pedaços curtos: nunca uma ligação de verdade
+                    board.Remove(t)
+        board.BuildListOfNets()
+        board.BuildConnectivity()
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())   # mesma placa já carregada (recarregar o arquivo no mesmo processo falha)
+        board.Save(placa)
+        import gerar_pcb
+        gerar_pcb.ordenar_footprints(placa)
+    if os.path.exists(copia):
+        os.remove(copia)
 
 
 def remover_pontas_soltas(board):
@@ -265,12 +308,12 @@ def drc(P):
         tipos[t] = tipos.get(t, 0) + 1
     desc = re.search(r"Found (\d+) unconnected", txt)
     par = re.search(r"Found (\d+) Footprint errors", txt)
-    cosm = {"silk_overlap", "silk_over_copper", "silk_edge_clearance"}
+    cosm = {"silk_overlap", "silk_over_copper", "silk_edge_clearance", "track_dangling"}   # avisos (o KiCad os classifica assim)
     graves = {k: v for k, v in tipos.items() if k not in cosm}
     shutil.rmtree(tmp, ignore_errors=True)
     aprovado = not graves and bool(desc and desc.group(1) == "0" and par and par.group(1) == "0")
     return aprovado, (f"{'sem erros elétricos' if not graves else 'ERROS ' + str(graves)}; pads sem ligação: {desc.group(1) if desc else '?'}; "
-            f"diferenças placa × esquema: {par.group(1) if par else '?'}; avisos de serigrafia: {sum(v for k, v in tipos.items() if k in cosm)}")
+            f"diferenças placa × esquema: {par.group(1) if par else '?'}; avisos (serigrafia, pontas soltas): {sum(v for k, v in tipos.items() if k in cosm)}")
 
 
 if __name__ == "__main__":
