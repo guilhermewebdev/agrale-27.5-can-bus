@@ -22,7 +22,7 @@ LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C5348
         "ESP32-S3-WROOM-1": "C2913202", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
-MPN = {"YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
+MPN = {"BTS7008-2EPA": "BTS7008-2EPA", "PCA9685PW": "PCA9685PW,118", "TCA9555PWR": "TCA9555PWR", "TPS3823-33": "TPS3823-33DBVR", "BCP56": "BCP56,115", "AO3401A": "AO3401A", "YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
        "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1-N8", "AP2112K-3.3": "AP2112K-3.3",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
@@ -54,7 +54,8 @@ def especificacao(c, fp):
             return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
         return f"Resistor {tam} {val} 1 %; conferir potência pelo circuito e pelo tamanho"
     if lib == "C":
-        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R"}[val]
+        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 50 V X7R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R",
+             "47nF": "47 nF 50 V X7R", "220pF": "220 pF 50 V C0G"}.get(val, f"{val} 50 V X7R")
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "YC164": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 1206 (4 × 0603, passo 0,8 mm: dá para soldar à mão)",
@@ -62,10 +63,14 @@ def especificacao(c, fp):
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A", "LED": "LED verde 0603",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
-        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0603", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
+        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0603", "D_Zener": f"Zener {val} (500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14",
         "BTG7007A-1EPW": "Fusível eletrônico Infineon PROFET Wire Guard BTG7007A-1EPW (XUMA2 de preferência; conferir estoque), PG-TSDSO-14",
-        "Polyfuse": "Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
+        "Polyfuse": ("Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)" if val.startswith("0.5A") else f"Fusível rearmável PTC 1812 {val}"),
+        "BTS7008-2EPA": "Chave automotiva dupla Infineon BTS7008-2EPA (2 × 7,5 A), PG-TSDSO-14",
+        "PCA9685PW": "Gerador de PWM I²C de 16 canais NXP PCA9685PW, TSSOP-28", "TCA9555PWR": "Expansor I²C de 16 pinos TI TCA9555PWR, TSSOP-24",
+        "BCP56": "Transistor NPN BCP56 (1 A, 80 V), SOT-223", "AO3401A": "MOSFET P AO3401A, SOT-23",
+        "TPS3823-33": "Supervisor com cão de guarda TI TPS3823-33DBVR, SOT-23-5", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
         "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
@@ -77,7 +82,7 @@ def especificacao(c, fp):
         "L": "Indutor 10 µH ≥ 1 A, 4 × 4 mm (Sunlord SWPA4020S100MT ou equivalente)", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",
         "USB_C_Receptacle_USB2.0_16P": "Conector USB-C 16 pinos, XKB U262-161N-4BVC11; confirmar orientação na caixa", "MMBT3904": "Transistor NPN MMBT3904, SOT-23",
-    }.get(lib, val) if lib != "D_TVS" else f"TVS {val}, SMB (DO-214AA)"
+    }.get(lib, val) if lib != "D_TVS" else (f"TVS {val}, SOD-123F" if fp == "D_SOD-123F" else f"TVS {val}, SMB (DO-214AA)")
 
 
 def gerar(P=None):

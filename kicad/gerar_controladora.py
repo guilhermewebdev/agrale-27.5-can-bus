@@ -46,9 +46,10 @@ def simbolo(nome, ref, largura, esquerda, direita):
 
 
 # BTS7008-2EPA (folha de dados rev. 1.20): 1 GND, 2 IN0, 3 DEN, 4 IS, 5 DSEL, 6 IN1, 7/11 n.c., 12-14 OUT0, 8-10 OUT1,
-# pad exposto = VS. Os pinos de cada saída são desenhados todos (o KiCad exige) e ligados à mesma rede.
+# pad exposto = VS. Os pinos de cada saída são desenhados todos (o KiCad exige) e ligados à mesma rede. O 11 (sem ligação
+# interna) fica de fora: no footprint ele ficaria a 0,2 mm das saídas, menos que a folga das trilhas de potência.
 g.CUSTOM["BTS7008-2EPA"] = simbolo("BTS7008-2EPA", "U", 15.24,
-                                   [("2", "IN0"), ("6", "IN1"), ("3", "DEN"), ("5", "DSEL"), ("4", "IS"), ("1", "GND"), ("7", "NC"), ("11", "NC")],
+                                   [("2", "IN0"), ("6", "IN1"), ("3", "DEN"), ("5", "DSEL"), ("4", "IS"), ("1", "GND"), ("7", "NC")],
                                    [("15", "VS"), ("12", "OUT0"), ("13", "OUT0"), ("14", "OUT0"), ("8", "OUT1"), ("9", "OUT1"), ("10", "OUT1")])
 # supervisor com cão de guarda TPS3823-33 (SOT-23-5): 1 RESET, 2 GND, 3 MR, 4 WDI, 5 VDD
 g.CUSTOM["TPS3823-33"] = simbolo("TPS3823-33", "U", 10.16, [("4", "WDI"), ("3", "MR"), ("2", "GND")], [("5", "VDD"), ("1", "RESET")])
@@ -171,7 +172,7 @@ for k in range(4):
     u, a, b = f"U{10 + k}", 2 * k + 1, 2 * k + 2
     base = 20 + 10 * k
     pinos = {"1": f"{u}_GND", "2": f"POT{a}_IN", "6": f"POT{b}_IN", "3": f"{u}_DEN", "5": f"{u}_DSEL", "4": f"{u}_IS",
-             "7": None, "11": None, "15": "VBAT"}
+             "7": None, "15": "VBAT"}
     pinos.update({n: f"POT{a}" for n in ("12", "13", "14")})
     pinos.update({n: f"POT{b}" for n in ("8", "9", "10")})
     c(u, "Agrale:BTS7008-2EPA", "BTS7008-2EPA", pinos, pegada="Infineon_PG-TSDSO-14-22_DuasSaidas")
@@ -207,9 +208,8 @@ for n in range(1, N_SIN + 1):            # o resto de cada canal fica no andar d
     s = f"SIN{n}"
     b = 100 + 20 * n                     # 20 números por canal: nenhum se repete
     # saída para o negativo (PWM pelo PCA9685)
-    c(f"Q{b}", "Transistor_FET:AO3400A", "AO3400A", {"1": f"BX{n}_G", "2": "GND", "3": s})
-    R(f"R{b}", "100", f"BX{n}_PWM", f"BX{n}_G")
-    R(f"R{b + 1}", "100k", f"BX{n}_G", "GND")
+    # (o PCA9685 liga com as saídas em nível baixo e aciona o gate direto: sem resistores)
+    c(f"Q{b}", "Transistor_FET:AO3400A", "AO3400A", {"1": f"BX{n}_PWM", "2": "GND", "3": s})
     # pull-up para 3,3 V (sensores contra o chassi: NTC, boia, chaves); o diodo protege o 3,3 V dos 12 V do fio
     c(f"Q{b + 1}", "Transistor_FET:AO3401A", "AO3401A", {"1": f"PU{n}_CMD", "2": "+3V3", "3": f"PU{n}_D"})
     R(f"R{b + 2}", "100k", "+3V3", f"PU{n}_CMD")
@@ -232,7 +232,7 @@ for n in range(1, N_SIN + 1):            # o resto de cada canal fica no andar d
     if n in (3, 4):                      # resistência virtual (mostrador de boia/temperatura)
         c(f"U{b}", "Amplifier_Operational:MCP6001-OT", "MCP6001", {"1": f"RV{n}_B", "2": "GND", "3": f"RV{n}_SET", "4": f"RV{n}_E", "5": "+5V"})
         R(f"R{b + 8}", "1k", f"RV{n}_B", f"RV{n}_BB")
-        c(f"Q{b + 3}", "Transistor_BJT:BCP56", "BCP56", {"1": f"RV{n}_BB", "2": s, "3": f"RV{n}_E", "4": None})   # aba = pino 2 no footprint
+        c(f"Q{b + 3}", "Transistor_BJT:BCP56", "BCP56", {"1": f"RV{n}_BB", "2": s, "3": f"RV{n}_E", "4": s}, pegada="SOT-223-3_TabPin4")
         R(f"R{b + 9}", "2.2 1% 0.5W", f"RV{n}_E", "GND")                 # corrente = ajuste / 2,2 Ω (até ~0,2 A)
         R(f"R{b + 10}", "10k", f"RV{n}_PWM", f"RV{n}_F")                  # PWM do PCA9685 filtrado
         C(f"C{b + 1}", "1µF", f"RV{n}_F", "GND")
@@ -386,7 +386,16 @@ def footprint_duas_saidas():
     for n in ("9", "13"):
         var, k = re.subn(r'(\(pad "%s" smd rect\s*\(at [^)]*\)\s*\(size [\d.]+ )0\.45\)' % n, r'\g<1>1.75)', var)
         assert k == 1, f"pad {n} do TSDSO não encontrado"
+    var, k = re.subn(r'\t\(pad "11" smd .*?\n\t\)\n', '', var, count=1, flags=re.S)   # 11: sem ligação interna
+    assert k == 1, "pad 11 do TSDSO não encontrado"
     open(os.path.join(gp.LIB, "Infineon_PG-TSDSO-14-22_DuasSaidas.kicad_mod"), "w", encoding="utf-8").write(var)
+    # SOT-223 com a aba numerada como pino 4 (o símbolo do BCP56 tem o coletor no 2 e na aba, 4)
+    orig = open(os.path.join(gp.LIB, "SOT-223-3_TabPin2.kicad_mod"), encoding="utf-8").read()
+    var = orig.replace('(footprint "SOT-223-3_TabPin2"', '(footprint "SOT-223-3_TabPin4"', 1)
+    pads = list(re.finditer(r'\(pad "2" smd \w+\s*\(at [^)]*\)\s*\(size ([\d.]+) ([\d.]+)\)', var))
+    aba = max(pads, key=lambda m: float(m.group(1)) * float(m.group(2)))     # o pad "2" maior é a aba
+    var = var[:aba.start()] + aba.group(0).replace('(pad "2"', '(pad "4"', 1) + var[aba.end():]
+    open(os.path.join(gp.LIB, "SOT-223-3_TabPin4.kicad_mod"), "w", encoding="utf-8").write(var)
 
 
 def placa():
@@ -397,7 +406,7 @@ def placa():
         gp.FIOS_N.setdefault(f"_ctrl{n}", n)
         gp.FIOS.setdefault(f"_ctrl{n}", nome)
     P = gp.Placa(PROJETO, PASTA, T, RAIZ, F_PCB, blocos_pcb, ("J1", "3"), "Controladora",
-                 principal=["VBAT"] + [f"POT{k}" for k in range(1, 9)], potencia=["+12F", "BUCK_IN"],
+                 principal=["VBAT"], potencia=[f"POT{k}" for k in range(1, 9)] + ["+12F", "BUCK_IN"],   # saídas: 1 mm (~3 A)
                  folha_nome=FOLHA, sch=os.path.join(PASTA, PROJETO + ".kicad_sch"), radio=True, folha_arq=ARQ)
     P.dir_projeto, P.projeto = PASTA, PROJETO
     P.camadas = 4                      # plano de terra interno: leituras analógicas, ruído, calor (CONTROLADORA.md)
