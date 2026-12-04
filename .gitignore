@@ -27,3 +27,4 @@ simulacao/RESULTADOS.md
 mecanica/*/saida/
 firmware/target/
 firmware/.cargo-cache/
+firmware/web/dist/

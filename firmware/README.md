@@ -27,6 +27,16 @@ estator e CDI. Dá para provocar curtos em qualquer rede do chicote, falhas do r
 Os limites de corrente das PROFET em `bench/src/topology.rs` são **provisórios** até a conferência no datasheet; os
 três testes de seletividade em curto ficam `#[ignore]` até lá.
 
+## Protoboard visual (local, sem serviço externo)
+
+```sh
+firmware/web/build_page.sh        # gera firmware/web/dist/breadboard.html (abre direto no navegador, file://)
+```
+
+A página roda a bancada inteira em WebAssembly: chave, motor, punhos, marchas, temperatura, boia, falhas do
+regulador e do óleo; lâmpadas acesas por região com tensão e corrente; tensões de todas as redes do chicote (clique
+numa rede para provocar um curto com a massa); diagnóstico do firmware e proteções desarmadas.
+
 ## Testes
 
 ```sh

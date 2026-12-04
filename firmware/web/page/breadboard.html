@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agrale 27.5 — virtual bench</title>
+<style>
+  :root { --bg:#14171c; --panel:#1d2128; --line:#2c323c; --text:#d8dde5; --muted:#8a93a0; --accent:#4fa3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.35 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:16px; margin:0; }
+  header .clock { color:var(--muted); font-variant-numeric:tabular-nums; }
+  main { display:grid; grid-template-columns:280px 1fr 300px; gap:12px; padding:12px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:4px 0 8px; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
+  .ctl input[type=range] { width:130px; }
+  .ctl output { width:58px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+  button, select { background:#262b34; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 9px; cursor:pointer; }
+  button.on { background:var(--accent); color:#06121f; border-color:var(--accent); }
+  .seg button { border-radius:0; margin-left:-1px; }
+  .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
+  .regions { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .lamps { display:flex; flex-wrap:wrap; gap:8px; }
+  .lamp { width:118px; padding:6px; border-radius:8px; background:#171a20; border:1px solid var(--line); text-align:center; font-size:12px; }
+  .bulb { width:30px; height:30px; border-radius:50%; margin:2px auto 4px; background:#2a2f37; transition:background .05s, box-shadow .05s; }
+  .lamp .amps { color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+  .nets { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px; max-height:300px; overflow:auto; }
+  .net { display:flex; justify-content:space-between; gap:6px; padding:3px 6px; border-radius:4px; cursor:pointer; font-size:12px; background:#171a20; }
+  .net:hover { outline:1px solid var(--accent); }
+  .net.short { background:#4a1717; outline:1px solid #e5484d; }
+  .net .bar { flex:1; align-self:center; height:4px; background:#2a2f37; border-radius:2px; overflow:hidden; }
+  .net .bar i { display:block; height:100%; background:var(--accent); }
+  .kv { display:grid; grid-template-columns:1fr auto; gap:3px 10px; font-variant-numeric:tabular-nums; }
+  .kv span:nth-child(odd) { color:var(--muted); }
+  .warn { color:#e5484d; } .ok { color:#46a758; }
+  ul { margin:4px 0; padding-left:18px; } li { margin:2px 0; }
+  .hint { color:var(--muted); font-size:12px; }
+  .gauge { height:10px; background:#2a2f37; border-radius:5px; overflow:hidden; margin-top:4px; }
+  .gauge i { display:block; height:100%; background:#e8a33b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agrale 27.5 — virtual bench</h1>
+  <span class="clock" id="clock">loading…</span>
+  <span class="hint">harness + front box + rear box + ESP32 running the real firmware, simulated locally</span>
+</header>
+<main>
+  <section id="controls">
+    <h2>Rider</h2>
+    <div class="ctl">Ignition <button data-toggle="1">off</button></div>
+    <div class="ctl">Engine <button data-toggle="2">start</button></div>
+    <div class="ctl">Kill switch <button data-toggle="10">run</button></div>
+    <div class="ctl">RPM <input type="range" min="0" max="9000" step="100" value="3000" data-range="3"><output></output></div>
+    <div class="ctl">Gear <select data-select="11"><option value="0">N</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div class="ctl">Headlight <button data-toggle="5">low</button></div>
+    <div class="ctl">Turn <span class="seg" data-seg="6"><button data-v="1">◀</button><button data-v="0" class="on">off</button><button data-v="2">▶</button></span></div>
+    <div class="ctl">Horn <button data-hold="7">hold</button></div>
+    <div class="ctl">Front brake <button data-hold="8">hold</button></div>
+    <div class="ctl">Rear brake <button data-hold="9">hold</button></div>
+    <h2>Bike</h2>
+    <div class="ctl">Engine temp <input type="range" min="20" max="130" value="25" data-range="13"><output></output></div>
+    <div class="ctl">Fuel sender Ω <input type="range" min="0" max="200" value="100" data-range="15"><output></output></div>
+    <div class="ctl">Battery V <input type="range" min="10" max="13.2" step="0.1" value="12.7" data-range="0"><output></output></div>
+    <h2>Faults</h2>
+    <div class="ctl">Regulator <select data-select="4"><option value="0">normal</option><option value="1">not charging</option><option value="2">shorted</option></select></div>
+    <div class="ctl">Oil pressure <button data-toggle="12">ok</button></div>
+    <div class="ctl">Temp sensor wire <button data-toggle="14">connected</button></div>
+    <div class="ctl">Blown fuses <button id="replace">replace</button></div>
+    <p class="hint">Click any harness net on the right to short it to ground (click again to remove).</p>
+  </section>
+
+  <section>
+    <h2>Loads</h2>
+    <div class="regions">
+      <div><h2>Front</h2><div class="lamps" id="r-front"></div></div>
+      <div><h2>Dashboard</h2><div class="lamps" id="r-dash"></div></div>
+      <div><h2>Center</h2><div class="lamps" id="r-center"></div></div>
+      <div><h2>Tail</h2><div class="lamps" id="r-tail"></div></div>
+    </div>
+    <h2 style="margin-top:14px">Harness nets (V) — click to short to ground</h2>
+    <div class="nets" id="nets"></div>
+  </section>
+
+  <section>
+    <h2>Firmware (rear ESP32)</h2>
+    <div class="kv" id="fw"></div>
+    <h2 style="margin-top:12px">Warnings</h2>
+    <ul id="warnings"></ul>
+    <h2 style="margin-top:12px">Fuel gauge</h2>
+    <div class="gauge"><i id="fuel"></i></div>
+    <h2 style="margin-top:12px">Tripped protections</h2>
+    <ul id="tripped"></ul>
+  </section>
+</main>
+<script>
+const WASM_BASE64 = "__WASM_BASE64__";
+const LABELS = {1: ["off", "on"], 2: ["start", "stop"], 10: ["run", "OFF"], 5: ["low", "high"], 12: ["ok", "FAILED"], 14: ["connected", "LOOSE"]};
+
+function colorOf(load) {
+  const n = load.name.toLowerCase();
+  if (n.includes("freio") || n.includes("alerta") || n.includes("óleo")) return "#ff4b4b";
+  if (n.includes("seta") || n.includes("reserva")) return "#ffb020";
+  if (n.includes("neutro") || n.includes("marcha")) return "#46d36b";
+  if (n.includes("farol alto")) return "#5aa8ff";
+  if (n.includes("lanterna")) return "#ff4b4b";
+  if (load.kind === "Fan" || load.kind === "Horn") return "#b9a6ff";
+  return "#fff3c4";
+}
+
+function regionOf(name) {
+  const n = name.toLowerCase();
+  if (n.startsWith("ind.") || n.includes("painel") || n.includes("alerta") || n.startsWith("mostrador")) return "r-dash";
+  if (n.includes("traseira") || n.includes("lanterna") || n.includes("freio") || n.includes("placa")) return "r-tail";
+  if (n.includes("farol") || n.includes("dianteira") || n.includes("posição")) return "r-front";
+  return "r-center";
+}
+
+(async () => {
+  const bytes = Uint8Array.from(atob(WASM_BASE64), c => c.charCodeAt(0));
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const w = instance.exports;
+  const decoder = new TextDecoder(), encoder = new TextEncoder();
+  const set = (id, v) => w.set_control(id, Number(v));
+
+  document.querySelectorAll("[data-toggle]").forEach(b => {
+    const id = +b.dataset.toggle; let on = false;
+    b.onclick = () => { on = !on; b.classList.toggle("on", on); b.textContent = LABELS[id][on ? 1 : 0]; set(id, on); };
+  });
+  document.querySelectorAll("[data-hold]").forEach(b => {
+    const id = +b.dataset.hold;
+    const press = v => { b.classList.toggle("on", v); set(id, v); };
+    b.onpointerdown = () => press(1); b.onpointerup = b.onpointerleave = () => press(0);
+  });
+  document.querySelectorAll("[data-range]").forEach(r => {
+    const out = r.nextElementSibling, id = +r.dataset.range;
+    const upd = () => { out.textContent = r.value; set(id, r.value); };
+    r.oninput = upd; upd();
+  });
+  document.querySelectorAll("[data-select]").forEach(s => { s.onchange = () => set(+s.dataset.select, s.value); });
+  document.querySelectorAll("[data-seg]").forEach(g => g.querySelectorAll("button").forEach(b => {
+    b.onclick = () => { g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); set(+g.dataset.seg, b.dataset.v); };
+  }));
+  document.getElementById("replace").onclick = () => set(16, 1);
+
+  const short = net => {
+    const raw = encoder.encode(net);
+    new Uint8Array(w.memory.buffer, w.input_buffer(raw.length), raw.length).set(raw);
+    w.toggle_short();
+  };
+
+  const built = {};
+  function lampCard(load) {
+    const el = document.createElement("div");
+    el.className = "lamp";
+    el.innerHTML = `<div class="bulb"></div><div class="name"></div><div class="amps"></div>`;
+    el.querySelector(".name").textContent = load.name;
+    document.getElementById(regionOf(load.name)).appendChild(el);
+    return el;
+  }
+
+  function render(s) {
+    document.getElementById("clock").textContent = `t = ${(s.t_ms / 1000).toFixed(1)} s` + (s.engine ? " · engine running" : "");
+    for (const l of s.loads) {
+      const el = built[l.name] || (built[l.name] = lampCard(l));
+      const c = colorOf(l), bulb = el.querySelector(".bulb");
+      bulb.style.background = l.on ? c : "#2a2f37";
+      bulb.style.boxShadow = l.on ? `0 0 14px 3px ${c}` : "none";
+      el.querySelector(".amps").textContent = `${l.v.toFixed(1)} V · ${l.a.toFixed(2)} A`;
+    }
+    const nets = document.getElementById("nets");
+    if (!nets.childElementCount) {
+      for (const name of Object.keys(s.nets)) {
+        const d = document.createElement("div");
+        d.className = "net"; d.dataset.net = name;
+        d.innerHTML = `<span class="n"></span><span class="bar"><i></i></span><span class="v"></span>`;
+        d.querySelector(".n").textContent = name;
+        d.onclick = () => short(name);
+        nets.appendChild(d);
+      }
+    }
+    for (const d of nets.children) {
+      const v = s.nets[d.dataset.net];
+      d.querySelector(".v").textContent = v.toFixed(1);
+      d.querySelector("i").style.width = `${Math.min(100, Math.abs(v) / 18 * 100)}%`;
+      d.classList.toggle("short", s.shorts.includes(d.dataset.net));
+    }
+    const fw = document.getElementById("fw"), warn = document.getElementById("warnings");
+    if (!s.firmware) {
+      fw.innerHTML = `<span>ESP32</span><span class="warn">off (no ignition)</span>`;
+      warn.innerHTML = "";
+    } else {
+      const f = s.firmware;
+      fw.innerHTML = `<span>ESP32</span><span class="ok">running</span>
+        <span>Engine temperature</span><span>${f.temperature === null ? "sensor open" : f.temperature + " °C"}</span>
+        <span>Battery (read)</span><span>${(f.battery_mv / 1000).toFixed(2)} V</span>
+        <span>Engine (stator)</span><span>${f.engine_running ? "running" : "stopped"}</span>
+        <span>74HC595 U13 / U12</span><span>${f.shift_bytes.map(b => b.toString(2).padStart(8, "0")).join(" ")}</span>`;
+      const active = Object.entries(f.warnings).filter(([, v]) => v).map(([k]) => k.replaceAll("_", " "));
+      warn.innerHTML = active.length ? active.map(a => `<li class="warn">${a}</li>`).join("") : `<li class="ok">none</li>`;
+    }
+    const gauge = s.loads.find(l => l.kind === "Gauge");
+    if (gauge) document.getElementById("fuel").style.width = `${Math.min(100, Math.max(0, (gauge.a - 0.04) / 0.07 * 100))}%`;
+    const tr = document.getElementById("tripped");
+    tr.innerHTML = s.tripped.length ? s.tripped.map(t => `<li class="warn">${t}</li>`).join("") : `<li class="ok">none</li>`;
+  }
+
+  const STEP_MS = 40;
+  setInterval(() => {
+    w.run(STEP_MS);
+    const n = w.snapshot();
+    render(JSON.parse(decoder.decode(new Uint8Array(w.memory.buffer, w.text_ptr(), n))));
+  }, STEP_MS);
+})().catch(e => { document.getElementById("clock").textContent = "failed to start: " + e; });
+</script>
+</body>
+</html>
