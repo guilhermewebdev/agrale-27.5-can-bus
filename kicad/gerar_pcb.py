@@ -347,8 +347,8 @@ CAMADAS = 4
 CAMADAS_TENTATIVAS = (2, 4)
 # simulações de arranjo (branches sim/*, ver SIMULACOES.md): estes três valores definem a combinação
 ANDARES = 2             # 2: dois andares, peças numa face de cada placa; 1: placa única com peças nas duas faces
-CAMADAS_FORCADAS = None  # None: tenta 2 camadas e só usa 4 se não fechar; 2 ou 4: só essa
-FOLGAS = None           # espaçamentos entre peças tentados pelo roteamento (None: os padrão de rotear_pcb)
+CAMADAS_FORCADAS = 4  # None: tenta 2 camadas e só usa 4 se não fechar; 2 ou 4: só essa
+FOLGAS = (0.6, 0.8, 1.0, 1.2)  # espaçamentos entre peças tentados pelo roteamento (None: os padrão de rotear_pcb)
 if CAMADAS_FORCADAS:
     CAMADAS_TENTATIVAS = (CAMADAS_FORCADAS,)
 
