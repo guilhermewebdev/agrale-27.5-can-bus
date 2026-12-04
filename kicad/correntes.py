@@ -407,7 +407,7 @@ if __name__ == "__main__":
 
 
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
-LARGURA_MAX_ROTA = 3.0   # mm: acima disso o roteador perde espaço demais; o que faltar vai para cobre de reforço
+LARGURA_MAX_ROTA = 1.5   # mm: com 3 mm a traseira não fechava a rota; o que faltar vai para o cobre de reforço
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
 
 
@@ -437,5 +437,7 @@ def larguras(frente):
             continue                          # o terra segue a classe própria (trilhas finas + plano)
         i = corrente_max(tabela, rede, outras)
         w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i) * 4) / 4))   # 0,5 mm no mínimo: robustez
-        saida[rede] = (w, i > via, i)
+        # não prende a rede numa camada (com isso a traseira não fechava a rota): o corredor de reforço cobre as duas
+        # faces e é costurado por várias vias, então a troca de camada não fica numa via só
+        saida[rede] = (w, False, i)
     return saida
