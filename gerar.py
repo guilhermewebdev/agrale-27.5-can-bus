@@ -30,6 +30,7 @@ import verificar  # noqa: E402
 if not verificar.verificar():
     raise SystemExit("A netlist diverge das fontes do projeto.")
 import rotear_pcb  # noqa: E402
+import correntes  # noqa: E402
 
 
 def processar_placa(placa):
@@ -48,6 +49,11 @@ def processar_placa(placa):
         for andar in placa.andares():           # cada caixa tem duas placas empilhadas
             ok, relatorio = rotear_pcb.drc(andar)
             print(f"DRC ({andar.titulo}):", relatorio)
+            if nota_rota is not None:          # corrente nas trilhas, vias e chaves (kicad/correntes.py); só avisa por ora
+                ok_i, linhas_i, _ = correntes.verificar(andar)
+                ruins = [l for l in linhas_i if l.startswith("ATENÇÃO")]
+                print(f"Corrente ({andar.titulo}): " + ("OK" if ok_i else f"{len(ruins)} itens acima do limite") +
+                      "".join(f"\n  {l}" for l in ruins))
             if ok and nota_rota == (0, 0):
                 gerar_fabricacao.gerar(andar)
             aprovado = aprovado and ok
