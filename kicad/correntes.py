@@ -357,13 +357,14 @@ def verificar_placa(arq, tabela, outras=None):
                           if isinstance(c, dict) and c["regime"] == "ramo"]
         pior = []
         for caso in casos:
-            res, sem = resolver(board, nome_rede, fonte, {k: v * MARGEM for k, v in caso.items()})
+            esc = MARGEM * max(1.0, MINIMO.get(rede, 0.0) / max(1e-9, sum(caso.values()) * MARGEM))
+            res, sem = resolver(board, nome_rede, fonte, {k: v * esc for k, v in caso.items()})
             if res is None:
                 break
             pior.append((res, sem))
         if not pior:
             continue
-        total = max(sum(c.values()) for c in casos) * MARGEM
+        total = max(max(sum(c.values()) for c in casos) * MARGEM, MINIMO.get(rede, 0.0))
         sem = sorted(set().union(*(set(x) for _, x in pior)))
         elems = {}
         for res, _ in pior:
@@ -433,6 +434,9 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
+# Corrente mínima de projeto: o trecho da bateria (antes das chaves) só é limitado pelo fusível principal; a placa
+# aguenta o fusível inteiro (troca de cargas no futuro), não só a soma das cargas de hoje
+MINIMO = {"BAT+": 25.0}
 AREA_ALCANCE = 3.0       # mm: alcance da ligação pela área de cobre entre uma via e os pontos vizinhos (modelo)
 AREA_FAIXA = 2.0         # mm: largura de cobre considerada nessa ligação (bem menos que a área real)
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
@@ -452,7 +456,7 @@ def corrente_max(tabela, rede, outras=None):
     cargas = tabela[rede][1]
     base = sum(i_alim(tabela, c, outras) for c in cargas.values())
     ramos = [i_proprio(tabela, c, outras) for c in cargas.values()]
-    return max([base] + ramos) * MARGEM
+    return max(max([base] + ramos) * MARGEM, MINIMO.get(rede, 0.0))
 
 
 def larguras(frente):
