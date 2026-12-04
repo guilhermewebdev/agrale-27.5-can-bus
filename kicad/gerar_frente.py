@@ -61,7 +61,7 @@ comp("J14", "Connector_Generic:Conn_01x02", "Mini-Fit Jr. 2 vias: seta dianteira
 comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "FRENTE_12V", "2": "GND"})            # transientes da linha
 comp("D1", "Device:D", "1N4007", 0, 0, {"1": "+12F", "2": "FRENTE_12V"})                 # 12 V da lógica (divisores e pisca)
 comp("D3", "Device:D_TVS", "SMBJ18A", 0, 0, {"1": "+12F", "2": "GND"})
-comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})
+comp("C1", "Device:C", "10µF 50V X7R", 0, 0, {"1": "+12F", "2": "GND"})   # cerâmico: o NE555 tem C90 próprio; os picos ficam com D9/D3
 comp("#FLG04", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "+12F"})
 # ------------------------------------------------------------------ chaves automotivas (PROFET+2 BTS7008-1EPP, VS = FRENTE_12V)
 # Lógica em hardware, sem microcontrolador: cada entrada IN vem de um divisor 10k/4,7k (12 V -> ~3,8 V).
