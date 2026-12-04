@@ -210,7 +210,7 @@ def reforco_cobre(board, P):
         for fp in board.GetFootprints():
             for p in fp.Pads():
                 if p.GetNetCode() == nc:
-                    p.TransformShapeToPolygon(corredor, p.GetLayer() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD else pcbnew.F_Cu,
+                    p.TransformShapeToPolygon(corredor, pcbnew.B_Cu if p.IsOnLayer(pcbnew.B_Cu) else pcbnew.F_Cu,
                                               pcbnew.FromMM(0.3), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
         corredor.Simplify()
         for camada in faces:
@@ -268,7 +268,10 @@ def restringir_camadas(board, P, dsn):
         for p in fp.Pads():
             nome = p.GetNetname().split("/")[-1]
             if nome in unicas and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
-                faces.setdefault(nome, set()).add(board.GetLayerName(p.GetLayer()))
+                # GetLayer() devolve F.Cu até para pad de peça espelhada: pergunta camada por camada
+                for cam in (pcbnew.F_Cu, pcbnew.B_Cu):
+                    if p.IsOnLayer(cam):
+                        faces.setdefault(nome, set()).add(board.GetLayerName(cam))
     texto = open(dsn).read()
     # cada rede restrita vai para uma classe própria com a camada (as classes do DSN agrupam redes de mesma largura)
     for rede in sorted(unicas):
