@@ -174,7 +174,7 @@ def _borne_m4(nome="Borne_M4_2x", passo=13.0, pad=9.0, furo=4.3):
         for k in range(8):                                 # anel de vias (mesmo número de pad: mesma rede)
             a = 2 * _m.pi * k / 8
             rx, ry = 3.4 * _m.cos(a), y + 3.4 * _m.sin(a)
-            linhas.append(f'\t(pad "{i + 1}" thru_hole circle (at {rx:.2f} {ry:.2f}) (size 0.9 0.9) (drill 0.5) '
+            linhas.append(f'\t(pad "{i + 1}" thru_hole circle (at {rx:.2f} {ry:.2f}) (size 1.6 1.6) (drill 0.6) '
                           f'(layers "*.Cu") (uuid "{g.U("via", nome, i, k)}"))\n')
         linhas.append(f'\t(fp_text user "{rotulo}" (at {-r_ct - 1.2:.2f} {y:.2f} 0) (layer "F.SilkS") (uuid "{g.U("t", nome, i)}") '
                       f'(effects (font (size 1.5 1.5) (thickness 0.25))))\n')

@@ -21,7 +21,10 @@ IMAGEM = "eclipse-temurin:25-jre"
 # ajustes do Freerouting medidos no andar de baixo da frente (2026-12-04): custo de via 150 tira ~14 % das vias (80 → 69)
 # com trilhas ~13 % mais longas; 300 já deixa ligação sem rota. O limite do otimizador é fração (0.005 = 0,5 %) e não
 # ajudou; a direção preferida por camada não mudou nada.
-AJUSTES = ["--router.scoring.via_costs=150", "--router.optimizer.max_threads=4"]
+# automatic_neckdown: o Freerouting 2.6 afina a trilha para 0,15 mm onde a largura da classe não passa; em rede de
+# potência isso é inaceitável (a trilha vira fusível), então fica desligado
+AJUSTES = ["--router.scoring.via_costs=150", "--router.optimizer.max_threads=4", "--router.automatic_neckdown=false",
+           "--router.autorouter.start_necked=false"]   # sem isso a rede inteira sai afinada se encosta num pad pequeno
 
 
 
@@ -271,6 +274,7 @@ def reforco_cobre(board, P):
             z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
             z.Outline().Append(corredor)              # cópia (SetOutline toma posse do objeto Python e quebra ao salvar)
             z.SetZoneName(f"reforco-{rede}")
+            z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)   # sem ilhas soltas (DRC: cobre isolado)
             board.Add(z)
         # vias em paralelo: ao longo das trilhas (a cada 2,5 mm) e em volta de cada via do roteador (que sozinha não leva
         # a corrente), onde não encostam em cobre de outra rede, em pad SMD nem em outro furo (qualquer rede)
