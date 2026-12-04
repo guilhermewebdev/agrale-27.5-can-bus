@@ -1,12 +1,14 @@
-# Firmware da caixa traseira, em camadas (DDD + arquitetura hexagonal):
-#   dominio    regras de negócio puras, sem hardware nem relógio (no_std)
-#   aplicacao  portas (traits) e o caso de uso que coordena o domínio a cada ciclo (no_std)
-#   placa      camada anticorrupção: milivolts e pinos da placa <-> valores do domínio; mapa dos 74HC595 (no_std)
-#   simulador  adaptador de PC: moto e placa simuladas, testes de cenário e modo "protoboard"
-#   (futuro) traseira-esp32: adaptador da ESP32-S3 com esp-idf-hal, implementa as mesmas portas
+# Rear box firmware, in layers (DDD + hexagonal architecture, functional core / imperative shell):
+#   domain       pure business rules, no hardware and no clock (no_std)
+#   application  ports (traits) and the use case that runs the domain every cycle (no_std)
+#   board        anti-corruption layer: board millivolts/pins <-> domain values; 74HC595 map (no_std)
+#   simulator    PC adapter: simulated bike and board, scenario tests, text breadboard
+#   bench        whole harness + both boxes (real KiCad tables) + ESP32 running the firmware, electrically simulated
+#   web          visual breadboard: the bench compiled to WebAssembly inside a local HTML page (no external service)
+#   (future) rear-esp32: ESP32-S3 adapter with esp-idf-hal, implementing the same ports
 [workspace]
 resolver = "2"
-members = ["dominio", "aplicacao", "placa", "simulador"]
+members = ["domain", "application", "board", "simulator", "bench", "web"]
 
 [workspace.package]
 edition = "2021"

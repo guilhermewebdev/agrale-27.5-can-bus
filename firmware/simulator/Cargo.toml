@@ -1,0 +1,10 @@
+[package]
+name = "simulator"
+description = "PC adapter: simulated bike and board (text breadboard) and scenario tests"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }
+application = { path = "../application" }
+board = { path = "../board" }

@@ -1,8 +1,0 @@
-[package]
-name = "aplicacao"
-description = "Portas e caso de uso da caixa traseira"
-edition.workspace = true
-version.workspace = true
-
-[dependencies]
-dominio = { path = "../dominio" }

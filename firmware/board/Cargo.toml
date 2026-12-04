@@ -1,0 +1,9 @@
+[package]
+name = "board"
+description = "Rear board anti-corruption layer: ADC, inputs and 74HC595 <-> domain"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }
+application = { path = "../application" }

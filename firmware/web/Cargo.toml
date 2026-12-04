@@ -1,0 +1,11 @@
+[package]
+name = "web"
+description = "Local visual breadboard: the whole-bike bench compiled to WebAssembly"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bench = { path = "../bench" }

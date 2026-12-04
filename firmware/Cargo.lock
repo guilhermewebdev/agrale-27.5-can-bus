@@ -3,29 +3,45 @@
 version = 4
 
 [[package]]
-name = "aplicacao"
+name = "application"
 version = "0.1.0"
 dependencies = [
- "dominio",
+ "domain",
 ]
 
 [[package]]
-name = "dominio"
-version = "0.1.0"
-
-[[package]]
-name = "placa"
+name = "bench"
 version = "0.1.0"
 dependencies = [
- "aplicacao",
- "dominio",
+ "application",
+ "board",
+ "domain",
 ]
 
 [[package]]
-name = "simulador"
+name = "board"
 version = "0.1.0"
 dependencies = [
- "aplicacao",
- "dominio",
- "placa",
+ "application",
+ "domain",
+]
+
+[[package]]
+name = "domain"
+version = "0.1.0"
+
+[[package]]
+name = "simulator"
+version = "0.1.0"
+dependencies = [
+ "application",
+ "board",
+ "domain",
+]
+
+[[package]]
+name = "web"
+version = "0.1.0"
+dependencies = [
+ "bench",
 ]

@@ -1,30 +1,38 @@
 # Firmware da caixa traseira (Rust)
 
-Arquitetura em camadas (DDD + hexagonal) com núcleo funcional e casca imperativa:
+Código 100% em inglês. Arquitetura em camadas (DDD + hexagonal) com núcleo funcional e casca imperativa:
 
 | crate | papel | efeitos |
 |---|---|---|
-| `dominio` | regras por contexto: `motor`, `arrefecimento`, `energia`, `combustivel`, `sinalizacao`, `painel`; objetos de valor (`Temperatura`, `Tensao`, `Resistencia`, `Duracao`, `Instante`) | nenhum (`no_std`) |
-| `aplicacao` | caso de uso `ciclo` (junta os contextos) e portas `Sensores`, `Atuadores`, `Relogio` | só `portas::executar` |
-| `placa` | camada anticorrupção: milivolts/pinos da placa → domínio; comandos → GPIO e bytes dos 74HC595 | nenhum (`no_std`) |
-| `simulador` | adaptador de PC: moto física simulada, cenários de teste, protoboard virtual | sim |
-| `traseira-esp32` (futuro) | adaptador da ESP32-S3 (esp-idf-hal), implementa as mesmas portas | sim |
+| `domain` | regras por contexto: `engine`, `cooling`, `power`, `fuel`, `signaling`, `panel`; objetos de valor (`Temperature`, `Voltage`, `Resistance`, `Duration`, `Instant`) | nenhum (`no_std`) |
+| `application` | caso de uso `cycle` (junta os contextos) e portas `Sensors`, `Actuators`, `Clock` | só `ports::run_cycle` |
+| `board` | camada anticorrupção: milivolts/pinos da placa → domínio; comandos → GPIO e bytes dos 74HC595 | nenhum (`no_std`) |
+| `simulator` | adaptador de PC: moto simplificada, cenários da lógica, protoboard em texto | sim |
+| `bench` | bancada virtual: chicote inteiro (`dados/chicote.json`) + caixas da frente e de trás (tabelas do KiCad) + ESP32 rodando o firmware, em simulação elétrica nodal | sim |
+| `web` | a bancada em WebAssembly para a protoboard visual local | sim |
+| `rear-esp32` (futuro) | adaptador da ESP32-S3 (esp-idf-hal), implementa as mesmas portas | sim |
 
-Cada contexto é um valor imutável (`Copy`) com uma transição pura
-`(estado, entrada, instante, regras) -> (novo_estado, saída)`; o mesmo estado e as mesmas entradas dão sempre o mesmo
-resultado. Só os adaptadores leem sensores, ligam saídas e guardam o estado entre um ciclo e o próximo.
-Parâmetros (temperaturas da ventoinha, limites da bateria, boia…) ficam em `dominio::parametros`, sem trimpot.
+Cada contexto do domínio é um valor imutável (`Copy`) com uma transição pura
+`(state, input, instant, rules) -> (new_state, output)`. A bancada segue a mesma ideia: `step(topology, state,
+controls, dt) -> state`.
+
+## Bancada (`bench`)
+
+A rede é exportada na compilação por `bench/export_netlist.py` direto das fontes (sem KiCad), então qualquer
+mudança no chicote ou nas placas entra na simulação. Cada peça tem um modelo: resistores e redes resistivas, lâmpadas
+pela potência, chaves PROFET (limitação de corrente, desligamento térmico, Wire Guard com I²t e trava), MOSFETs,
+diodos, NE555, amplificador e comparador, reguladores, 74HC595, fusíveis e PTCs, bateria, regulador/retificador,
+estator e CDI. Dá para provocar curtos em qualquer rede do chicote, falhas do regulador, sensor solto etc.
+
+Os limites de corrente das PROFET em `bench/src/topology.rs` são **provisórios** até a conferência no datasheet; os
+três testes de seletividade em curto ficam `#[ignore]` até lá.
 
 ## Testes
 
-- unidade em cada módulo do domínio, da aplicação e da placa (conversões conferidas contra o modelo físico);
-- cenários de ponta a ponta em `simulador/tests/cenarios.rs` (moto → pinos → placa → aplicação → saídas):
-  teste das lâmpadas, setas sincronizadas com o pisca da frente, ventoinha com histerese, superaquecimento, fio do
-  termômetro partido, estator sem carga, regulador em curto (corte da buzina), óleo, reserva, marcador, determinismo.
-
 ```sh
 cd firmware
-docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/w/.cargo-cache -v "$PWD:/w" -w /w rust:1-slim cargo test
-docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/w/.cargo-cache -v "$PWD:/w" -w /w rust:1-slim \
-    cargo run -p simulador --bin protoboard     # passeio roteirizado com o painel a cada mudança
+docker build -t agrale-rust .
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/..:/r" -w /r/firmware -e CARGO_HOME=/r/firmware/.cargo-cache agrale-rust cargo test --release
+docker run ... agrale-rust cargo run -p simulator --bin breadboard     # passeio roteirizado em texto
+docker run ... agrale-rust cargo run --release -p bench --example explore
 ```

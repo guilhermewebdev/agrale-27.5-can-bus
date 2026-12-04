@@ -1,0 +1,8 @@
+[package]
+name = "application"
+description = "Rear box ports and use case"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }

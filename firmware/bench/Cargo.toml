@@ -1,0 +1,11 @@
+[package]
+name = "bench"
+description = "Virtual bench: full harness, front and rear boxes and the firmware, electrically simulated"
+edition.workspace = true
+version.workspace = true
+build = "build.rs"
+
+[dependencies]
+domain = { path = "../domain" }
+application = { path = "../application" }
+board = { path = "../board" }

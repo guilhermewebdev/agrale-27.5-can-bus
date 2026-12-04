@@ -1,9 +1,0 @@
-[package]
-name = "placa"
-description = "Camada anticorrupção da placa traseira: ADC, entradas e 74HC595 <-> domínio"
-edition.workspace = true
-version.workspace = true
-
-[dependencies]
-dominio = { path = "../dominio" }
-aplicacao = { path = "../aplicacao" }

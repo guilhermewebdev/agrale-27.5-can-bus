@@ -1,0 +1,5 @@
+[package]
+name = "domain"
+description = "Rear box rules: cooling, power, fuel, engine, signaling and dashboard"
+edition.workspace = true
+version.workspace = true
