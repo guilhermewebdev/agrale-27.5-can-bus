@@ -53,7 +53,7 @@ O tronco e o cabo CAN correm no mesmo conduíte, longe do cabo de vela e dos fio
 | frente | J4 Mini-Fit Jr. 12 vias | chicote do painel e luz de alerta (pinos 10, 11 e 12 livres) |
 | painel | X_ALERTA DT04-2P | luz de alerta (+ ACC_F, − alerta) |
 | frente | J5 Mini-Fit Jr. 4 vias | tronco: FRENTE_12V, GND, corta-corrente |
-| frente | J7 Mini-Fit Jr. 4 vias | farol alto/baixo |
+| frente | J7 Mini-Fit Jr. 4 vias | farol alto/baixo (o terra das lâmpadas da frente vai à emenda de terra da frente, fora da caixa: a placa não leva a corrente de volta) |
 | frente | J8 Mini-Fit Jr. 2 vias | luz de posição |
 | frente | J9 / J10 Mini-Fit Jr. 4 / 6 vias | punho esquerdo |
 | frente | J11 Mini-Fit Jr. 4 vias | punho direito |

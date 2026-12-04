@@ -51,7 +51,6 @@ FRENTE = {
                              "J4.3": carga(0.5, nome="indicador de marcha, alerta")}),
     "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO", "U206": "SETA_E",
                              "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.2, nome="fonte de 5 V e lógica")}),
-    "GND":         ("J5.2", {"J7.2": "FAROL_ALTO", "J8.1": "POSICAO", "J13.2": "SETA_E", "J14.2": "SETA_D"}),
 }
 TRASEIRA = {
     "COOLER":     ("U6", {"J1.12": carga(8.0, nome="ventoinha do radiador")}),
