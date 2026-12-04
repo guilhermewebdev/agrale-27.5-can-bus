@@ -39,6 +39,8 @@ FIXOS = {
     "SOT-23-5|LMV331": "C34731",        # LMV331IDBVR (TI)
     "SOT-23-5|MCP6001": "C116490",      # MCP6001T-I/OT (Microchip)
     "SOT-23-6|LMR16006YQ5": "C962072",  # LMR16006YQ5DDCRQ1 (TI): estoque quase zerado na JLCPCB em 2026-12
+    "R_0603_1608Metric|NTC 10k B3950": "C279936",                # SDNT1608X103F3950FTF (Sunlord), 10 kΩ 1 % B3950
+    "R_Array_Convex_4x0603|YC164-FR-0710KL": "C110924",          # YAGEO YC164-FR-0710KL
 }
 # encapsulamento da JLCPCB aceito para cada footprint (expressão regular no campo "package")
 PACOTE = {
@@ -47,6 +49,19 @@ PACOTE = {
     "D_SMB": r"SMB|DO-214AA", "D_SOD-323": r"SOD-323", "LED_0603": r"0603", "L_1206": r"1206", "L_Sunlord_SWPA4020": r"4020|4x4",
     "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "Fuse_1812": r"1812",
 }
+
+
+def codigos_manuais():
+    """Códigos do dicionário LCSC de gerar_fabricacao.py (escolhidos à mão), lidos do texto: sem importar o KiCad."""
+    import ast
+    fonte = open(os.path.join(AQUI, "gerar_fabricacao.py"), encoding="utf-8").read()
+    for no in ast.parse(fonte).body:
+        if isinstance(no, ast.Assign) and getattr(no.targets[0], "id", "") == "LCSC":
+            return set(ast.literal_eval(no.value).values())
+    return set()
+
+
+MANUAIS = codigos_manuais()
 
 
 def pedir(caminho, **q):
@@ -98,6 +113,12 @@ def resistor(linha):
             return registro(sorted(cands, key=ordem)[0], "resistor por valor e tamanho")
 
 
+def tensao_de(c):
+    """Tensão nominal do capacitor: o campo da base, ou o "50V" da descrição quando o campo vem vazio."""
+    m = re.search(r"(\d+(?:\.\d+)?)V\b", c.get("description") or "")
+    return c.get("voltage_rating") or (float(m.group(1)) if m else 0)
+
+
 def capacitor(linha):
     val, spec = linha["Comment"], linha["Especificação"]
     pacote = re.search(r"_(\d{4})_", linha["Footprint"]).group(1)
@@ -105,7 +126,7 @@ def capacitor(linha):
     dieletrico = re.search(r"X7R|X5R|C0G|NP0", spec)
     for filtro in ({"is_basic": "true"}, {}):
         cands = pedir("capacitors/list.json", package=pacote, capacitance=f"{valor_si(val):g}", **filtro)["capacitors"]
-        cands = [c for c in cands if (c.get("voltage_rating") or 0) >= tensao
+        cands = [c for c in cands if tensao_de(c) >= tensao
                  and (not dieletrico or (c.get("temperature_coefficient") or "") in (dieletrico.group(), "X7R"))]
         if cands:
             return registro(sorted(cands, key=ordem)[0], f"capacitor ≥ {tensao:g} V por valor e tamanho")
@@ -154,7 +175,8 @@ def main():
             atual = pecas.get(chave, {})
             if atual.get("fixo") or (atual and not tudo):
                 continue
-            r = procurar(linha, FIXOS.get(chave) or linha["LCSC Part #"])
+            codigo = linha["LCSC Part #"] if linha["LCSC Part #"] in MANUAIS else ""   # só os de gerar_fabricacao.LCSC são fixos
+            r = procurar(linha, FIXOS.get(chave) or codigo)
             if r:
                 pecas[chave] = r
                 print(f'{chave:60} {r["lcsc"]:>10} {"basic" if r["basic"] else "preferred" if r["preferred"] else "EXTENDED":9} '

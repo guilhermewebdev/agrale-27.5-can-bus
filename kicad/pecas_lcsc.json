@@ -9,7 +9,7 @@
   "preco_usd": 0.0106,
   "estoque": null,
   "como": "capacitor ≥ 50 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "C_0603_1608Metric|1nF": {
   "lcsc": "C1588",
@@ -21,19 +21,19 @@
   "preco_usd": 0.0059,
   "estoque": null,
   "como": "capacitor ≥ 50 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "C_0603_1608Metric|1µF": {
-  "lcsc": "C90540",
-  "fabricante": "0603B105K500NT",
-  "descricao": "1uF 50V X7R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "lcsc": "C15849",
+  "fabricante": "CL10A105KB8NNNC",
+  "descricao": "1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
   "pacote": "0603",
-  "basic": false,
+  "basic": true,
   "preferred": false,
-  "preco_usd": 0.0199,
+  "preco_usd": 0.0297,
   "estoque": null,
-  "como": "capacitor ≥ 50 V por valor e tamanho",
-  "data": "2026-12-03"
+  "como": "capacitor ≥ 25 V por valor e tamanho",
+  "data": "2026-12-04"
  },
  "C_0603_1608Metric|4.7nF": {
   "lcsc": "C53987",
@@ -45,7 +45,7 @@
   "preco_usd": 0.0056,
   "estoque": null,
   "como": "capacitor ≥ 50 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "C_1206_3216Metric|10µF": {
   "lcsc": "C13585",
@@ -57,7 +57,7 @@
   "preco_usd": 0.1757,
   "estoque": null,
   "como": "capacitor ≥ 16 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "C_1206_3216Metric|10µF 50V": {
   "lcsc": "C89632",
@@ -69,7 +69,7 @@
   "preco_usd": 0.1667,
   "estoque": null,
   "como": "capacitor ≥ 50 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "C_1206_3216Metric|47µF 10V": {
   "lcsc": "C96123",
@@ -81,7 +81,7 @@
   "preco_usd": 0.191,
   "estoque": null,
   "como": "capacitor ≥ 10 V por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "D_SMA|1N4007": {
   "lcsc": "C95872",
@@ -93,7 +93,7 @@
   "preco_usd": 0.0092,
   "estoque": 5228269,
   "como": "busca 'M7 diode'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "D_SMA|SS14": {
   "lcsc": "C2480",
@@ -105,7 +105,7 @@
   "preco_usd": 0.017,
   "estoque": 904135,
   "como": "busca 'SS14'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "D_SOD-323|BAT54": {
   "lcsc": "C7502694",
@@ -117,7 +117,7 @@
   "preco_usd": 0.0127,
   "estoque": 5151,
   "como": "busca 'BAT54WS'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "D_SOD-323|BZT52C12 (12 V)": {
   "lcsc": "C19077447",
@@ -129,7 +129,7 @@
   "preco_usd": 0.0182,
   "estoque": 961073,
   "como": "busca 'BZT52C12'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "ESP32-S3-WROOM-1U|ESP32-S3-WROOM-1U-N8": {
   "lcsc": "C2980297",
@@ -140,8 +140,8 @@
   "preferred": false,
   "preco_usd": 4.6282,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "Fuse_1812_4532Metric|0.5A 30V PTC": {
   "lcsc": "C151168",
@@ -152,8 +152,8 @@
   "preferred": false,
   "preco_usd": 0.1214,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "Infineon_PG-TSDSO-14-22_SaidaUnida|BTG7007A-1EPW": {
   "lcsc": "C22401264",
@@ -162,10 +162,10 @@
   "pacote": "TSDSO-14",
   "basic": false,
   "preferred": false,
-  "preco_usd": 1.8183,
-  "estoque": 0,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "preco_usd": 2.0272,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "Infineon_PG-TSDSO-14-22_SaidaUnida|BTS7004-1EPP": {
   "lcsc": "C534825",
@@ -176,8 +176,8 @@
   "preferred": false,
   "preco_usd": 1.7942,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "Infineon_PG-TSDSO-14-22_SaidaUnida|BTS7008-1EPP": {
   "lcsc": "C534828",
@@ -188,8 +188,8 @@
   "preferred": false,
   "preco_usd": 1.9172,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "LED_0603_1608Metric|LED verde": {
   "lcsc": "C7496818",
@@ -201,7 +201,7 @@
   "preco_usd": 0.0043,
   "estoque": 3449717,
   "como": "busca 'green 0603 LED'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "L_1206_3216Metric|Ferrite 2A": {
   "lcsc": "C357023",
@@ -213,7 +213,7 @@
   "preco_usd": 0.0493,
   "estoque": 319087,
   "como": "busca '1206 600Ω ferrite bead'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|0Ω": {
   "lcsc": "C21189",
@@ -225,7 +225,7 @@
   "preco_usd": 0.0019,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|100k": {
   "lcsc": "C25803",
@@ -237,7 +237,7 @@
   "preco_usd": 0.0016,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|10k": {
   "lcsc": "C25804",
@@ -249,7 +249,7 @@
   "preco_usd": 0.0012,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|14.7k": {
   "lcsc": "C2933148",
@@ -261,7 +261,7 @@
   "preco_usd": 0.0024,
   "estoque": 73763,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|15k": {
   "lcsc": "C22809",
@@ -273,7 +273,7 @@
   "preco_usd": 0.0017,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|18k": {
   "lcsc": "C25810",
@@ -285,7 +285,7 @@
   "preco_usd": 0.0015,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|1M": {
   "lcsc": "C22935",
@@ -297,7 +297,7 @@
   "preco_usd": 0.0019,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|1k": {
   "lcsc": "C21190",
@@ -309,7 +309,7 @@
   "preco_usd": 0.0039,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|20k": {
   "lcsc": "C4184",
@@ -321,7 +321,7 @@
   "preco_usd": 0.0018,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|220": {
   "lcsc": "C22962",
@@ -333,7 +333,7 @@
   "preco_usd": 0.0014,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|22k": {
   "lcsc": "C31850",
@@ -345,7 +345,7 @@
   "preco_usd": 0.0014,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|2k2": {
   "lcsc": "C22975",
@@ -357,7 +357,7 @@
   "preco_usd": 0.0018,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|3.3k": {
   "lcsc": "C22978",
@@ -369,7 +369,7 @@
   "preco_usd": 0.0019,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|33": {
   "lcsc": "C23140",
@@ -381,7 +381,7 @@
   "preco_usd": 0.0013,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|4.7k": {
   "lcsc": "C23162",
@@ -393,7 +393,7 @@
   "preco_usd": 0.0015,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|47": {
   "lcsc": "C23182",
@@ -405,7 +405,7 @@
   "preco_usd": 0.0023,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|470": {
   "lcsc": "C23179",
@@ -417,7 +417,7 @@
   "preco_usd": 0.0016,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|5.1k": {
   "lcsc": "C23186",
@@ -429,7 +429,7 @@
   "preco_usd": 0.0019,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|60.4": {
   "lcsc": "C103744",
@@ -441,19 +441,19 @@
   "preco_usd": 0.0013,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
- "R_0603_1608Metric|68.1k": {
-  "lcsc": "C103783",
-  "fabricante": "RTT036812FTP",
-  "descricao": "-55℃~+155℃ 100mW 68.1kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+ "R_0603_1608Metric|68k": {
+  "lcsc": "C23231",
+  "fabricante": "0603WAF6802T5E",
+  "descricao": "-55℃~+155℃ 100mW 68kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
   "pacote": "0603",
-  "basic": false,
+  "basic": true,
   "preferred": false,
-  "preco_usd": 0.0012,
+  "preco_usd": 0.0013,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "R_0603_1608Metric|9.76k": {
   "lcsc": "C322036",
@@ -465,7 +465,31 @@
   "preco_usd": 0.0007,
   "estoque": null,
   "como": "resistor por valor e tamanho",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
+ },
+ "R_0603_1608Metric|NTC 10k B3950": {
+  "lcsc": "C279936",
+  "fabricante": "SDNT1608X103F3950FTF",
+  "descricao": "-55℃~+125℃ 0.8mm 0.8mm 1.6mm 100mW 10kΩ 1mW/℃ 330uA 3950K 5s ±1% ±1% 0603 NTC Thermistors ROHS",
+  "pacote": "0603",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.022,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
+ },
+ "R_Array_Convex_4x0603|YC164-FR-0710KL": {
+  "lcsc": "C110924",
+  "fabricante": "YC164-FR-0710KL",
+  "descricao": "10kΩ 4 62.5mW 8 ±1% ±200ppm/℃ 0603x4 Resistor Networks, Arrays ROHS",
+  "pacote": "0603x4",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0158,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "SOIC-16_3.9x9.9mm_P1.27mm|74HC595": {
   "lcsc": "C5947",
@@ -477,7 +501,7 @@
   "preco_usd": 0.1297,
   "estoque": 353287,
   "como": "busca '74HC595D'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOIC-8_3.9x4.9mm_P1.27mm|TJA1051T/3": {
   "lcsc": "C38695",
@@ -489,7 +513,7 @@
   "preco_usd": 0.5955,
   "estoque": 140533,
   "como": "busca 'TJA1051T/3'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23-5|AP2112K-3.3": {
   "lcsc": "C51118",
@@ -500,8 +524,8 @@
   "preferred": false,
   "preco_usd": 0.179,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "SOT-23-5|LMV331": {
   "lcsc": "C34731",
@@ -513,7 +537,7 @@
   "preco_usd": 0.1139,
   "estoque": null,
   "como": "código escolhido à mão",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23-5|MCP6001": {
   "lcsc": "C116490",
@@ -525,7 +549,7 @@
   "preco_usd": 0.3175,
   "estoque": null,
   "como": "código escolhido à mão",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23-6|LMR16006YQ5": {
   "lcsc": "C962072",
@@ -537,7 +561,7 @@
   "preco_usd": 5.4318,
   "estoque": null,
   "como": "código escolhido à mão",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23-6|USBLC6-2SC6": {
   "lcsc": "C7519",
@@ -548,8 +572,8 @@
   "preferred": false,
   "preco_usd": 0.18,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "SOT-23|2N7002": {
   "lcsc": "C8545",
@@ -561,7 +585,7 @@
   "preco_usd": 0.0173,
   "estoque": null,
   "como": "código escolhido à mão",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23|AO3400": {
   "lcsc": "C20917",
@@ -573,7 +597,7 @@
   "preco_usd": 0.0891,
   "estoque": null,
   "como": "código escolhido à mão",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-23|NUP2105L": {
   "lcsc": "C558428",
@@ -585,7 +609,7 @@
   "preco_usd": 0.0599,
   "estoque": 29674,
   "como": "busca 'NUP2105LT1G'",
-  "data": "2026-12-03"
+  "data": "2026-12-04"
  },
  "SOT-363_SC-70-6|2N7002BKS,115": {
   "lcsc": "C68181",
@@ -596,8 +620,8 @@
   "preferred": false,
   "preco_usd": 0.0738,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  },
  "USB_C_Receptacle_XKB_U262-16XN-4BVC11|USB-C vertical (gravação)": {
   "lcsc": "C319148",
@@ -608,7 +632,7 @@
   "preferred": false,
   "preco_usd": 0.4064,
   "estoque": null,
-  "como": "código escolhido à mão (gerar_fabricacao.LCSC)",
-  "data": "2026-12-03"
+  "como": "código escolhido à mão",
+  "data": "2026-12-04"
  }
 }

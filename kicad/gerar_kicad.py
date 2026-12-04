@@ -229,7 +229,8 @@ class Tabela(list):
         """Fusível eletrônico PROFET Wire Guard BTG7007A-1EPW: protege o fio sozinho (curva I²t escolhida por R entre o
         pino I2t e o GND), desliga e fica travado até o IN ficar baixo por > 100 ms (chave desligada e religada).
         OCT e IDL abertos (maior limite de sobrecorrente, para a partida das lâmpadas); IS sem uso."""
-        r_i2t = {1: "9.76k", 2: "14.7k", 3: "21.5k", 4: "32.4k", 5: "46.4k", 6: "68.1k"}[curva]
+        # valores do datasheet (E96); a curva 6 usa 68k (basic na JLCPCB, 0,15 % do 68,1k: dentro da tolerância de 1 %)
+        r_i2t = {1: "9.76k", 2: "14.7k", 3: "21.5k", 4: "32.4k", 5: "46.4k", 6: "68k"}[curva]
         pinos = {"15": vs, "1": f"{ref}_GND", "2": inn, "3": den, "4": None, "5": f"{ref}_I2T", "6": None, "7": None}
         pinos.update({n: out for n in OUTP})
         self.comp(ref, "Agrale:BTG7007A-1EPW", "BTG7007A-1EPW", 0, 0, pinos)

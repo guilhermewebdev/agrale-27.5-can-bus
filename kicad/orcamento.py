@@ -132,12 +132,13 @@ def gerar(fab=5, mont=2):
     md = [f"# Orçamento local da JLCPCB ({fab} placas de cada, {mont} montadas)", "",
           f"Tabela de preços de {TABELA} (tscircuit, levantada de páginas e orçamentos da JLCPCB). Reais a R$ {COTACAO:.2f}/US$. "
           "Fora: frete, impostos de importação, conectores e demais peças soldadas à mão. Confirmar no orçamento do site antes de pedir.", ""]
-    total, resumo = 0.0, {"tabela": TABELA, "fabricadas": fab, "montadas": mont, "andares": {}}
+    total, resumo = 0.0, {"tabela": TABELA, "fabricadas": fab, "montadas": mont, "cotacao": COTACAO, "andares": []}
     for titulo, bom, contas in lista:
         itens, avisos, extended = orcar_andar(bom, contas, pecas, fab, mont)
         soma = sum(v for _, v in itens)
         total += soma
-        resumo["andares"][titulo] = round(soma, 2)
+        resumo["andares"].append({"titulo": titulo, "face": contas.get("face", "?"), "total": round(soma, 2),
+                                  "itens": [[t, round(v, 2)] for t, v in itens], "extended": extended, "avisos": avisos})
         md += [f"## {titulo} (peças na face de {contas.get('face', '?')})", "", "| Item | US$ |", "|---|---:|"]
         md += [f"| {t} | {v:.2f} |" for t, v in itens] + [f"| **Total** | **{soma:.2f}** ({brl(soma)}) |", ""]
         if extended:
@@ -151,6 +152,7 @@ def gerar(fab=5, mont=2):
         itens = orcar_painel(lista, pecas, fab, mont, json.load(open(painel_arq)))
         soma = sum(v for _, v in itens)
         resumo["total_painel"] = round(soma, 2)
+        resumo["painel_itens"] = [[t, round(v, 2)] for t, v in itens]
         md += ["## Comparação: as quatro placas num painel só (montagem padrão, duas faces)", "", "| Item | US$ |", "|---|---:|"]
         md += [f"| {t} | {v:.2f} |" for t, v in itens] + [f"| **Total** | **{soma:.2f}** ({brl(soma)}) |", ""]
     os.makedirs(os.path.join(AQUI, "fabricacao"), exist_ok=True)
