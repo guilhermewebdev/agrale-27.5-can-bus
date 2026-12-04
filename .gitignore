@@ -25,3 +25,5 @@ simulacao/resultados/
 simulacao/RESULTADOS.md
 # peças mecânicas geradas (STEP, STL, imagens)
 mecanica/*/saida/
+firmware/target/
+firmware/.cargo-cache/

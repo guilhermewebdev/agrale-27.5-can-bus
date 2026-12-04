@@ -1,0 +1,5 @@
+[package]
+name = "dominio"
+description = "Regras da caixa traseira: arrefecimento, energia, combustível, motor, sinalização e painel"
+edition.workspace = true
+version.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "simulador"
+description = "Adaptador de PC: moto e placa simuladas (protoboard virtual) e testes de cenário"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+dominio = { path = "../dominio" }
+aplicacao = { path = "../aplicacao" }
+placa = { path = "../placa" }

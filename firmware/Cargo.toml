@@ -1,0 +1,13 @@
+# Firmware da caixa traseira, em camadas (DDD + arquitetura hexagonal):
+#   dominio    regras de negócio puras, sem hardware nem relógio (no_std)
+#   aplicacao  portas (traits) e o caso de uso que coordena o domínio a cada ciclo (no_std)
+#   placa      camada anticorrupção: milivolts e pinos da placa <-> valores do domínio; mapa dos 74HC595 (no_std)
+#   simulador  adaptador de PC: moto e placa simuladas, testes de cenário e modo "protoboard"
+#   (futuro) traseira-esp32: adaptador da ESP32-S3 com esp-idf-hal, implementa as mesmas portas
+[workspace]
+resolver = "2"
+members = ["dominio", "aplicacao", "placa", "simulador"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
