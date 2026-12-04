@@ -18,6 +18,10 @@ ROTA = os.path.join(AQUI, ".rota")
 MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória do Java de cada roteamento
 PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "1"))   # andares roteados ao mesmo tempo (1: poupa a RAM)
 IMAGEM = "eclipse-temurin:25-jre"
+# ajustes do Freerouting medidos no andar de baixo da frente (2026-12-04): custo de via 150 tira ~14 % das vias (80 → 69)
+# com trilhas ~13 % mais longas; 300 já deixa ligação sem rota. O limite do otimizador é fração (0.005 = 0,5 %) e não
+# ajudou; a direção preferida por camada não mudou nada.
+AJUSTES = ["--router.scoring.via_costs=150", "--router.optimizer.max_threads=4"]
 
 
 
@@ -49,7 +53,7 @@ def freerouting():
     return jar
 
 
-def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)):
+def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     """Disposição dos dois andares + trilhas de cada um. Se alguma placa não fechar, refaz a disposição com um pouco mais
     de espaço entre as peças (folga) e tenta de novo; no fim fica a melhor (as rotas ficam no cache, então é rápido).
     Devolve (violações, ligações sem rota) somadas dos dois andares."""
@@ -57,8 +61,9 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=(1.2, 1.5, 1.8, 2.
     import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
+    folgas = folgas or gerar_pcb.FOLGAS or (1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
-    for camadas in ((2,), gerar_pcb.CAMADAS_TENTATIVAS):
+    for camadas in ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS):
         notas = []
         for folga in folgas:
             with contextlib.redirect_stdout(io.StringIO()):
@@ -125,14 +130,14 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     import re
     melhor = None
     for np in (passes, *tentativas):      # se sobrar ligação sem rota, tenta de novo com mais passadas
-        chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode()).hexdigest()[:16]   # mesma disposição e passadas = mesma rota
+        chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES).encode()).hexdigest()[:16]   # mesma disposição e passadas = mesma rota
         ses = os.path.join(ROTA, chave + ".ses")
         if not os.path.exists(ses):
             freerouting()
             # memória limitada: o Freerouting sem limite pega 1/4 da RAM e vários juntos travaram o PC
             cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM,
                    "java", f"-Xmx{MEMORIA_GB}g", "-jar", "freerouting.jar",
-                   "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "-mp", str(np), "--gui.enabled=false"]
+                   "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "--router.autorouter.max_passes=" + str(np), "--gui.enabled=false", *AJUSTES]
             r = subprocess.run(cmd, capture_output=True, text=True)
             open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)
             saida = os.path.join(ROTA, f"saida-{P.nome}.ses")

@@ -345,6 +345,12 @@ CAMADAS = 4
 # com as peças repartidas em dois andares, cada placa tenta primeiro 2 camadas (mais barata e mais fabricantes fazem);
 # só a que não fechar o roteamento fica com 4
 CAMADAS_TENTATIVAS = (2, 4)
+# simulações de arranjo (branches sim/*, ver SIMULACOES.md): estes três valores definem a combinação
+ANDARES = 2             # 2: dois andares, peças numa face de cada placa; 1: placa única com peças nas duas faces
+CAMADAS_FORCADAS = None  # None: tenta 2 camadas e só usa 4 se não fechar; 2 ou 4: só essa
+FOLGAS = None           # espaçamentos entre peças tentados pelo roteamento (None: os padrão de rotear_pcb)
+if CAMADAS_FORCADAS:
+    CAMADAS_TENTATIVAS = (CAMADAS_FORCADAS,)
 
 
 def plano_gnd(board, net):
@@ -530,8 +536,13 @@ class Placa:
         self.radio = radio      # Bluetooth ligado nesta caixa: área livre embaixo da antena da ESP32
         self.chanfro = chanfro  # cantos do andar de baixo chanfrados (mm), para a caixa 1590BB2
 
-    def andares(self):
+    def lados(self):
+        """As duas metades da disposição: peças da face de baixo (potência e conectores) e da de cima (lógica)."""
         return Andar(self, "baixo"), Andar(self, "cima")
+
+    def andares(self):
+        """As placas fabricadas: duas (andares) ou uma só, com as duas metades nas duas faces (ANDARES = 1)."""
+        return self.lados() if ANDARES == 2 else (Andar(self, "unica"),)
 
 
 class Andar:
@@ -541,10 +552,10 @@ class Andar:
         self.caixa, self.qual = caixa, qual
         cima = refs_de_cima(caixa.blocos, caixa.tabela)
         self.refs = {c["ref"] for c in caixa.tabela if not c["ref"].startswith("#")
-                     and (c.get("andar") == qual if c.get("andar") else (c["ref"] in cima) == (qual == "cima"))}
+                     and (qual == "unica" or (c.get("andar") == qual if c.get("andar") else (c["ref"] in cima) == (qual == "cima")))}
         self.tabela = [c for c in caixa.tabela if c["ref"] in self.refs]
         self.nome = f"{caixa.nome}-{qual}"
-        self.titulo = f"{caixa.titulo}, andar de {qual}"
+        self.titulo = f"{caixa.titulo}, " + ("placa única (duas faces)" if qual == "unica" else f"andar de {qual}")
         self.pasta, self.sch, self.prefixo = caixa.pasta, caixa.sch, caixa.prefixo
         self.principal, self.potencia = caixa.principal, caixa.potencia
         self.pcb = os.path.join(caixa.pasta, self.nome + ".kicad_pcb")
@@ -558,7 +569,8 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
 # a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
 # que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
 g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
-interligar(g.PCB, blocos)
+if ANDARES == 2:
+    interligar(g.PCB, blocos)
 
 
 def _flip(item, eixo_x):
@@ -582,13 +594,17 @@ def gerar(P=TRASEIRA, folga=1.2):
     for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\(net |\Z)', open(tmp).read(), re.S):
         for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"', m.group(2)):
             nome_kicad[(ref, pin)] = m.group(1)
-    baixo, cima = P.andares()
+    baixo, cima = P.lados()
     por_ref = {c["ref"]: c for c in P.tabela if not c["ref"].startswith("#")}
 
-    def montar(A):
-        board = pcbnew.BOARD()
+    nets_unica = {}
+
+    def montar(A, board=None):
+        """Placa com as peças de A; na placa única (ANDARES = 1) as duas metades vão para a mesma placa."""
+        nets = nets_unica if board is not None or ANDARES == 1 else {}
+        board = board or pcbnew.BOARD()
         board.SetCopperLayerCount(CAMADAS)
-        nets, fps = {}, {}
+        fps = {}
         for c in A.tabela:
             ref = c["ref"]
             nome = c["fp"].split(":")[1]
@@ -610,10 +626,10 @@ def gerar(P=TRASEIRA, folga=1.2):
             fps[ref] = fp
         return board, fps
     Bb, fb = montar(baixo)
-    Bc, fc = montar(cima)
+    Bc, fc = montar(cima, Bb if ANDARES == 1 else None)
     fps = {**fb, **fc}
-    J90 = next(r for r in fb if por_ref[r].get("andar"))
-    J91 = next(r for r in fc if por_ref[r].get("andar"))
+    J90 = next((r for r in fb if por_ref[r].get("andar")), None)     # sem interligação na placa única
+    J91 = next((r for r in fc if por_ref[r].get("andar")), None)
     GAP = folga          # espaço entre peças (o roteamento pode pedir um pouco mais)
     TITULO = 3.2
 
@@ -826,7 +842,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                   (lambda b: -b["h"], lambda b: -b["w"] * b["h"], lambda b: -b["w"])] for f, bs in blocos_and.items()}
     # interligação deitada (pinos ao longo da largura) na borda de cima, logo depois do módulo no andar de cima; no andar
     # de baixo (montado visto por baixo e depois espelhado) a mesma área fica livre
-    wi, hi, cxi, cyi = medir(J90, 90)
+    wi, hi, cxi, cyi = medir(J90, 90) if J90 else (0.0, 0.0, 0.0, 0.0)
     wo, ho = wi + 2, hi + 2 + GAP                      # área ocupada pela interligação
     hh = hi + 2
     LADO_FURO = 2 * 4.0 + 0.6                          # vaga de um furo M3 com o espaçador (raio livre de 4 mm)
@@ -953,6 +969,31 @@ def gerar(P=TRASEIRA, folga=1.2):
                 x_, y_ = Wt - (bx_ + hx_), by_ + hy_
                 v.append((x_ - 4.0, y_ - 4.0, x_ + 4.0, y_ + 4.0))
         return v
+    def furo_passante(ref):
+        return any(p_.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH) for p_ in fps[ref].Pads())
+
+    def obst_cima(db, Wt):
+        """Obstáculos do andar de cima: as vagas de furo e, na placa única, os pads das peças de furo passante da face
+        de baixo (conectores etc.), que atravessam a placa."""
+        v = vagas_de(db, Wt)
+        if ANDARES == 2:
+            return v
+        lista = list(db["pos"]) + [(blk, bx_, by_) for blk, bx_, by_ in
+                                   ((db["e"], 0.0, 0.0), (db["d"], (Wt - db["d"]["w"]) if db["d"] else 0.0, 0.0),
+                                    (db["b"], db["bx"], db["L"] - db["b"]["h"] if db["b"] else 0.0)) if blk]
+        for blk, bx_, by_ in lista:
+            for ref, ang, ix, iy in blk["itens"]:
+                if not furo_passante(ref):
+                    continue
+                fp = fps[ref]
+                fp.SetOrientationDegrees(ang)
+                pos_ = fp.GetPosition()
+                bbs = [p_.GetBoundingBox() for p_ in fp.Pads()]
+                dx0 = pcbnew.ToMM(min(b_.GetLeft() for b_ in bbs) - pos_.x); dx1 = pcbnew.ToMM(max(b_.GetRight() for b_ in bbs) - pos_.x)
+                dy0 = pcbnew.ToMM(min(b_.GetTop() for b_ in bbs) - pos_.y); dy1 = pcbnew.ToMM(max(b_.GetBottom() for b_ in bbs) - pos_.y)
+                X, Y = bx_ + ix, by_ + iy                  # visto por baixo; espelhado em x para a vista de cima
+                v.append((Wt - (X + dx1), Y + dy0, Wt - (X + dx0), Y + dy1))
+        return v
     melhor = None
     for k in range(60):
         Wt = 30 + 1.5 * k
@@ -962,7 +1003,7 @@ def gerar(P=TRASEIRA, folga=1.2):
             if chave_h in vistos or len(vistos) >= 6:
                 continue
             vistos.add(chave_h)
-            rc = andar("cima", Wt, db["hx"], db["furos_topo"], vagas_de(db, Wt))
+            rc = andar("cima", Wt, db["hx"], db["furos_topo"], obst_cima(db, Wt))
             if not rc:
                 continue
             Lc, dc = rc[0]
@@ -978,7 +1019,7 @@ def gerar(P=TRASEIRA, folga=1.2):
     _, Wt, Ltot, disp_b, disp_c = melhor
     # o andar de cima pode ficar menor que o de baixo: a menor área que cabe na altura da caixa, com a interligação
     # no mesmo lugar
-    for Wu in [Wt - 1.0 * k for k in range(1, int(Wt / 2))]:
+    for Wu in [Wt - 1.0 * k for k in range(1, int(Wt / 2))] if ANDARES == 2 else ():
         for Lu, dc in andar("cima", Wu, disp_c["hx"], disp_c["furos_topo"], vagas_de(disp_b, Wt)):
             if Lu <= Ltot + 1e-6 and Wu * Lu < disp_c["W"] * disp_c["L"] - 1e-6:
                 disp_c = dc
@@ -1004,7 +1045,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                 colocados.add(ref)
             contorno[f].append((b["titulo"], bx, by, b["w"], b["h"]))
     contorno_b, contorno_c = contorno["baixo"], contorno["cima"]
-    colocados |= {J90, J91}
+    colocados |= {J90, J91} - {None}
     faltam = set(fps) - colocados
     assert not faltam, f"componentes sem bloco na placa: {sorted(faltam)}"
 
@@ -1039,24 +1080,25 @@ def gerar(P=TRASEIRA, folga=1.2):
         else:
             _flip(fp, eixo)
     # soquete do andar de cima: face de baixo, cada pino exatamente sobre o pino da barra
-    alvo = {p.GetNumber(): p.GetPosition() for p in fps[J90].Pads()}
-    sq = fps[J91]
-    sq.Flip(sq.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
-    melhor_sq = None
-    for ang in (0, 90, 180, 270):
-        sq.SetOrientationDegrees(ang)
+    alvo = {p.GetNumber(): p.GetPosition() for p in fps[J90].Pads()} if J90 else {}
+    sq = fps[J91] if J91 else None
+    if sq is not None:
+        sq.Flip(sq.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        melhor_sq = None
+        for ang in (0, 90, 180, 270):
+            sq.SetOrientationDegrees(ang)
+            sq.SetPosition(pcbnew.VECTOR2I(0, 0))
+            p1 = next(p for p in sq.Pads() if p.GetNumber() == "1").GetPosition()
+            sq.SetPosition(alvo["1"] - p1)
+            erro = sum((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() for p in sq.Pads())
+            if melhor_sq is None or erro < melhor_sq[0]:
+                melhor_sq = (erro, ang)
+        sq.SetOrientationDegrees(melhor_sq[1])
         sq.SetPosition(pcbnew.VECTOR2I(0, 0))
         p1 = next(p for p in sq.Pads() if p.GetNumber() == "1").GetPosition()
         sq.SetPosition(alvo["1"] - p1)
-        erro = sum((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() for p in sq.Pads())
-        if melhor_sq is None or erro < melhor_sq[0]:
-            melhor_sq = (erro, ang)
-    sq.SetOrientationDegrees(melhor_sq[1])
-    sq.SetPosition(pcbnew.VECTOR2I(0, 0))
-    p1 = next(p for p in sq.Pads() if p.GetNumber() == "1").GetPosition()
-    sq.SetPosition(alvo["1"] - p1)
-    assert all((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() < 1000 for p in sq.Pads()), \
-        "soquete da interligação não alinhou com a barra de pinos"
+        assert all((p.GetPosition() - alvo[p.GetNumber()]).EuclideanNorm() < 1000 for p in sq.Pads()), \
+            "soquete da interligação não alinhou com a barra de pinos"
     # ---------------- contorno de cada andar (rente ao que ele tem, 2 mm de margem) e furos de fixação (os mesmos nos
     # dois: espaçadores), dentro da área comum às duas placas
     def bb_mm(fp):
@@ -1080,15 +1122,22 @@ def gerar(P=TRASEIRA, folga=1.2):
     contornos = {}
     for qual, cont, inter, espelho in (("baixo", contorno_b, J90, True), ("cima", contorno_c, J91, False)):
         cx = [(Wt - bx - bw, by, Wt - bx, by + bh) if espelho else (bx, by, bx + bw, by + bh) for _, bx, by, bw, bh in cont]
-        cx.append(bb_mm(fps[inter]))
+        if inter:
+            cx.append(bb_mm(fps[inter]))
         contornos[qual] = [max(-2.0, min(c[0] for c in cx) - 2), -2.0,
                            min(Wt + 2.0, max(c[2] for c in cx) + 2), min(Ltot + 2.0, max(c[3] for c in cx) + 2)]
+    if ANDARES == 1:                       # placa única: o contorno cobre as duas metades
+        uniao = [min(c[0] for c in contornos.values()), -2.0, max(c[2] for c in contornos.values()),
+                 max(c[3] for c in contornos.values())]
+        contornos = {"baixo": list(uniao), "cima": list(uniao)}
     x0 = max(c[0] for c in contornos.values())
     x1 = min(c[2] for c in contornos.values())
     y0 = -2.0
     y1 = min(c[3] for c in contornos.values())
     caixas_de = {"baixo": [bb_mm(fp) for fp in fb.values()], "cima": [bb_mm(fp) for fp in fc.values()]}
     caixas = [bb_mm(fp) for fp in fps.values()]
+    if ANDARES == 1:
+        caixas_de = {"baixo": caixas, "cima": caixas}
     R = 4.0   # raio livre em volta do furo (espaçador sextavado M3)
 
     def livre(cx, cy):
@@ -1189,7 +1238,7 @@ def gerar(P=TRASEIRA, folga=1.2):
             if any(not (fx + R < a_ or fx - R > c_ or fy + R < b_ or fy - R > d_) for q in quais for a_, b_, c_, d_ in caixas_de[q]):
                 print(f"  aviso: furo em ({fx:.1f}, {fy:.1f}) cairia sobre uma peça; retirado")
                 lista.remove((fx, fy))
-    for board, qual in ((Bb, "baixo"), (Bc, "cima")):
+    for board, qual in ((Bb, "baixo"), (Bc, "cima")) if ANDARES == 2 else ((Bb, "baixo"),):
         for i, (fx, fy) in enumerate(furos + so_de[qual], 1):
             fp = pcbnew.FootprintLoad(LIB, FURO_FIXACAO)
             fp.SetReference(f"H{i}")
@@ -1250,7 +1299,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         for px, py in ((ax0, y0), (ax1, y0), (ax1, ay1), (ax0, ay1)):
             ol.Append(pcbnew.FromMM(px), pcbnew.FromMM(py))
         Bb.Add(z)
-    for board, A in ((Bb, baixo), (Bc, cima)):
+    for board, A in ((Bb, baixo), (Bc, cima)) if ANDARES == 2 else ((Bb, P.andares()[0]),):
         plano_gnd(board, board.FindNet("GND"))
         board.Save(A.pcb)
         preencher(A.pcb)
@@ -1260,6 +1309,8 @@ def gerar(P=TRASEIRA, folga=1.2):
     caixa_x1 = max(c[2] for c in contornos.values())
     caixa_y1 = max(c[3] for c in contornos.values())
     medidas = {q: (round(c[2] - c[0], 1), round(c[3] - c[1], 1)) for q, c in contornos.items()}
+    altura = (ALTURA_PECAS["baixo"] + ESPESSURA + (ESPACO_ANDARES + ESPESSURA if ANDARES == 2 else 0.0)
+              + ALTURA_PECAS["cima"] + 2 * FOLGA_CAIXA)
     _json.dump({"placa": P.titulo, "largura_mm": round(caixa_x1 - caixa_x0, 1), "altura_mm": round(caixa_y1 + 2, 1),
                 "medidas_andares": {q: {"largura_mm": w, "altura_mm": h} for q, (w, h) in medidas.items()},
                 "componentes": len(fps), "andares": {"baixo": len(fb), "cima": len(fc)},
@@ -1267,11 +1318,16 @@ def gerar(P=TRASEIRA, folga=1.2):
                 "altura_pecas_mm": ALTURA_PECAS, "folga_caixa_mm": FOLGA_CAIXA,
                 "contornos": {q: [round(v, 2) for v in c] for q, c in contornos.items()},
                 "furos": [[round(fx, 2), round(fy, 2)] for fx, fy in furos],
-                "furos_so_de": {q: [[round(fx, 2), round(fy, 2)] for fx, fy in v] for q, v in so_de.items()}, "interligacao": por_ref[J90]["lib"].split("_02x")[1][:2]},
+                "furos_so_de": {q: [[round(fx, 2), round(fy, 2)] for fx, fy in v] for q, v in so_de.items()},
+                "interligacao": por_ref[J90]["lib"].split("_02x")[1][:2] if J90 else None,
+                "arranjo": {"andares": ANDARES, "camadas": CAMADAS_FORCADAS, "folgas": FOLGAS, "folga_usada": folga},
+                "altura_interna_mm": round(altura, 1)},
                open(os.path.join(P.pasta, "renders", "medidas.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"Placa ({P.titulo}): ocupa {caixa_x1 - caixa_x0:.0f} × {caixa_y1 + 2:.0f} mm (andar de baixo "
           f"{medidas['baixo'][0]:.0f} × {medidas['baixo'][1]:.0f}, de cima {medidas['cima'][0]:.0f} × {medidas['cima'][1]:.0f}; sem trilhas); "
-          f"{len(fb)} peças embaixo, {len(fc)} em cima; interligação 2×{int(por_ref[J90]['lib'].split('_02x')[1][:2])}; "
+          f"{len(fb)} peças embaixo, {len(fc)} em cima; "
+          + (f"interligação 2×{int(por_ref[J90]['lib'].split('_02x')[1][:2])}; " if J90 else "placa única (duas faces); ")
+          + f"altura interna da caixa ~{altura:.0f} mm; "
           f"{len(furos)} furos de fixação nos dois andares" + "".join(f" + {len(v)} só no de {q}" for q, v in so_de.items() if v))
 
 

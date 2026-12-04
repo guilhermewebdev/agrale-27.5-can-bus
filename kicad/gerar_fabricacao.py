@@ -150,8 +150,11 @@ def cpl(pcb, arq, manuais=()):
             w.writerow([ref, f"{cx:.3f}mm", f"{-cy:.3f}mm", "Bottom" if baixo else "Top", f"{r:g}"])
             n += 1
             contas["pontos_smt"] += soldados
-            contas["face"] = "baixo" if baixo else "cima"
+            contas.setdefault("faces", set()).add("baixo" if baixo else "cima")
     contas["pecas_smt"] = n
+    contas["faces"] = sorted(contas.get("faces", ()))
+    contas["face"] = contas["faces"][0] if len(contas["faces"]) == 1 else "duas"
+    contas["camadas"] = board.GetCopperLayerCount()
     return contas
 
 

@@ -21,8 +21,9 @@ COTACAO = float(os.environ.get("COTACAO_USD", "5.40"))   # R$ por US$, só para 
 
 # placa nua FR4 1,6 mm, 2 camadas, HASL com chumbo (padrão do site)
 OFERTA_LADO_MAX = 100          # oferta vale se os dois lados têm até 100 mm
-OFERTA_5, OFERTA_10 = 2.0, 5.0 # US$ por pedido de até 5 / até 10 placas (a de 10 é estimativa)
-AREA_FIXO, AREA_M2 = 8.0, 110.0  # fora da oferta: taxa de engenharia + US$/m² (estimativa da tscircuit, ±35 %)
+OFERTA_5 = {2: 2.0, 4: 7.0}    # US$ por pedido de até 5 placas, por número de camadas
+OFERTA_10 = {2: 5.0, 4: 15.0}  # até 10 placas (estimativa)
+AREA = {2: (8.0, 110.0), 4: (25.0, 123.2)}   # fora da oferta: taxa de engenharia + US$/m² (2 camadas: estimativa ±35 %)
 HASL_SEM_CHUMBO = 1.0          # opcional (estimativa)
 
 ECONOMICA = dict(preparo=8.24, estencil=1.55, nitrogenio=0.91, por_extended=3.09, por_ponto=0.0017, max_montadas=50)
@@ -30,13 +31,15 @@ PADRAO = dict(preparo_1=25.56, preparo_2=51.12, estencil_1=8.21, estencil_2=16.4
 CONFERIR_POSICAO = 0.45        # a JLCPCB confere o posicionamento antes de montar (recomendado no primeiro pedido)
 
 
-def placa_nua(larg, alt, qtd):
+def placa_nua(larg, alt, qtd, camadas=2):
+    c = f"{camadas} camadas"
     if max(larg, alt) <= OFERTA_LADO_MAX and qtd <= 5:
-        return OFERTA_5, "oferta (até 100 × 100 mm, 5 unidades)"
+        return OFERTA_5[camadas], f"{c}, oferta (até 100 × 100 mm, 5 unidades)"
     if max(larg, alt) <= OFERTA_LADO_MAX and qtd <= 10:
-        return OFERTA_10, "oferta (até 100 × 100 mm, 10 unidades; estimativa)"
+        return OFERTA_10[camadas], f"{c}, oferta (até 100 × 100 mm, 10 unidades; estimativa)"
     area = larg * alt * qtd / 1e6
-    return AREA_FIXO + AREA_M2 * area, f"por área ({area:.3f} m²; estimativa ±35 %)"
+    fixo, m2 = AREA[camadas]
+    return fixo + m2 * area, f"{c}, por área ({area:.3f} m²; estimativa)"
 
 
 def cobrado(peca, usadas):
@@ -53,10 +56,12 @@ def cobrado(peca, usadas):
 
 def andares():
     for caixa, pasta in (("Caixa traseira", os.path.join(AQUI, "fabricacao")), ("Caixa da frente", os.path.join(AQUI, "frente", "fabricacao"))):
-        for qual in ("baixo", "cima"):
+        arq_m = os.path.join(os.path.dirname(pasta), "renders", "medidas.json")
+        arranjo = (json.load(open(arq_m, encoding="utf-8")).get("arranjo") or {}) if os.path.exists(arq_m) else {}
+        for qual in ("unica",) if arranjo.get("andares") == 1 else ("baixo", "cima"):     # ignora saídas de outro arranjo
             d = os.path.join(pasta, qual)
             if os.path.exists(os.path.join(d, "contas.json")):
-                yield (f"{caixa}, andar de {qual}", list(csv.DictReader(open(os.path.join(d, "bom-jlcpcb.csv"), encoding="utf-8"))),
+                yield (f"{caixa}, " + ("placa única" if qual == "unica" else f"andar de {qual}"), list(csv.DictReader(open(os.path.join(d, "bom-jlcpcb.csv"), encoding="utf-8"))),
                        json.load(open(os.path.join(d, "contas.json"))))
 
 
@@ -68,11 +73,19 @@ def linhas_smt(bom, pecas):
 
 def orcar_andar(bom, contas, pecas, fab, mont):
     itens, avisos = [], []
-    preco, como = placa_nua(contas["largura_mm"], contas["altura_mm"], fab)
+    preco, como = placa_nua(contas["largura_mm"], contas["altura_mm"], fab, contas.get("camadas", 2))
     itens.append((f'Placa {contas["largura_mm"]:g} × {contas["altura_mm"]:g} mm, {fab} unidades: {como}', preco))
     e = ECONOMICA
-    itens += [("Montagem econômica: preparação", e["preparo"]), ("Estêncil", e["estencil"]), ("Solda com nitrogênio (padrão do site)", e["nitrogenio"]),
-              ("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO)]
+    duas = len(contas.get("faces", [contas.get("face")])) > 1
+    if duas:                                   # peças nas duas faces: só a montagem padrão faz
+        p = PADRAO
+        itens += [("Montagem padrão, duas faces: preparação", p["preparo_2"]), ("Estênceis (duas faces)", p["estencil_2"]),
+                  ("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO)]
+        if min(contas["largura_mm"], contas["altura_mm"]) < 70:
+            avisos.append("montagem padrão pede placa de pelo menos 70 × 70 mm (ou bordas de manuseio)")
+    else:
+        itens += [("Montagem econômica: preparação", e["preparo"]), ("Estêncil", e["estencil"]), ("Solda com nitrogênio (padrão do site)", e["nitrogenio"]),
+                  ("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO)]
     extended, custo_pecas, sem_preco = [], 0.0, []
     for l, n, p in linhas_smt(bom, pecas):
         if not p:
@@ -85,8 +98,13 @@ def orcar_andar(bom, contas, pecas, fab, mont):
         custo_pecas += q * (p["preco_usd"] or 0)
         if p.get("estoque") is not None and p["estoque"] < q:
             avisos.append(f'{l["Comment"]} ({p["lcsc"]}): estoque {p["estoque"]} < {q}')
-    itens.append((f"Carregar peças extended: {len(extended)} tipos × US$ {e['por_extended']}", len(extended) * e["por_extended"]))
-    itens.append((f'Pontos de solda SMT: {contas["pontos_smt"]} × {mont} placas', contas["pontos_smt"] * mont * e["por_ponto"]))
+    if duas:
+        ntipos = len({(p["lcsc"] if p else l["Comment"]) for l, n, p in linhas_smt(bom, pecas)})
+        itens.append((f"Carregar peças: {ntipos} tipos × US$ {PADRAO['por_tipo']} (basic também paga)", ntipos * PADRAO["por_tipo"]))
+        itens.append((f'Pontos de solda SMT: {contas["pontos_smt"]} × {mont} placas', contas["pontos_smt"] * mont * PADRAO["por_ponto"]))
+    else:
+        itens.append((f"Carregar peças extended: {len(extended)} tipos × US$ {e['por_extended']}", len(extended) * e["por_extended"]))
+        itens.append((f'Pontos de solda SMT: {contas["pontos_smt"]} × {mont} placas', contas["pontos_smt"] * mont * e["por_ponto"]))
     itens.append((f"Peças para {mont} placas (com as sobras que a JLCPCB cobra)", custo_pecas))
     if sem_preco:
         avisos.append("sem código/preço (fora da soma das peças): " + ", ".join(sem_preco))
@@ -145,10 +163,23 @@ def gerar(fab=5, mont=2):
             md += ["Peças extended (cada tipo paga a taxa): " + ", ".join(extended), ""]
         md += [f"- aviso: {a}" for a in avisos] + ([""] if avisos else [])
     resumo["total_separado"] = round(total, 2)
+    tamanhos = {}
+    for caixa, pasta in (("Caixa traseira", AQUI), ("Caixa da frente", os.path.join(AQUI, "frente"))):
+        arq_m = os.path.join(pasta, "renders", "medidas.json")
+        if os.path.exists(arq_m):
+            m = json.load(open(arq_m, encoding="utf-8"))
+            h = m.get("altura_interna_mm") or 0
+            tamanhos[caixa] = {"largura_mm": m["largura_mm"], "comprimento_mm": m["altura_mm"], "altura_mm": h,
+                               "volume_cm3": round(m["largura_mm"] * m["altura_mm"] * h / 1000, 1), "arranjo": m.get("arranjo")}
+    resumo["tamanhos"] = tamanhos
+    if tamanhos:
+        md += ["## Tamanho (área das placas × altura interna da caixa)", "", "| Caixa | Largura | Comprimento | Altura | Volume |", "|---|---:|---:|---:|---:|"]
+        md += [f"| {c} | {t['largura_mm']:.0f} mm | {t['comprimento_mm']:.0f} mm | {t['altura_mm']:.0f} mm | {t['volume_cm3']:.0f} cm³ |" for c, t in tamanhos.items()]
+        md += [""]
     md += [f"## Total, cada andar num pedido separado: US$ {total:.2f} ({brl(total)})", "",
            "Os pedidos vão no mesmo carrinho (um frete só).", ""]
     painel_arq = os.path.join(AQUI, "painel", "medidas.json")
-    if os.path.exists(painel_arq) and len(lista) == 4:
+    if os.path.exists(painel_arq) and len(lista) == 4 and all(len(c.get("faces", [1])) == 1 for _, _, c in lista):
         itens = orcar_painel(lista, pecas, fab, mont, json.load(open(painel_arq)))
         soma = sum(v for _, v in itens)
         resumo["total_painel"] = round(soma, 2)
