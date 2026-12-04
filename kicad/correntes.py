@@ -48,9 +48,9 @@ FRENTE = {
     "SETA_E":      ("U206", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
     "SETA_D":      ("U207", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
     "ACC_F":       ("U208", {"J9.1": carga(0.3, nome="painel"), "J10.5": carga(0.1), "J11.1": carga(0.1),
-                             "J4.3": carga(0.5, nome="indicador de marcha, alerta")}),
+                             "J4.3": carga(0.5, nome="luzes do painel (+ das lâmpadas; a traseira chaveia o negativo)")}),
     "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO", "U206": "SETA_E",
-                             "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.2, nome="fonte de 5 V e lógica")}),
+                             "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.05, nome="pisca NE555 e divisores")}),
 }
 TRASEIRA = {
     "COOLER":     ("U6", {"J1.12": carga(8.0, nome="ventoinha do radiador")}),
