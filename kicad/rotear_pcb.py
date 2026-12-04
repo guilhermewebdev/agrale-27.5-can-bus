@@ -31,8 +31,15 @@ def classes(board, P):
     padrao = ns.GetDefaultNetclass()
     padrao.SetTrackWidth(pcbnew.FromMM(0.3)); padrao.SetClearance(pcbnew.FromMM(0.2))
     padrao.SetViaDiameter(pcbnew.FromMM(0.6)); padrao.SetViaDrill(pcbnew.FromMM(0.3))
-    for nome, larg, (via, furo), redes in (("Principal", 1.5, (1.0, 0.5), P.principal), ("Potencia", 1.0, (1.0, 0.5), P.potencia),
-                                           ("Terra", 0.5, (0.6, 0.3), ["GND"])):
+    # redes de potência: largura pela corrente de projeto (kicad/correntes.py); as que não cabem numa via só ficam
+    # numa camada (ver restringir_camadas)
+    import correntes
+    grupos = {}
+    for rede, (larg, _, _) in correntes.larguras("frente" in P.nome).items():
+        grupos.setdefault(larg, []).append(rede)
+    via_p = correntes.VIA_POTENCIA
+    for nome, larg, (via, furo), redes in ([(f"Potencia_{int(w * 100)}", w, via_p, r) for w, r in sorted(grupos.items())]
+                                           + [("Terra", 0.5, (0.6, 0.3), ["GND"])]):
         nc = pcbnew.NETCLASS(nome)
         nc.SetTrackWidth(pcbnew.FromMM(larg)); nc.SetClearance(pcbnew.FromMM(0.2 if nome == "Terra" else 0.3))
         nc.SetViaDiameter(pcbnew.FromMM(via)); nc.SetViaDrill(pcbnew.FromMM(furo))
@@ -127,6 +134,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     pontes_usb(board)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
+    restringir_camadas(board, P, dsn)
     import re
     melhor = None
     for np in (passes, *tentativas):      # se sobrar ligação sem rota, tenta de novo com mais passadas
@@ -169,6 +177,40 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     print(f"Trilhas ({P.titulo}, {camadas} camadas): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
+
+
+def restringir_camadas(board, P, dsn):
+    """Redes de corrente alta (mais do que uma via aguenta) ficam só na face das chaves de potência: sem troca de
+    camada, sem via no caminho. Escreve (use_layer ...) na classe de cada uma no DSN do Freerouting."""
+    import re
+    import correntes
+    unicas = {r for r, (_, so_uma, _) in correntes.larguras("frente" in P.nome).items() if so_uma}
+    if not unicas:
+        return
+    faces = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            nome = p.GetNetname().split("/")[-1]
+            if nome in unicas and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
+                faces.setdefault(nome, set()).add(board.GetLayerName(p.GetLayer()))
+    texto = open(dsn).read()
+    # cada rede restrita vai para uma classe própria com a camada (as classes do DSN agrupam redes de mesma largura)
+    for rede in sorted(unicas):
+        camadas = faces.get(rede)
+        if not camadas or len(camadas) != 1:
+            continue                           # pads SMD nas duas faces (ou nenhum): fica livre
+        camada = next(iter(camadas))
+        for cl in re.finditer(r"\(class (Potencia_\d+)((?:\s+(?:\"[^\"]*\"|[^\s()]+))+)\s*\(circuit\s*\(use_via ([^)]*)\)\s*\)\s*(\(rule(?:[^()]|\([^()]*\))*\))\s*\)", texto):
+            redes = re.findall(r'"[^"]*"|[^\s()]+', cl.group(2))
+            alvo = [n for n in redes if n.strip('"').split("/")[-1] == rede]
+            if not alvo:
+                continue
+            resto = [n for n in redes if n not in alvo]
+            novo = (f"(class {cl.group(1)} {' '.join(resto)} (circuit (use_via {cl.group(3)})) {cl.group(4)})" if resto else "") + \
+                f"\n    (class {cl.group(1)}_{rede.replace('+', 'p')} {' '.join(alvo)} (circuit (use_via {cl.group(3)}) (use_layer {camada})) {cl.group(4)})"
+            texto = texto[:cl.start()] + novo + texto[cl.end():]
+            break
+    open(dsn, "w").write(texto)
 
 
 def pontes_usb(board):

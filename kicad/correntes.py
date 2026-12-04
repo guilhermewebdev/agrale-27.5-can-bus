@@ -1,0 +1,356 @@
+"""Verificação de corrente nas placas roteadas: aquecimento das trilhas e vias (IPC-2221) e das chaves de potência.
+
+Para cada rede de potência, as trilhas e vias da placa viram uma rede de resistores (cobre: largura, comprimento,
+espessura); a fonte (conector ou saída da chave) fica a 0 V e cada carga puxa a sua corrente. A solução dá a corrente
+em cada trecho, inclusive quando ela se divide entre caminhos ou vias em paralelo. Cada trecho tem de ficar abaixo de
+DT_MAX de aquecimento com a corrente de projeto (carga estimada × MARGEM). O plano de terra não entra na conta: as
+trilhas sozinhas têm de dar conta (o plano vira reforço).
+
+As cargas são estimativas de peças típicas (lâmpadas halógenas, ventoinha de radiador de moto). Os testes de bancada
+dizem o valor real: troque aqui e rode de novo. Regimes:
+  continua   soma nos alimentadores (a rede que alimenta a chave dessa carga)
+  pisca      setas: metade do tempo acesa; aquece como √0,5 da corrente (valor eficaz)
+  ramo       só no próprio ramo: buzina (momentânea) e farol baixo (alterna com o alto); não soma nos alimentadores
+
+    ./ferramentas.sh python3 kicad/correntes.py         # confere as placas já roteadas
+"""
+import math
+import os
+import sys
+
+import numpy as np
+import pcbnew
+
+MARGEM = 1.25         # folga sobre a carga estimada (durabilidade: trilha e chave trabalham mais frias)
+DT_MAX = 20.0         # aquecimento máximo de trilha/via com a corrente de projeto (°C, IPC-2221)
+COBRE_OZ = 1.0        # cobre externo (1 oz = 35 µm); a JLCPCB faz 2 oz como opção
+METALIZACAO_MM = 0.018  # parede do furo metalizado (mínimo da JLCPCB)
+RHO = 1.72e-8         # Ω·m, cobre a 20 °C
+T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
+TJ_MAX = 125.0        # junção das chaves com folga (o limite absoluto é 150 °C)
+RTH_JA = {2: 55.0, 4: 40.0}   # K/W da PG-TSDSO-14 com a área de cobre destas placas (estimativa; 2s2p JEDEC ≈ 30)
+# resistência de condução a quente (≈ 150 °C, ~1,8 × a de 25 °C; datasheets Infineon)
+RDSON_QUENTE = {"BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW": 0.0126}
+
+PISCA = math.sqrt(0.5)
+
+
+def carga(i, regime="continua", nome=""):
+    return {"i": i, "regime": regime, "nome": nome}
+
+
+# rede -> (fonte, {pino ou peça da carga: carga(...) ou "REDE" (a corrente que essa rede puxa)})
+# fonte/carga: "J1.12" = pino 12 do J1; "U6" = todos os pinos da peça nessa rede
+FRENTE = {
+    "FAROL_ALTO":  ("U204", {"J7.1": carga(5.0, nome="farol alto H4 60 W")}),
+    "FAROL_BAIXO": ("U203", {"J7.3": carga(4.6, "ramo", "farol baixo H4 55 W (alterna com o alto)")}),
+    "POSICAO":     ("U205", {"J8.2": carga(0.4, nome="luz de posição 5 W")}),
+    "SETA_E":      ("U206", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "SETA_D":      ("U207", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "ACC_F":       ("U208", {"J9.1": carga(0.3, nome="painel"), "J10.5": carga(0.1), "J11.1": carga(0.1),
+                             "J4.3": carga(0.5, nome="indicador de marcha, alerta")}),
+    "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO", "U206": "SETA_E",
+                             "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.2, nome="fonte de 5 V e lógica")}),
+    "GND":         ("J5.2", {"J7.2": "FAROL_ALTO", "J8.1": "POSICAO", "J13.2": "SETA_E", "J14.2": "SETA_D"}),
+}
+TRASEIRA = {
+    "COOLER":     ("U6", {"J1.12": carga(8.0, nome="ventoinha do radiador")}),
+    "SETA_TE":    ("U4", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W")}),
+    "SETA_TD":    ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W")}),
+    "LUZ_FREIO":  ("U5", {"J1.5": carga(1.75, nome="luz de freio 21 W")}),
+    "BUZINA":     ("U14", {"J2.3": carga(3.0, "ramo", "buzina (momentânea)")}),
+    "ACC":        ("U22", {"U4": "SETA_TE", "U7": "SETA_TD", "U5": "LUZ_FREIO", "U14": "BUZINA",
+                           "J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
+    "FRENTE_12V": ("U23", {"J2.1": "@FRENTE"}),
+    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V"}),
+    "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX"), "D1": carga(0.2, nome="fonte de 5 V e lógica")}),
+}
+CHAVES = {"U3": "BTS7004-1EPP", "U4": "BTS7008-1EPP", "U5": "BTS7008-1EPP", "U7": "BTS7008-1EPP", "U14": "BTS7008-1EPP",
+          "U6": "BTG7007A-1EPW", "U22": "BTG7007A-1EPW", "U23": "BTG7007A-1EPW",
+          **{f"U20{k}": "BTS7008-1EPP" for k in range(3, 9)}}
+
+
+def i_alim(tabela, c, outras=None):
+    """Quanto a carga c puxa do alimentador (eficaz, sem a margem); "ramo" não soma."""
+    if isinstance(c, str):
+        return i_rede(outras, "FRENTE_12V") if c == "@FRENTE" else i_rede(tabela, c, outras)
+    if c["regime"] == "ramo":
+        return 0.0
+    return c["i"] * (PISCA if c["regime"] == "pisca" else 1.0)
+
+
+def i_rede(tabela, rede, outras=None):
+    """Corrente eficaz (sem a margem) que a rede puxa da fonte."""
+    return sum(i_alim(tabela, c, outras) for c in tabela[rede][1].values()) if tabela else 0.0
+
+
+def i_proprio(tabela, c, outras=None):
+    """Corrente no ramo da carga quando ela mesma está no máximo (buzina tocando, farol baixo aceso)."""
+    if isinstance(c, str):
+        if c == "@FRENTE":
+            return i_rede(outras, "FRENTE_12V")
+        return max([i_rede(tabela, c, outras)] + [i_proprio(tabela, x, outras) for x in tabela[c][1].values()])
+    return c["i"] * (PISCA if c["regime"] == "pisca" else 1.0)
+
+
+def dt_ipc2221(i, area_mil2, interna=False):
+    k = 0.024 if interna else 0.048
+    return (i / (k * area_mil2 ** 0.725)) ** (1 / 0.44) if area_mil2 > 0 else float("inf")
+
+
+def i_ipc2221(dt, area_mil2, interna=False):
+    return (0.024 if interna else 0.048) * dt ** 0.44 * area_mil2 ** 0.725
+
+
+MIL = 0.0254  # mm
+
+
+def espessura_mm(board, camada):
+    if camada in (pcbnew.F_Cu, pcbnew.B_Cu):
+        return 0.035 * COBRE_OZ
+    return 0.0175          # internas: 0,5 oz (padrão da JLCPCB em 4 camadas)
+
+
+def resolver(board, rede, fonte, cargas):
+    """Rede de resistores das trilhas/vias/pads da rede; devolve (elementos com corrente, cargas sem caminho)."""
+    net = board.FindNet(rede)
+    if net is None:
+        return None, []
+    nc = net.GetNetCode()
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    nos = {}
+
+    def no(chave):
+        return nos.setdefault(chave, len(nos))
+
+    def pads_de(alvo):
+        ref, _, pino = alvo.partition(".")
+        fp = fps.get(ref)
+        if fp is None:
+            return []
+        return [p for p in fp.Pads() if p.GetNetCode() == nc and (not pino or p.GetNumber() == pino)]
+
+    elementos = []   # (a, b, R, descrição, área mil², interna, comprimento mm)
+    todos_pads = [p for fp in board.GetFootprints() for p in fp.Pads() if p.GetNetCode() == nc]
+    # pads de uma mesma peça na mesma rede ficam ligados por dentro (resistência desprezível)
+    por_peca = {}
+    for p in todos_pads:
+        por_peca.setdefault(p.GetParentFootprint().GetReference(), []).append(p)
+    for ref, ps in por_peca.items():
+        if ref.startswith("J"):         # conector: cada pino é um ponto separado (sem ligação interna entre pinos)
+            continue
+        for p in ps:
+            elementos.append((no(("pad", ref, p.GetNumber())), no(("peca", ref)), 1e-6, None, 0, False, 0))
+    vias = [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_VIA_T]
+    trilhas = [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_TRACE_T]
+
+    def ponto(pt, camada):
+        for v in vias:
+            if v.HitTest(pt):
+                return no(("via", v.m_Uuid.AsString(), camada))
+        for p in todos_pads:
+            if p.IsOnLayer(camada) and p.HitTest(pt):
+                return no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber()))
+        return no(("pt", camada, round(pt.x / 1000), round(pt.y / 1000)))
+
+    for t in trilhas:
+        cam = t.GetLayer()
+        L = pcbnew.ToMM(t.GetLength())
+        w = pcbnew.ToMM(t.GetWidth())
+        e = espessura_mm(board, cam)
+        R = RHO * (L / 1000) / (w / 1000 * e / 1000) if L > 0 else 1e-6
+        area = (w / MIL) * (e / MIL)
+        elementos.append((ponto(t.GetStart(), cam), ponto(t.GetEnd(), cam), max(R, 1e-6),
+                          f"trilha {w:.2f} mm em {board.GetLayerName(cam)}", area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L))
+    esp_placa = 1.6
+    cobres = [c for c in board.GetEnabledLayers().CuStack()]
+    for v in vias:
+        d = pcbnew.ToMM(v.GetDrillValue())
+        area_mm2 = math.pi * d * METALIZACAO_MM
+        R = RHO * (esp_placa / 1000) / (area_mm2 / 1e6) / (len(cobres) - 1)
+        for c0, c1 in zip(cobres, cobres[1:]):   # o corpo da via liga as camadas vizinhas, em série
+            elementos.append((no(("via", v.m_Uuid.AsString(), c0)), no(("via", v.m_Uuid.AsString(), c1)), R,
+                              f"via furo {d:.2f} mm", area_mm2 / MIL ** 2, False, esp_placa / (len(cobres) - 1)))
+    # fonte e cargas
+    fonte_nos = [no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber())) for p in pads_de(fonte)]
+    injecoes = {}
+    sem_caminho = []
+    for alvo, i in cargas.items():
+        ps = pads_de(alvo)
+        if not ps or i <= 0:
+            if not ps and i > 0 and alvo.split(".")[0] in fps:   # a peça está na placa mas não nesta rede: erro da tabela
+                sem_caminho.append(alvo + " (não está na rede)")
+            continue
+        alvo_no = no(("peca", alvo)) if "." not in alvo else no(("pad", alvo.split(".")[0], alvo.split(".")[1]))
+        injecoes[alvo_no] = injecoes.get(alvo_no, 0.0) + i
+    if not fonte_nos:
+        return None, list(cargas)
+    # matriz de condutância (Laplaciano) e solução com a fonte aterrada
+    n = len(nos)
+    G = np.zeros((n, n))
+    for a, b, R, *_ in elementos:
+        if a == b:
+            continue
+        g = 1.0 / R
+        G[a, a] += g; G[b, b] += g; G[a, b] -= g; G[b, a] -= g
+    terra = fonte_nos[0]
+    for f in fonte_nos[1:]:              # todos os pinos da fonte no mesmo potencial
+        G[f, f] += 1e9; G[f, terra] -= 1e9; G[terra, f] -= 1e9; G[terra, terra] += 1e9
+    I = np.zeros(n)
+    for k, i in injecoes.items():
+        I[k] -= i                         # a carga puxa corrente
+    livres = [k for k in range(n) if k != terra]
+    # nós sem ligação com a fonte deixam a matriz singular: acha os componentes ligados primeiro
+    vizinhos = {k: set() for k in range(n)}
+    for a, b, *_ in elementos:
+        vizinhos[a].add(b); vizinhos[b].add(a)
+    visto, pilha = {terra}, [terra]
+    for f in fonte_nos:
+        visto.add(f); pilha.append(f)
+    while pilha:
+        k = pilha.pop()
+        for v in vizinhos[k] - visto:
+            visto.add(v); pilha.append(v)
+    for k in list(injecoes):
+        if k not in visto:
+            nome = next(c for c, v in nos.items() if v == k)
+            sem_caminho.append(f"{nome[1]}" + (f".{nome[2]}" if len(nome) > 2 and nome[0] == "pad" else ""))
+            I[k] = 0
+    livres = [k for k in livres if k in visto]
+    V = np.zeros(n)
+    if livres:
+        V[livres] = np.linalg.solve(G[np.ix_(livres, livres)], I[livres])
+    saida = []
+    for a, b, R, desc, area, interna, L in elementos:
+        if desc is None or a not in visto:
+            continue
+        i = abs(V[a] - V[b]) / R
+        saida.append({"desc": desc, "i": i, "dt": dt_ipc2221(i, area, interna), "area": area, "interna": interna,
+                      "comprimento": L, "queda_mv": abs(V[a] - V[b]) * 1000})
+    return saida, sem_caminho
+
+
+def verificar_placa(arq, tabela, outras=None):
+    """Confere uma placa roteada; devolve (aprovada, linhas do relatório, detalhes)."""
+    board = pcbnew.LoadBoard(arq)
+    camadas = board.GetCopperLayerCount()
+    redes_placa = {n.GetNetname() for n in board.GetNetsByName().values()}
+    linhas, ok, detalhes = [], True, []
+    for rede, (fonte, cargas) in tabela.items():
+        nome_rede = rede if rede in redes_placa else next((r for r in redes_placa if r.endswith("/" + rede)), None)
+        if nome_rede is None:
+            continue
+        base = {alvo: i_alim(tabela, c, outras) for alvo, c in cargas.items()}
+        # buzina e farol baixo (regime "ramo"): um caso a mais com eles ligados, só na rede da própria carga
+        casos = [base] + [{**base, alvo: i_proprio(tabela, c)} for alvo, c in cargas.items()
+                          if isinstance(c, dict) and c["regime"] == "ramo"]
+        pior = []
+        for caso in casos:
+            res, sem = resolver(board, nome_rede, fonte, {k: v * MARGEM for k, v in caso.items()})
+            if res is None:
+                break
+            pior.append((res, sem))
+        if not pior:
+            continue
+        total = max(sum(c.values()) for c in casos) * MARGEM
+        sem = sorted(set().union(*(set(x) for _, x in pior)))
+        elems = {}
+        for res, _ in pior:
+            for k, e in enumerate(res):
+                if k not in elems or e["i"] > elems[k]["i"]:
+                    elems[k] = e
+        elems = list(elems.values())
+        if not elems:
+            continue
+        quente = max(elems, key=lambda e: e["dt"])
+        queda = sum(e["queda_mv"] for e in elems if e["i"] > 0.5 * total) if total else 0
+        n_ruins = sum(1 for e in elems if e["dt"] > DT_MAX)
+        aprovada = n_ruins == 0 and not sem
+        ok &= aprovada
+        detalhes.append({"rede": rede, "corrente_projeto": round(total, 2), "pior": quente["desc"],
+                         "corrente_pior": round(quente["i"], 2), "dt_pior": round(quente["dt"], 1),
+                         "trechos_acima": n_ruins, "sem_caminho": sem, "queda_mv": round(queda)})
+        linhas.append(f"{'OK ' if aprovada else 'ATENÇÃO'} {rede}: {total:.1f} A de projeto; pior trecho {quente['desc']} com "
+                      f"{quente['i']:.1f} A → +{min(quente['dt'], 999):.0f} °C" + (f"; {n_ruins} trechos acima de +{DT_MAX:.0f} °C" if n_ruins else "")
+                      + (f"; sem caminho por trilha até {', '.join(sem)}" if sem else ""))
+    # chaves de potência: dissipação e temperatura da junção
+    fps = {fp.GetReference() for fp in board.GetFootprints()}
+    for ref, parte in CHAVES.items():
+        if ref not in fps:
+            continue
+        rede_saida = next((r for r, (f, _) in tabela.items() if f == ref), None)
+        if rede_saida is None:
+            continue
+        i = max([i_rede(tabela, rede_saida, outras)] + [i_proprio(tabela, c, outras) for c in tabela[rede_saida][1].values()]) * MARGEM
+        p = i ** 2 * RDSON_QUENTE[parte]
+        tj = T_AMBIENTE + p * RTH_JA[camadas]
+        aprovada = tj <= TJ_MAX
+        ok &= aprovada
+        detalhes.append({"chave": ref, "parte": parte, "corrente": round(i, 2), "potencia_w": round(p, 2), "tj": round(tj)})
+        linhas.append(f"{'OK ' if aprovada else 'ATENÇÃO'} {ref} ({parte}, {rede_saida}): {i:.1f} A → {p:.2f} W, junção ~{tj:.0f} °C")
+    return ok, linhas, detalhes
+
+
+def verificar(A):
+    """Para o gerar.py: confere um andar (gerar_pcb.Andar) com a tabela da caixa dele."""
+    frente = "frente" in A.nome
+    tabela, outras = (FRENTE, None) if frente else (TRASEIRA, FRENTE)
+    return verificar_placa(A.pcb, tabela, outras)
+
+
+def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    arqs = sys.argv[1:]
+    if not arqs:
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        arqs = [os.path.join(aqui, f) for f in ("agrale-baixo.kicad_pcb", "agrale-cima.kicad_pcb", "agrale-unica.kicad_pcb")] + \
+               [os.path.join(aqui, "frente", f) for f in ("frente-baixo.kicad_pcb", "frente-cima.kicad_pcb", "frente-unica.kicad_pcb")]
+        arqs = [a for a in arqs if os.path.exists(a)]
+    print(f"Margem {MARGEM:.2f} × carga estimada; trilha/via até +{DT_MAX:.0f} °C (IPC-2221, cobre {COBRE_OZ:g} oz); "
+          f"chaves até {TJ_MAX:.0f} °C com {T_AMBIENTE:.0f} °C na caixa")
+    tudo = True
+    for arq in arqs:
+        frente = "frente" in os.path.basename(arq)
+        ok, linhas, _ = verificar_placa(arq, FRENTE if frente else TRASEIRA, None if frente else FRENTE)
+        tudo &= ok
+        print(f"\n{os.path.basename(arq)}:")
+        print("\n".join("  " + l for l in linhas) or "  (sem redes de potência)")
+    return 0 if tudo else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+LARGURA_MAX_ROTA = 3.0   # mm: acima disso o roteador perde espaço demais; o que faltar vai para cobre de reforço
+VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
+
+
+def largura_para(i, dt=None, oz=None):
+    """Largura (mm) de trilha externa que leva i ampères com até dt de aquecimento (IPC-2221)."""
+    dt = dt or DT_MAX
+    area = (i / (0.048 * dt ** 0.44)) ** (1 / 0.725)            # mil²
+    return area * MIL ** 2 / (0.035 * (oz or COBRE_OZ))
+
+
+def corrente_max(tabela, rede, outras=None):
+    """Maior corrente de projeto (com a margem) num trecho da rede: o tronco ou o ramo da maior carga."""
+    cargas = tabela[rede][1]
+    base = sum(i_alim(tabela, c, outras) for c in cargas.values())
+    ramos = [i_proprio(tabela, c, outras) for c in cargas.values()]
+    return max([base] + ramos) * MARGEM
+
+
+def larguras(frente):
+    """Rede -> (largura da trilha em mm, só numa camada?) para o roteamento. Só numa camada quando uma via sozinha
+    não leva a corrente (o roteador põe uma via por troca de camada)."""
+    tabela, outras = (FRENTE, None) if frente else (TRASEIRA, FRENTE)
+    via = i_ipc2221(DT_MAX, math.pi * VIA_POTENCIA[1] * METALIZACAO_MM / MIL ** 2)
+    saida = {}
+    for rede in tabela:
+        if rede == "GND":
+            continue                          # o terra segue a classe própria (trilhas finas + plano)
+        i = corrente_max(tabela, rede, outras)
+        w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i) * 4) / 4))   # 0,5 mm no mínimo: robustez
+        saida[rede] = (w, i > via, i)
+    return saida
