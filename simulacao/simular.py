@@ -175,20 +175,20 @@ NMOS = ".model n7002 nmos level=1 vto={vto} kp=0.3"
 
 
 def entradas():
-    """Punho (contato liga 12 V na entrada) e sensor de neutro/óleo (contato fecha para a massa)."""
-    F, T = FRENTE, TRAS
+    """Punho (contato liga 12 V na entrada; freio dianteiro lido na traseira pelo J15) e sensor de neutro/óleo (fecha para a massa)."""
+    F, T = TRAS, TRAS
     res = {}
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.4))
     # (a) punho: tensão na linha de 0 a 35 V
     for vto, cor in ((1.0, CORES[2]), (2.5, CORES[3])):
         net = f"""* entrada de punho
 Vin sw 0 DC 0
-R140 sw 0 {valor(F, 'R140')}
-R141 sw g {valor(F, 'R141')}
-R142 g 0 {valor(F, 'R142')}
+R140 sw 0 {valor(F, 'R156')}
+R141 sw g {valor(F, 'R157')}
+R142 g 0 {valor(F, 'R158')}
 M1 gp g 0 0 n7002
 V33 v33 0 3.3
-R143 v33 gp {valor(F, 'R143')}
+R143 v33 gp {valor(F, 'R159')}
 {NMOS.format(vto=vto)}
 .control
 dc Vin 0 35 0.05
@@ -207,10 +207,10 @@ wrdata @OUT@ @VEC@
         axs[0].axvline(vv, color="#bbb", ls=":", lw=0.8)
     axs[0].set(xlabel="Tensão no fio do punho (V)", ylabel="V", title="Punho: o contato liga o ACC_F na entrada", ylim=(-0.5, 21))
     axs[0].grid(alpha=0.3); axs[0].legend(fontsize=7)
-    i_limpeza = 14.5 / (valor(F, "R140") * (valor(F, "R141") + valor(F, "R142")) / (valor(F, "R140") + valor(F, "R141") + valor(F, "R142")))
-    res["punho_porta_33V"] = 33 * valor(F, "R142") / (valor(F, "R141") + valor(F, "R142"))
+    i_limpeza = 14.5 / (valor(F, "R156") * (valor(F, "R157") + valor(F, "R158")) / (valor(F, "R156") + valor(F, "R157") + valor(F, "R158")))
+    res["punho_porta_33V"] = 33 * valor(F, "R158") / (valor(F, "R157") + valor(F, "R158"))
     res["punho_limpeza_mA"] = i_limpeza * 1000
-    res["punho_pot_mW"] = 14.5 ** 2 / valor(F, "R140") * 1000
+    res["punho_pot_mW"] = 14.5 ** 2 / valor(F, "R156") * 1000
     # (b) sensor para a massa: resistência do contato (contato sujo/oxidado ou fuga para a massa com óleo/água)
     for vacc, cor in ((12.0, CORES[0]), (14.5, CORES[1])):
         net = f"""* sensor de neutro/oleo
@@ -306,13 +306,11 @@ wrdata @OUT@ @VEC@
 
 
 def bateria():
-    T, F = TRAS, FRENTE
+    T = TRAS
     rt = valor(T, "R72") / (valor(T, "R71") + valor(T, "R72"))
-    rf = valor(F, "R72") / (valor(F, "R71") + valor(F, "R72"))
     xs = [8 + 0.1 * i for i in range(101)]
     fig, ax = plt.subplots(figsize=(8, 4.2))
     ax.plot(xs, [x * rt for x in xs], color=CORES[0], lw=2, label="traseira (ACC)")
-    ax.plot(xs, [max(0, x - 0.7) * rf for x in xs], color=CORES[1], lw=2, ls="--", label="frente (+12F, depois do diodo D1)")
     ax.axhline(ADC_LIN, color="#999", ls=":"); ax.text(8.2, ADC_LIN + 0.04, "fim da faixa linear do ADC", fontsize=8, color="#666")
     ax.set(xlabel="Tensão da bateria (V)", ylabel="Tensão no ADC (V)", title="Medição da tensão da bateria")
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
@@ -417,9 +415,9 @@ def main():
          f"100 °C = {t['v100']:.2f} V; {t['sens']:.0f} mV/°C perto de 100 °C | {ok(t['faixa'][0] <= 62 and t['faixa'][1] >= 115)} |",
          f"| 2 | Ventoinha sem ESP32 (U8) | liga a {c['liga']:.1f} °C, desliga a {c['desliga']:.1f} °C (histerese {c['liga'] - c['desliga']:.1f} °C); "
          f"entrada da chave chega a {c['vmax']:.1f} V | {ok(95 <= c['liga'] <= 102 and c['liga'] - c['desliga'] >= 1.5)} |",
-         f"| 3a | Entrada de punho (frente) | reconhece o contato a partir de {e['punho_limiar_2.5']:.1f} V na linha (pior 2N7002); "
+         f"| 3a | Entrada de punho (freio dianteiro e buzina, lidos na traseira) | reconhece o contato a partir de {e['punho_limiar_2.5']:.1f} V na linha (pior 2N7002); "
          f"porta a {e['punho_porta_33V']:.1f} V com 33 V na linha; corrente de limpeza {e['punho_limpeza_mA']:.1f} mA; "
-         f"R140 dissipa {e['punho_pot_mW']:.0f} mW | {ok(e['punho_limiar_2.5'] < 8 and e['punho_porta_33V'] < 20 and e['punho_pot_mW'] < 125)} |",
+         f"R156 dissipa {e['punho_pot_mW']:.0f} mW | {ok(e['punho_limiar_2.5'] < 8 and e['punho_porta_33V'] < 20 and e['punho_pot_mW'] < 125)} |",
          f"| 3b | Sensor de neutro/óleo (traseira) | aceita contato de até {e['sensor_contato_max_12.0']:.0f} Ω (bateria 12 V) como fechado; "
          f"corrente de limpeza {e['sensor_limpeza_mA']:.1f} mA | {ok(e['sensor_contato_max_12.0'] > 100)} |",
          f"| 4 | Farol baixo por padrão (frente) | liga com a linha acima de {f['liga']:.1f} V; entrada a {f['v145']:.1f} V com 14,5 V, "
@@ -433,6 +431,9 @@ def main():
          f"de {est[80]['gmin']:.1f} a {est[80]['gmax']:.1f} V com 80 V na fase (zener segura abaixo de 20 V); "
          f"{est[16]['pulsos']} e {est[80]['pulsos']} pulsos no GPIO8 em 3 ciclos | "
          f"{ok(all(v['gmax'] < 20 and v['gmin'] > -1.5 and v['pulsos'] == 3 for v in est.values()))} |",
+         f"| 10 | Pisca das setas (NE555 da frente) | {1.44 / ((valor(FRENTE, 'R126') + 2 * valor(FRENTE, 'R127')) * 1e-6) * 60:.0f} piscadas por minuto "
+         f"(R126 + 2 × R127 com C86 de 1 µF; tolerância do capacitor ±10 %) | "
+         f"{ok(60 <= 1.44 / ((valor(FRENTE, 'R126') + 2 * valor(FRENTE, 'R127')) * 1e-6) * 60 <= 120)} |",
          "", "## Falha do sensor de temperatura, sem firmware", "",
          "| Falha do NTC | Sinal bruto | Entrada da chave da ventoinha | Saída de reserva |",
          "|---|---:|---:|---|",
