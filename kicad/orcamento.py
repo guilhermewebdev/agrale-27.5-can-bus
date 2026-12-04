@@ -138,6 +138,26 @@ def orcar_painel(lista, pecas, fab, mont, painel):
     return itens
 
 
+# Entrega no Brasil (pessoa física, remessa internacional; regra desde 12/05/2026, Portaria MF 1.342/2026):
+#  - loja certificada no Remessa Conforme: imposto de importação 0 % até US$ 50; acima, 60 % com desconto de US$ 30
+#  - loja não certificada: 60 % sobre tudo
+#  - ICMS estadual "por dentro" nos dois casos: (valor + frete + II) × ICMS / (1 − ICMS)
+# A base (valor aduaneiro) inclui o frete. Não achamos confirmação de que a JLCPCB é certificada: mostrar os dois.
+FRETE_USD = float(os.environ.get("FRETE_USD", "20"))     # estimativa por remessa (Global Standard Direct Line, ~0,5 kg)
+ICMS = float(os.environ.get("ICMS", "0.20"))             # 17–20 % conforme o estado
+
+
+def entregue(valor, frete=None):
+    """Custo no Brasil de uma remessa: {"frete", "certificada": (ii, icms, total), "nao_certificada": (...)}."""
+    frete = FRETE_USD if frete is None else frete
+    base = valor + frete
+    res = {"frete": frete, "base": round(base, 2)}
+    for nome, ii in (("certificada", 0.0 if base <= 50 else max(0.0, 0.60 * base - 30)), ("nao_certificada", 0.60 * base)):
+        icms = (base + ii) * ICMS / (1 - ICMS)
+        res[nome] = (round(ii, 2), round(icms, 2), round(base + ii + icms, 2))
+    return res
+
+
 def brl(v):
     return f"R$ {v * COTACAO:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -150,7 +170,7 @@ def gerar(fab=5, mont=2):
         return print("Orçamento: sem placas aprovadas (rode gerar.py)")
     md = [f"# Orçamento local da JLCPCB ({fab} placas de cada, {mont} montadas)", "",
           f"Tabela de preços de {TABELA} (tscircuit, levantada de páginas e orçamentos da JLCPCB). Reais a R$ {COTACAO:.2f}/US$. "
-          "Fora: frete, impostos de importação, conectores e demais peças soldadas à mão. Confirmar no orçamento do site antes de pedir.", ""]
+          "Fora: conectores e demais peças soldadas à mão. Frete e impostos de importação estimados no fim. Confirmar no orçamento do site antes de pedir.", ""]
     total, resumo = 0.0, {"tabela": TABELA, "fabricadas": fab, "montadas": mont, "cotacao": COTACAO, "andares": []}
     for titulo, bom, contas in lista:
         itens, avisos, extended = orcar_andar(bom, contas, pecas, fab, mont)
@@ -179,6 +199,17 @@ def gerar(fab=5, mont=2):
         md += [""]
     md += [f"## Total, cada andar num pedido separado: US$ {total:.2f} ({brl(total)})", "",
            "Os pedidos vão no mesmo carrinho (um frete só).", ""]
+    e = entregue(total)
+    resumo["entregue"] = e
+    md += ["## Entregue no Brasil (estimativa: frete + impostos de importação)", "",
+           f"Frete estimado US$ {e['frete']:.2f} por remessa; ICMS {ICMS:.0%}. Regra de 12/05/2026 (Portaria MF 1.342/2026) para "
+           "pessoa física: loja certificada no Remessa Conforme paga 0 % de imposto de importação até US$ 50 e 60 % menos US$ 30 "
+           "acima; loja não certificada paga 60 %. Não há confirmação de que a JLCPCB seja certificada.", "",
+           "| Cenário | Placas + frete | Imposto de importação | ICMS | Total |", "|---|---:|---:|---:|---:|"]
+    for nome, rot in (("certificada", "JLCPCB certificada"), ("nao_certificada", "JLCPCB não certificada")):
+        ii, icms, tot = e[nome]
+        md.append(f"| {rot} | {e['base']:.2f} | {ii:.2f} | {icms:.2f} | **{tot:.2f}** ({brl(tot)}) |")
+    md.append("")
     painel_arq = os.path.join(AQUI, "painel", "medidas.json")
     if os.path.exists(painel_arq) and len(lista) == 4 and all(len(c.get("faces", [1])) == 1 for _, _, c in lista):
         itens = orcar_painel(lista, pecas, fab, mont, json.load(open(painel_arq)))
@@ -192,7 +223,8 @@ def gerar(fab=5, mont=2):
     json.dump(resumo, open(os.path.join(AQUI, "fabricacao", "orcamento.json"), "w"), ensure_ascii=False, indent=1)
     extra = f"; painel único US$ {resumo['total_painel']:.2f}" if "total_painel" in resumo else ""
     print(f"Orçamento JLCPCB ({fab} placas, {mont} montadas por andar): andares separados US$ {total:.2f} ({brl(total)}){extra}"
-          " — sem frete e impostos; detalhes em kicad/fabricacao/orcamento.md")
+          f"; entregue no Brasil US$ {e['certificada'][2]:.2f}–{e['nao_certificada'][2]:.2f} "
+          f"({brl(e['certificada'][2])}–{brl(e['nao_certificada'][2])}, com frete e impostos estimados); detalhes em kicad/fabricacao/orcamento.md")
 
 
 if __name__ == "__main__":
