@@ -145,6 +145,38 @@ def largura_cobre(polys, t):
     return min(medidas)
 
 
+def resolver_laplaciano(n, a, b, g, I, livre, tol=1e-10):
+    """Resolve G·V = I só nos nós livres (os outros ficam em 0 V), G = Laplaciano dos ramos (a, b, condutância g).
+    Gradiente conjugado com pré-condicionador de Jacobi: memória proporcional ao número de ramos."""
+    d = np.bincount(a, g, n) + np.bincount(b, g, n)
+    m = livre.astype(float)
+
+    def mult(x):
+        return m * (d * x - np.bincount(a, g * x[b], n) - np.bincount(b, g * x[a], n))
+    if livre.sum() <= 2000:               # pequeno: solução direta (exata)
+        idx = np.flatnonzero(livre)
+        pos = -np.ones(n, int); pos[idx] = np.arange(len(idx))
+        G = np.zeros((len(idx), len(idx)))
+        for x, y, gg in zip(a, b, g):
+            px, py = pos[x], pos[y]
+            if px >= 0: G[px, px] += gg
+            if py >= 0: G[py, py] += gg
+            if px >= 0 and py >= 0: G[px, py] -= gg; G[py, px] -= gg
+        V = np.zeros(n); V[idx] = np.linalg.solve(G, I[idx]); return V
+    inv = np.where(livre, 1.0 / np.where(d > 0, d, 1.0), 0.0)
+    rhs = m * I
+    x = np.zeros(n); r = rhs.copy(); z = inv * r; p = z.copy(); rz = r @ z
+    alvo = tol * max(np.linalg.norm(rhs), 1e-30)
+    for _ in range(20 * n):
+        Ap = mult(p)
+        alfa = rz / (p @ Ap)
+        x += alfa * p; r -= alfa * Ap
+        if np.linalg.norm(r) < alvo:
+            break
+        z = inv * r; rz2 = r @ z; p = z + (rz2 / rz) * p; rz = rz2
+    return x
+
+
 def resolver(board, rede, fonte, cargas):
     """Rede de resistores das trilhas/vias/pads da rede; devolve (elementos com corrente, cargas sem caminho)."""
     net = board.FindNet(rede)
@@ -238,41 +270,40 @@ def resolver(board, rede, fonte, cargas):
         injecoes[alvo_no] = injecoes.get(alvo_no, 0.0) + i
     if not fonte_nos:
         return None, list(cargas)
-    # matriz de condutância (Laplaciano) e solução com a fonte aterrada
+    # Laplaciano esparso (lista de ramos) e solução com a fonte aterrada; todos os pinos da fonte viram um nó só.
+    # Sem matriz densa: com dezenas de milhares de nós ela ocupava >10 GB de RAM.
     n = len(nos)
-    G = np.zeros((n, n))
-    for a, b, R, *_ in elementos:
-        if a == b:
-            continue
-        g = 1.0 / R
-        G[a, a] += g; G[b, b] += g; G[a, b] -= g; G[b, a] -= g
     terra = fonte_nos[0]
-    for f in fonte_nos[1:]:              # todos os pinos da fonte no mesmo potencial
-        G[f, f] += 1e9; G[f, terra] -= 1e9; G[terra, f] -= 1e9; G[terra, terra] += 1e9
+    rep = np.arange(n)
+    rep[list(fonte_nos)] = terra
     I = np.zeros(n)
     for k, i in injecoes.items():
-        I[k] -= i                         # a carga puxa corrente
-    livres = [k for k in range(n) if k != terra]
-    # nós sem ligação com a fonte deixam a matriz singular: acha os componentes ligados primeiro
+        I[rep[k]] -= i                    # a carga puxa corrente
+    # nós sem ligação com a fonte deixam o sistema singular: acha os componentes ligados primeiro
     vizinhos = {k: set() for k in range(n)}
     for a, b, *_ in elementos:
-        vizinhos[a].add(b); vizinhos[b].add(a)
+        vizinhos[rep[a]].add(rep[b]); vizinhos[rep[b]].add(rep[a])
     visto, pilha = {terra}, [terra]
-    for f in fonte_nos:
-        visto.add(f); pilha.append(f)
     while pilha:
         k = pilha.pop()
         for v in vizinhos[k] - visto:
             visto.add(v); pilha.append(v)
     for k in list(injecoes):
-        if k not in visto:
+        if rep[k] not in visto:
             nome = next(c for c, v in nos.items() if v == k)
             sem_caminho.append(f"{nome[1]}" + (f".{nome[2]}" if len(nome) > 2 and nome[0] == "pad" else ""))
-            I[k] = 0
-    livres = [k for k in livres if k in visto]
+            I[rep[k]] = 0
+    del vizinhos
+    ram = [(rep[a], rep[b], 1.0 / R) for a, b, R, *_ in elementos if rep[a] != rep[b]]
     V = np.zeros(n)
-    if livres:
-        V[livres] = np.linalg.solve(G[np.ix_(livres, livres)], I[livres])
+    livre = np.zeros(n, bool)
+    livre[list(visto)] = True
+    livre[terra] = False
+    if ram and livre.any():
+        V = resolver_laplaciano(n, np.array([r[0] for r in ram]), np.array([r[1] for r in ram]),
+                                np.array([r[2] for r in ram]), I, livre)
+    V = V[rep]
+    visto = {k for k in range(n) if rep[k] in visto}
     saida = []
     for a, b, R, desc, area, interna, L, frac in elementos:
         if desc is None or a not in visto:
