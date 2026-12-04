@@ -110,6 +110,41 @@ def espessura_mm(board, camada):
     return 0.0175          # internas: 0,5 oz (padrão da JLCPCB em 4 camadas)
 
 
+def distancia_seg(pt, t):
+    """Distância (mm) do ponto à linha central da trilha."""
+    ax, ay, bx, by = t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y
+    dx, dy = bx - ax, by - ay
+    f = max(0.0, min(1.0, ((pt.x - ax) * dx + (pt.y - ay) * dy) / (dx * dx + dy * dy))) if dx or dy else 0.0
+    return pcbnew.ToMM(int(math.hypot(pt.x - (ax + f * dx), pt.y - (ay + f * dy))))
+
+
+def largura_cobre(polys, t):
+    """Largura (mm) do cobre preenchido atravessando a trilha t, medida na perpendicular a 25, 50 e 75 % do
+    comprimento; fica a menor. 0 se não há cobre sobre a linha central."""
+    if not polys:
+        return 0.0
+    ax, ay, bx, by = t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y
+    L = math.hypot(bx - ax, by - ay)
+    if L == 0:
+        return 0.0
+    nx, ny = -(by - ay) / L, (bx - ax) / L
+    passo = pcbnew.FromMM(0.1)
+    dentro = lambda x, y: any(p.Contains(pcbnew.VECTOR2I(int(x), int(y))) for p in polys)
+    medidas = []
+    for f in (0.25, 0.5, 0.75):
+        cx, cy = ax + (bx - ax) * f, ay + (by - ay) * f
+        if not dentro(cx, cy):
+            return 0.0
+        total = 0
+        for sinal in (1, -1):
+            k = 1
+            while k < 100 and dentro(cx + sinal * nx * passo * k, cy + sinal * ny * passo * k):
+                k += 1
+            total += k - 1
+        medidas.append(pcbnew.ToMM(passo) * (total + 1))
+    return min(medidas)
+
+
 def resolver(board, rede, fonte, cargas):
     """Rede de resistores das trilhas/vias/pads da rede; devolve (elementos com corrente, cargas sem caminho)."""
     net = board.FindNet(rede)
@@ -139,28 +174,47 @@ def resolver(board, rede, fonte, cargas):
         if ref.startswith("J"):         # conector: cada pino é um ponto separado (sem ligação interna entre pinos)
             continue
         for p in ps:
-            elementos.append((no(("pad", ref, p.GetNumber())), no(("peca", ref)), 1e-6, None, 0, False, 0))
+            elementos.append((no(("pad", ref, p.GetNumber())), no(("peca", ref)), 1e-6, None, 0, False, 0, 1.0))
     vias = [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_VIA_T]
     trilhas = [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_TRACE_T]
 
     def ponto(pt, camada):
+        """Nó da ponta de trilha; se ela cai numa via e num pad ao mesmo tempo, os dois ficam ligados a ela."""
+        aqui = no(("pt", camada, round(pt.x / 1000), round(pt.y / 1000)))
         for v in vias:
             if v.HitTest(pt):
-                return no(("via", v.m_Uuid.AsString(), camada))
+                elementos.append((aqui, no(("via", v.m_Uuid.AsString(), camada)), 1e-6, None, 0, False, 0, 1.0))
         for p in todos_pads:
             if p.IsOnLayer(camada) and p.HitTest(pt):
-                return no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber()))
-        return no(("pt", camada, round(pt.x / 1000), round(pt.y / 1000)))
+                elementos.append((aqui, no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber())), 1e-6, None, 0, False, 0, 1.0))
+        return aqui
 
+    # cobre de reforço (áreas da própria rede): largura medida em volta de cada trilha, na face dela e na outra
+    # (a outra só conta se houver vias da rede ao longo da trilha ligando as faces)
+    cheios = {}
+    for z in board.Zones():
+        if z.GetNetCode() == nc and not z.GetIsRuleArea():
+            for cam in (pcbnew.F_Cu, pcbnew.B_Cu):
+                if z.IsOnLayer(cam):
+                    cheios.setdefault(cam, []).append(z.GetFilledPolysList(cam))
     for t in trilhas:
         cam = t.GetLayer()
         L = pcbnew.ToMM(t.GetLength())
         w = pcbnew.ToMM(t.GetWidth())
         e = espessura_mm(board, cam)
-        R = RHO * (L / 1000) / (w / 1000 * e / 1000) if L > 0 else 1e-6
-        area = (w / MIL) * (e / MIL)
+        larg = [max(w, largura_cobre(cheios.get(cam, []), t))]
+        outra = pcbnew.B_Cu if cam == pcbnew.F_Cu else pcbnew.F_Cu
+        if cam in (pcbnew.F_Cu, pcbnew.B_Cu) and sum(1 for v in vias if distancia_seg(v.GetPosition(), t) < 0.3) >= (1 if L < 3 else 2):
+            wo = largura_cobre(cheios.get(outra, []), t)
+            if wo > 0:
+                larg.append(wo)
+        W = sum(larg)
+        R = RHO * (L / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
+        wmin = min(larg)                 # a corrente se divide pela largura; a faixa mais estreita aquece mais
+        area = (wmin / MIL) * (e / MIL)
+        desc = f"trilha {w:.2f} mm em {board.GetLayerName(cam)}" + (f" (+ cobre: {' + '.join(f'{x:.1f}' for x in larg)} mm)" if W > w + 0.05 else "")
         elementos.append((ponto(t.GetStart(), cam), ponto(t.GetEnd(), cam), max(R, 1e-6),
-                          f"trilha {w:.2f} mm em {board.GetLayerName(cam)}", area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L))
+                          desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L, wmin / W))
     esp_placa = 1.6
     cobres = [c for c in board.GetEnabledLayers().CuStack()]
     for v in vias:
@@ -169,7 +223,7 @@ def resolver(board, rede, fonte, cargas):
         R = RHO * (esp_placa / 1000) / (area_mm2 / 1e6) / (len(cobres) - 1)
         for c0, c1 in zip(cobres, cobres[1:]):   # o corpo da via liga as camadas vizinhas, em série
             elementos.append((no(("via", v.m_Uuid.AsString(), c0)), no(("via", v.m_Uuid.AsString(), c1)), R,
-                              f"via furo {d:.2f} mm", area_mm2 / MIL ** 2, False, esp_placa / (len(cobres) - 1)))
+                              f"via furo {d:.2f} mm", area_mm2 / MIL ** 2, False, esp_placa / (len(cobres) - 1), 1.0))
     # fonte e cargas
     fonte_nos = [no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber())) for p in pads_de(fonte)]
     injecoes = {}
@@ -220,11 +274,11 @@ def resolver(board, rede, fonte, cargas):
     if livres:
         V[livres] = np.linalg.solve(G[np.ix_(livres, livres)], I[livres])
     saida = []
-    for a, b, R, desc, area, interna, L in elementos:
+    for a, b, R, desc, area, interna, L, frac in elementos:
         if desc is None or a not in visto:
             continue
         i = abs(V[a] - V[b]) / R
-        saida.append({"desc": desc, "i": i, "dt": dt_ipc2221(i, area, interna), "area": area, "interna": interna,
+        saida.append({"desc": desc, "i": i, "dt": dt_ipc2221(i * frac, area, interna), "area": area, "interna": interna,
                       "comprimento": L, "queda_mv": abs(V[a] - V[b]) * 1000})
     return saida, sem_caminho
 
@@ -321,6 +375,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
+REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
 LARGURA_MAX_ROTA = 3.0   # mm: acima disso o roteador perde espaço demais; o que faltar vai para cobre de reforço
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
 

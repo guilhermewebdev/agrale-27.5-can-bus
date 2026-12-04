@@ -164,6 +164,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     remover_pontas_soltas(board)
     for z in faixas:
         board.Remove(z)
+    reforco_cobre(board, P)
     gerar_pcb.plano_gnd(board, gnd)
     board.Save(PLACA)
     gerar_pcb.preencher(PLACA)
@@ -177,6 +178,81 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     print(f"Trilhas ({P.titulo}, {camadas} camadas): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
+
+
+def reforco_cobre(board, P):
+    """Redes que pedem trilha mais larga do que o roteador usa (kicad/correntes.py): área de cobre da própria rede nas
+    duas faces, num corredor em volta das trilhas (largura que a corrente pede), e vias em paralelo ao longo delas
+    ligando as faces. O preenchimento afasta o cobre das outras redes sozinho; o plano de GND fica por baixo."""
+    import math
+    import correntes
+    larg = correntes.larguras("frente" in P.nome)
+    faces = (pcbnew.F_Cu, pcbnew.B_Cu)
+    folga = pcbnew.FromMM(0.3)
+    via_d, via_f = (pcbnew.FromMM(x) for x in correntes.VIA_POTENCIA)
+    borda = board.GetBoardEdgesBoundingBox()
+    outros = [t for t in board.GetTracks()] + [p for fp in board.GetFootprints() for p in fp.Pads()]
+    for rede, (w_rota, _, i) in larg.items():
+        precisa = correntes.largura_para(i)
+        if precisa <= w_rota + 0.05:
+            continue
+        net = next((n for nome, n in board.GetNetsByName().items() if str(nome).split("/")[-1] == rede), None)
+        if net is None:
+            continue
+        nc = net.GetNetCode()
+        trilhas = [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_TRACE_T]
+        if not trilhas:
+            continue
+        meia = pcbnew.FromMM(min(precisa, correntes.REFORCO_MAX) / 2)
+        corredor = pcbnew.SHAPE_POLY_SET()
+        for t in trilhas:
+            t.TransformShapeToPolygon(corredor, t.GetLayer(), max(0, meia - t.GetWidth() // 2), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
+        for fp in board.GetFootprints():
+            for p in fp.Pads():
+                if p.GetNetCode() == nc:
+                    p.TransformShapeToPolygon(corredor, p.GetLayer() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD else pcbnew.F_Cu,
+                                              pcbnew.FromMM(0.3), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
+        corredor.Simplify()
+        for camada in faces:
+            z = pcbnew.ZONE(board)
+            z.SetLayer(camada); z.SetNet(net)
+            z.SetAssignedPriority(10)                 # acima do plano de GND
+            z.SetMinThickness(pcbnew.FromMM(0.3)); z.SetLocalClearance(folga)
+            z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+            z.Outline().Append(corredor)              # cópia (SetOutline toma posse do objeto Python e quebra ao salvar)
+            z.SetZoneName(f"reforco-{rede}")
+            board.Add(z)
+        # vias ao longo das trilhas (a cada 2,5 mm), onde não encostam em cobre de outra rede nem em pad SMD
+        postas = []
+        for t in trilhas:
+            a_, b_ = t.GetStart(), t.GetEnd()
+            L = math.hypot(b_.x - a_.x, b_.y - a_.y)
+            n = max(1, int(L / pcbnew.FromMM(2.5)))
+            for k in range(n + 1):
+                f = k / n if n else 0.5
+                pt = pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * f), int(a_.y + (b_.y - a_.y) * f))
+                if any(math.hypot(pt.x - q.x, pt.y - q.y) < pcbnew.FromMM(2.0) for q in postas):
+                    continue
+                if not (borda.GetLeft() + pcbnew.FromMM(1.5) < pt.x < borda.GetRight() - pcbnew.FromMM(1.5)
+                        and borda.GetTop() + pcbnew.FromMM(1.5) < pt.y < borda.GetBottom() - pcbnew.FromMM(1.5)):
+                    continue
+                v = pcbnew.PCB_VIA(board)
+                v.SetPosition(pt); v.SetWidth(via_d); v.SetDrill(via_f); v.SetNet(net)
+                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+                bate = False
+                for o in outros:
+                    if o.Type() == pcbnew.PCB_PAD_T and o.GetNetCode() == nc and o.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+                        continue
+                    if o.GetNetCode() == nc and o.Type() != pcbnew.PCB_PAD_T:
+                        continue                      # trilha da própria rede: pode
+                    for cam in board.GetEnabledLayers().CuStack():
+                        if o.IsOnLayer(cam) and v.GetEffectiveShape(cam).Collide(o.GetEffectiveShape(cam), folga + pcbnew.FromMM(0.1)):
+                            bate = True
+                            break
+                    if bate:
+                        break
+                if not bate:
+                    board.Add(v); postas.append(pt); outros.append(v)
 
 
 def restringir_camadas(board, P, dsn):
