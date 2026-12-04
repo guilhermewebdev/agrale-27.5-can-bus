@@ -165,6 +165,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     for z in faixas:
         board.Remove(z)
     reforco_cobre(board, P)
+    gotas(board)
     gerar_pcb.plano_gnd(board, gnd)
     board.Save(PLACA)
     gerar_pcb.preencher(PLACA)
@@ -178,6 +179,55 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     print(f"Trilhas ({P.titulo}, {camadas} camadas): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
+
+
+def gotas(board):
+    """Gotas (teardrops) nas junções de trilha com pad e via: a junção é onde a vibração e a dilatação concentram o
+    esforço e onde uma trilha fina trinca ou descola primeiro; a gota distribui o esforço e ainda tolera desvio de
+    furação. Cobre da própria rede (polígono), só onde não chega perto de outra rede."""
+    import math
+    folga = pcbnew.FromMM(0.25)
+    itens = [t for t in board.GetTracks()] + [p for fp in board.GetFootprints() for p in fp.Pads()]
+    caixa = lambda o: o.GetBoundingBox()
+    alvos = [o for o in itens if o.Type() in (pcbnew.PCB_VIA_T, pcbnew.PCB_PAD_T)]
+    feitas = 0
+    for t in [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T]:
+        w = t.GetWidth()
+        cam = t.GetLayer()
+        for e_, s_ in ((t.GetStart(), t.GetEnd()), (t.GetEnd(), t.GetStart())):
+            L = math.hypot(s_.x - e_.x, s_.y - e_.y)
+            if L < pcbnew.FromMM(0.3):
+                continue
+            ux, uy = (s_.x - e_.x) / L, (s_.y - e_.y) / L
+            nx, ny = -uy, ux
+            for a in alvos:
+                if a.GetNetCode() != t.GetNetCode() or not a.IsOnLayer(cam) or not a.HitTest(e_):
+                    continue
+                if a.Type() == pcbnew.PCB_VIA_T:
+                    r = a.GetWidth(cam) / 2
+                else:
+                    tam = a.GetSize(cam) if hasattr(a, "GetSize") else a.GetSize()
+                    r = min(tam.x, tam.y) / 2
+                base = min(1.6 * r, 2 * r - pcbnew.FromMM(0.05))       # largura da gota no pad
+                if base <= w * 1.15:
+                    break                                             # trilha já quase da largura do pad
+                comp = min(r + pcbnew.FromMM(0.8), 0.6 * L)           # até onde a gota vai pela trilha
+                c = a.GetPosition()
+                cx, cy = (e_.x, e_.y) if math.hypot(c.x - e_.x, c.y - e_.y) > r else (c.x, c.y)
+                pts = [(cx + nx * base / 2, cy + ny * base / 2), (e_.x + ux * comp + nx * w / 2, e_.y + uy * comp + ny * w / 2),
+                       (e_.x + ux * comp - nx * w / 2, e_.y + uy * comp - ny * w / 2), (cx - nx * base / 2, cy - ny * base / 2)]
+                g = pcbnew.PCB_SHAPE(board)
+                g.SetShape(pcbnew.SHAPE_T_POLY)
+                g.SetPolyPoints([pcbnew.VECTOR2I(int(x), int(y)) for x, y in pts])
+                g.SetFilled(True); g.SetWidth(0); g.SetLayer(cam); g.SetNet(t.GetNet())
+                bb = g.GetBoundingBox(); bb.Inflate(folga * 2)
+                forma = g.GetEffectiveShape(cam)
+                bate = any(o.GetNetCode() != t.GetNetCode() and o.IsOnLayer(cam) and bb.Intersects(caixa(o))
+                           and forma.Collide(o.GetEffectiveShape(cam), folga) for o in itens)
+                if not bate:
+                    board.Add(g); itens.append(g); feitas += 1
+                break
+    return feitas
 
 
 def reforco_cobre(board, P):
