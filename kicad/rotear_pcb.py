@@ -22,9 +22,13 @@ IMAGEM = "eclipse-temurin:25-jre"
 # com trilhas ~13 % mais longas; 300 já deixa ligação sem rota. O limite do otimizador é fração (0.005 = 0,5 %) e não
 # ajudou; a direção preferida por camada não mudou nada.
 # automatic_neckdown: o Freerouting 2.6 afina a trilha para 0,15 mm onde a largura da classe não passa; em rede de
-# potência isso é inaceitável (a trilha vira fusível), então fica desligado
+# potência isso é inaceitável (a trilha vira fusível), então fica desligado. Além disso a última estratégia de
+# recuperação padrão ("continue-auto-neck") religa o afinamento a 0,15 mm sozinha quando sobra ligação sem rota
+# (visto em 2026-12-04: COOLER com 115 mm a 0,15 mm); a lista abaixo é a padrão sem ela, e o que não passar fica sem
+# rota para o laço de folga resolver
 AJUSTES = ["--router.scoring.via_costs=150", "--router.optimizer.max_threads=4", "--router.automatic_neckdown=false",
-           "--router.autorouter.start_necked=false"]   # sem isso a rede inteira sai afinada se encosta num pad pequeno
+           "--router.autorouter.start_necked=false",   # sem isso a rede inteira sai afinada se encosta num pad pequeno
+           "--router.autorouter.fallback_strategies=direct-first,fanout-retry,short-escape,open-escape,no-fanout"]
 
 
 
