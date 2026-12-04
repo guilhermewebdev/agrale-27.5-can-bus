@@ -181,8 +181,8 @@ def desenhar(pcb, globais):
     D.por("J1", "1", 45.72, 60.96)
     D.por("J3", "1", 45.72, 104.14)
     D.por("J2", "1", 45.72, 114.3)
-    D.por("J6", "1", 45.72, 134.62)
-    for ref, n in (("J1", 12), ("J3", 2), ("J2", 6), ("J6", 5)):
+    D.por("J15", "1", 45.72, 134.62)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 6), ("J15", 8)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -279,10 +279,13 @@ def desenhar(pcb, globais):
     # ======================= ESP32
     ci(D, "U2", "3", 289.56, 96.52)
     gravacao(D, 93.98, 228.6)
-    # ======================= Rede CAN e entradas (área da esquerda, abaixo dos conectores)
-    can(D, "U11", "C150", "C151", "R150", "R151", "C152", "D11", 101.6, 101.6)
-    em_linha(D, ("R180", "R181"), 167.64, 116.84)
-    entradas(D, g.ENTRADAS, 93.98, 134.62)
+    # ======================= Entradas (neutro, óleo e os sinais da frente) e luzes do painel
+    entradas(D, g.ENTRADAS, 93.98, 93.98)
+    em_linha(D, ("R41", "R45", "R44", "R42", "R48", "R49", "R50"), 93.98, 345.44)
+    for i, q in enumerate(("Q41", "Q42", "Q31", "Q32", "Q33")):
+        D.por(q, "1", 101.6 + 17.78 * i, 370.84)
+        for pn in ("1", "2", "3"):
+            E(f"{q}.{pn}", 2.54)
     # ======================= Mostrador (escada de 8 degraus) e buzina
     xr = 360.68
     for k in range(8):
@@ -350,13 +353,14 @@ def desenhar(pcb, globais):
 
 
 PENDENCIAS = [
-    "Firmware: rede CAN (mensagens em REDE-CAN.md), pisca das setas traseiras sincronizado com a frente, luz de freio pelo manete.",
-    "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2), o cabo da bateria (J3) e o M12 da rede CAN (J6) na parede.",
+    "Firmware: setas traseiras acompanham as da frente (entradas ENT_SETA_E/D), luz de freio pelo manete, buzina pelo botão, luzes do painel.",
+    "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2, J15) e o cabo da bateria (J3) na parede.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
-          (83.82, 88.9, 190.5, 172.72, "Rede CAN (até a caixa da frente) e entradas de neutro/óleo"),
+          (83.82, 88.9, 190.5, 215.9, "Entradas: neutro, óleo, setas da frente, freio dianteiro e buzina"),
+          (83.82, 337.82, 190.5, 386.08, "Luzes do painel (reserva, óleo, neutro, alerta)"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 330.2, "ESP32-S3: 3,3 V e USB-C de gravação"),
           (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"), (25.4, 162.56, 76.2, 264.16, "Interligação entre os andares"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),

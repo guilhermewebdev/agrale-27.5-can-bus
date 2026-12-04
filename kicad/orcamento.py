@@ -58,7 +58,8 @@ def andares():
     for caixa, pasta in (("Caixa traseira", os.path.join(AQUI, "fabricacao")), ("Caixa da frente", os.path.join(AQUI, "frente", "fabricacao"))):
         arq_m = os.path.join(os.path.dirname(pasta), "renders", "medidas.json")
         arranjo = (json.load(open(arq_m, encoding="utf-8")).get("arranjo") or {}) if os.path.exists(arq_m) else {}
-        for qual in ("unica",) if arranjo.get("andares") == 1 else ("baixo", "cima"):     # ignora saídas de outro arranjo
+        quais = arranjo.get("placas") or (("unica",) if arranjo.get("andares") == 1 else ("baixo", "cima"))
+        for qual in quais:     # ignora saídas de outro arranjo
             d = os.path.join(pasta, qual)
             if os.path.exists(os.path.join(d, "contas.json")):
                 yield (f"{caixa}, " + ("placa única" if qual == "unica" else f"andar de {qual}"), list(csv.DictReader(open(os.path.join(d, "bom-jlcpcb.csv"), encoding="utf-8"))),

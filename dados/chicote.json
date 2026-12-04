@@ -8,7 +8,7 @@
   "redes.bitola: seção do fio em mm² (dimensionada pelo fusível que protege o circuito e pela queda de tensão); bitola_pinos: exceções por ponta; bitola_tronco: fio entre emendas de regiões diferentes. Montagem: uma emenda por região (Frente, Centro, Motor, Traseira) e um tronco ligando as regiões",
   "fio: tipo de fio do chicote e conversão mm² -> AWG usada na montagem (ver chicote-montagem/GUIA.md)",
   "conectores: referência -> descrição, nº de pinos, pinos livres (sem ligação)",
-  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2/J3 são os conectores da caixa traseira e J4/J5 os da caixa da frente (cada caixa é uma PCB; as duas conversam pela rede CAN)",
+  "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2/J3/J15 são os conectores da caixa traseira e J4/J5 os da caixa da frente (cada caixa é uma PCB; a da frente é simples, sem microcontrolador: os sinais vão por fios no tronco)",
   "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote",
   "regiões: Frente (depois da articulação do guidão), Centro (bateria, motor e caixa), Rabeta. A montagem faz uma emenda por região e conta os fios que atravessam cada divisa (chicote-montagem/passagens.tsv)",
   "caixas: conectores J das caixas (PCB) têm 'caixa' (traseira/frente); 'direto' = o plugue do dispositivo (farol, punhos) encaixa direto na caixa, sem fio de chicote; pinos da mesma caixa na mesma rede se ligam pela placa. redes.cabo: fios que formam um cabo pronto próprio (ex.: CAN), fora do chicote"
@@ -185,22 +185,32 @@
    ],
    "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2060 com terminais HCS (16–24 AWG) — FRENTE_12V (pino 1) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
+  "J15": {
+   "descricao": "Caixa traseira — sinais da caixa da frente (setas acesas, freio dianteiro, botão da buzina) e luzes do painel (reserva, óleo, neutro, alerta)",
+   "pinos": 8,
+   "caixa": "traseira",
+   "modelo": "Molex Mini-Fit Jr. de 8 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2080 com terminais (fio de 0,5 mm²); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+  },
   "J4": {
-   "descricao": "Caixa da frente — chicote do painel (indicadores, iluminação e luz de alerta)",
+   "descricao": "Caixa da frente — chicote do painel (setas, farol alto, posição e ACC_F; as luzes de reserva, óleo, neutro e alerta vêm direto da caixa traseira)",
    "pinos": 12,
    "caixa": "frente",
    "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2120 com terminais HCS (16–24 AWG); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)",
    "livres": [
+    4,
+    5,
+    6,
+    9,
     10,
     11,
     12
    ]
   },
   "J5": {
-   "descricao": "Caixa da frente — tronco para o centro: alimentação, terra e corta-corrente",
-   "pinos": 3,
+   "descricao": "Caixa da frente — tronco para o centro: alimentação, terra, corta-corrente e os sinais lidos pela caixa traseira (setas, freio dianteiro, buzina)",
+   "pinos": 7,
    "caixa": "frente",
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2040 com terminais HCS (16–24 AWG) — 3 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+   "modelo": "Molex Mini-Fit Jr. de 8 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2080 com terminais HCS (16–24 AWG) — 7 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J7": {
    "descricao": "Caixa da frente — farol (alto/baixo)",
@@ -245,24 +255,6 @@
    "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
    "caixa": "frente",
    "direto": true
-  },
-  "J6": {
-   "descricao": "Caixa traseira — rede CAN (cabo próprio)",
-   "pinos": 5,
-   "caixa": "traseira",
-   "livres": [
-    2
-   ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
-  },
-  "J12": {
-   "descricao": "Caixa da frente — rede CAN (cabo próprio)",
-   "pinos": 5,
-   "caixa": "frente",
-   "livres": [
-    2
-   ],
-   "modelo": "M12 código A 5 pinos (padrão CANopen/DeviceNet/NMEA 2000: 1 malha, 2 V+ sem uso, 3 V−/terra, 4 CAN_H, 5 CAN_L), conector de painel na caixa; cabo CAN pronto, blindado, PUR; dentro da caixa, rabicho do M12 até um Micro-Fit 3.0 de 6 vias na placa (43045-0600 + 43025-0600; pinos 2 e 6 livres)"
   },
   "J13": {
    "descricao": "Caixa da frente — seta dianteira esquerda",
@@ -758,8 +750,8 @@
      1
     ],
     [
-     "J4",
-     6
+     "J15",
+     7
     ]
    ],
    "bitola": 0.5
@@ -772,8 +764,8 @@
      2
     ],
     [
-     "J4",
-     5
+     "J15",
+     6
     ]
    ],
    "bitola": 0.5
@@ -868,8 +860,8 @@
      1
     ],
     [
-     "J4",
-     4
+     "J15",
+     5
     ]
    ],
    "bitola": 0.75
@@ -892,6 +884,14 @@
     [
      "X_SETA_DD",
      1
+    ],
+    [
+     "J5",
+     5
+    ],
+    [
+     "J15",
+     2
     ]
    ],
    "bitola": 0.75
@@ -913,6 +913,14 @@
     ],
     [
      "X_SETA_DE",
+     1
+    ],
+    [
+     "J5",
+     4
+    ],
+    [
+     "J15",
      1
     ]
    ],
@@ -1041,6 +1049,14 @@
     [
      "J11",
      2
+    ],
+    [
+     "J5",
+     6
+    ],
+    [
+     "J15",
+     3
     ]
    ],
    "bitola": 0.5
@@ -1175,72 +1191,20 @@
    ],
    "bitola": 1.5
   },
-  "CAN_H": {
-   "cor": "OGBK",
-   "pinos": [
-    [
-     "J6",
-     4
-    ],
-    [
-     "J12",
-     4
-    ]
-   ],
-   "bitola": 0.25,
-   "cabo": "CAN"
-  },
-  "CAN_L": {
-   "cor": "OGBN",
-   "pinos": [
-    [
-     "J6",
-     5
-    ],
-    [
-     "J12",
-     5
-    ]
-   ],
-   "bitola": 0.25,
-   "cabo": "CAN"
-  },
-  "CAN_GND": {
-   "cor": "BK",
-   "pinos": [
-    [
-     "J6",
-     3
-    ],
-    [
-     "J12",
-     3
-    ]
-   ],
-   "bitola": 0.34,
-   "cabo": "CAN"
-  },
-  "CAN_MALHA": {
-   "cor": "BK",
-   "pinos": [
-    [
-     "J6",
-     1
-    ],
-    [
-     "J12",
-     1
-    ]
-   ],
-   "bitola": "malha",
-   "cabo": "CAN"
-  },
   "SW_BUZINA": {
    "cor": "WHYE",
    "pinos": [
     [
      "J10",
      6
+    ],
+    [
+     "J5",
+     7
+    ],
+    [
+     "J15",
+     4
     ]
    ],
    "bitola": 0.5
@@ -1263,12 +1227,12 @@
    "cor": "RDBK",
    "pinos": [
     [
-     "J4",
-     9
-    ],
-    [
      "X_ALERTA",
      2
+    ],
+    [
+     "J15",
+     8
     ]
    ],
    "bitola": 0.5
@@ -1645,7 +1609,7 @@
     "J1",
     "J2",
     "J3",
-    "J6"
+    "J15"
    ],
    "componentes": [],
    "pos": [
@@ -1659,8 +1623,7 @@
    "nome": "PCB — Caixa da frente",
    "conectores": [
     "J4",
-    "J5",
-    "J12"
+    "J5"
    ],
    "componentes": [],
    "pos": [

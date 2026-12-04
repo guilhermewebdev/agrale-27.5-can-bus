@@ -318,12 +318,11 @@ comp("J1", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: sensores, luze
     "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
 comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente, mostrador, buzina, estator e AUX", 0, 0,
      {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
-# rede CAN em cabo próprio (M12 5 pinos: 1 malha, 2 V+ sem uso, 3 terra, 4 CAN_H, 5 CAN_L); malha e terra do cabo
-# ligadas ao GND só nesta caixa (na frente a malha vai ao terra por um capacitor)
-comp("J6", "Connector_Generic:Conn_01x05", "Micro-Fit 3.0 6 vias (4 usadas): rabicho do conector M12 da rede CAN", 0, 0,
-     {"1": "CAN_MALHA", "2": None, "3": "CAN_GND", "4": "CAN_H", "5": "CAN_L"})
-comp("R180", "Device:R", "0Ω", 0, 0, {"1": "CAN_GND", "2": "GND"})
-comp("R181", "Device:R", "0Ω", 0, 0, {"1": "CAN_MALHA", "2": "GND"})
+# frente simples (sem rede): a traseira lê as setas da frente, o freio dianteiro e o botão da buzina e comanda as luzes
+# do painel (reserva, óleo, neutro, alerta) direto pelo chicote
+comp("J15", "Connector_Generic:Conn_01x08", "Mini-Fit Jr. 8 vias: sinais da frente e luzes do painel", 0, 0,
+     {"1": "SETA_E", "2": "SETA_D", "3": "FREIO_D", "4": "SW_BUZINA", "5": "RESERVA", "6": "IND_OLEO", "7": "IND_NEUTRO",
+      "8": "IND_ALERTA"})
 comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados (cabo da bateria; ancoragem no prensa-cabo da caixa)", 0, 0, {"1": "BAT+", "2": "GND"})
 # sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
 # e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
@@ -361,7 +360,7 @@ comp("R116", "Device:R", "4.7k", 0, 0, {"1": "SETA_TD_CTL", "2": "U7_DEN"})
 comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
 comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
 comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
-# luz de freio pelo manete (chega pela rede); o pedal traseiro liga a lâmpada direto, sem eletrônica
+# luz de freio pelo manete (entrada Q54, pelo J15); o pedal traseiro liga a lâmpada direto, sem eletrônica
 profet("U5", "BTS7008-1EPP", "ACC", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102", "C82")
 comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
 comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
@@ -420,8 +419,13 @@ comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
-ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144))
-# buzina (no quadro, junto do mostrador): o botão do punho chega pela rede; chave automotiva no ACC
+# da frente (o contato ou a saída liga 12 V na entrada): setas acesas (o pisca de trás acompanha), freio dianteiro, buzina
+PCB.entrada(("R148", "R149", "R150", "R151", "Q52"), "SETA_E", "ENT_SETA_E", "ACC", False)
+PCB.entrada(("R152", "R153", "R154", "R155", "Q53"), "SETA_D", "ENT_SETA_D", "ACC", False)
+PCB.entrada(("R156", "R157", "R158", "R159", "Q54"), "FREIO_D", "ENT_FREIO_D", "ACC", False)
+PCB.entrada(("R160", "R161", "R162", "R163", "Q55"), "SW_BUZINA", "ENT_BUZINA", "ACC", False)
+ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144, 148, 152, 156, 160))
+# buzina (no quadro, junto do mostrador): o botão do punho chega pelo J15 (Q55); chave automotiva no ACC
 profet("U14", "BTS7008-1EPP", "ACC", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
 comp("R191", "Device:R", "4.7k", 0, 0, {"1": "BUZ_CTL", "2": "U14_IN"})
 comp("R192", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U14_DEN"})
@@ -432,7 +436,8 @@ for u, ser, qh2 in (("U12", "SR_DADOS", "SR_CADEIA"), ("U13", "SR_CADEIA", None)
                                              "13": "GND", "10": "+3V3", "9": qh2,
                                              **({"15": "ESC0", "1": "ESC1", "2": "ESC2", "3": "ESC3", "4": "ESC4", "5": "ESC5",
                                                  "6": "ESC6", "7": "ESC7"} if u == "U12" else
-                                                {"15": "BUZ_CTL", "1": None, "2": None, "3": None, "4": None, "5": None, "6": None, "7": None})})
+                                                {"15": "BUZ_CTL", "1": "OLEO_G", "2": "NEUTRO_G", "3": "ALERTA_G", "4": "RES_CTL",
+                                                 "5": None, "6": None, "7": None})})
 comp("C93", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("C94", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("R193", "Device:R", "100k", 0, 0, {"1": "BUZ_CTL", "2": "GND"})
@@ -441,30 +446,42 @@ for k in range(8):
     base = "GND" if k == 7 else f"T{k + 1}"
     comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 0, 0, {"1": topo, "2": base})
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
-# rede CAN até a caixa da frente
-PCB.can("U11", "C150", "C151", "R150", "R151", "C152", "D11")
+# luzes do painel (U13): reserva pelo lado positivo (Q41/Q42, lâmpada ligada à massa); óleo, neutro e alerta pelo
+# lado negativo (o + vem do ACC_F da frente)
+comp("R41", "Device:R", "1k", 0, 0, {"1": "RES_CTL", "2": "RES_G"})
+comp("R45", "Device:R", "100k", 0, 0, {"1": "RES_G", "2": "GND"})
+comp("Q41", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "RES_G", "2": "GND", "3": "RES_B"})
+comp("R44", "Device:R", "2k2", 0, 0, {"1": "RES_B", "2": "Q42_B"})
+comp("R42", "Device:R", "10k", 0, 0, {"1": "Q42_B", "2": "+12F"})
+comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 0, 0, {"1": "Q42_B", "2": "+12F", "3": "RESERVA"})
+comp("Q31", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "OLEO_G", "2": "GND", "3": "IND_OLEO"})
+comp("Q32", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "NEUTRO_G", "2": "GND", "3": "IND_NEUTRO"})
+comp("Q33", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "ALERTA_G", "2": "GND", "3": "IND_ALERTA"})
+comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
+comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
+comp("R50", "Device:R", "100k", 0, 0, {"1": "ALERTA_G", "2": "GND"})
 # ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres
 _ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
         "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "SETA_TE_CTL",
-        "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "CAN_TX", "GPIO16": "CAN_RX",
-        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH"}
+        "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
+        "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO39": "ENT_FREIO_D", "GPIO40": "ENT_BUZINA"}
 PCB.esp32(_ESP)
-NOTA_PCB = ("Caixa traseira (versão com rede CAN). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
+NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
             "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Rede CAN (U11 TJA1051T/3, terminação 2 × 60,4 Ω + 4,7 nF, protetor D11) até a caixa da frente por um cabo próprio (J6, M12 blindado; malha e terra do cabo no GND por R181/R180). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
+            "Sinais da frente pelo J15: setas acesas da frente (o pisca de trás acompanha), freio dianteiro e botão da buzina como entradas (Q52–Q55); luzes do painel por U13: reserva (Q41/Q42), óleo (Q31), neutro (Q32) e alerta (Q33). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
             "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
-            "vão pela rede para a luz de alerta do painel (caixa da frente). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
-            "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pela rede. "
+            "acendem a luz de alerta do painel (Q33). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
+            "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pelo J15. "
             "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
-            "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pela rede e acende pelo U5. "
-            "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), enviadas para o painel pela rede. "
+            "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pelo J15 e acende pelo U5. "
+            "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), que acendem as luzes do painel (Q31/Q32). "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J6 6 vias com o rabicho do M12 de painel da rede CAN); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio) na borda de cima; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
-            "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela rede (o painel fica na frente).")
+            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J15 8 vias com os sinais da frente); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio) na borda de cima; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
+            "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela luz de alerta.")
 
 
 # ----------------------------------------------------------- Chicote (dados)
@@ -591,7 +608,7 @@ def gerar():
     except ImportError:
         pass
     extras.append((12.7, 25.4, "\n".join(pend + ["PENDÊNCIAS do projeto: notas em vermelho dentro dos blocos. P1/P2/P3 encaixam nos conectores J1/J2/J3 da caixa traseira (folha Caixa traseira); "
-                                               "P4/P5 nos conectores J4/J5 da caixa da frente (folha Caixa da frente). As duas caixas conversam pela rede CAN (REDE-CAN.md). "
+                                               "P4/P5 nos conectores J4/J5 da caixa da frente (folha Caixa da frente). A caixa da frente é simples (sem microcontrolador): sinais por fios no tronco. "
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
     import pcb_desenho as pd
@@ -618,7 +635,7 @@ def gerar():
            [["text", q("Abra cada folha: Chicote (visão completa do chicote), Caixa traseira (PCB) e Caixa da frente (PCB).\n"
                        "As redes dos conectores das caixas (J1–J5) e o GND são globais: a verificação elétrica cobre as três folhas.\n"
                        "Placas: agrale.kicad_pcb (caixa traseira) e frente/frente.kicad_pcb (caixa da frente, peças na série 200).\n"
-                       "As duas caixas conversam pela rede CAN (REDE-CAN.md)."),
+                       "A caixa da frente é simples (sem microcontrolador): sinais por fios no tronco."),
              ["exclude_from_sim", "no"], ["at", "30", "110", "0"], FONTE + [["justify", "left", "top"]], ["uuid", U("raiz-txt")]],
             ["sheet_instances", ["path", '"/"', ["page", '"1"']]]])
     lib = ["kicad_symbol_lib", ["version", "20231120"], ["generator", '"gerar_kicad"'], ["generator_version", '"8.0"']]
