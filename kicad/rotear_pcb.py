@@ -222,37 +222,58 @@ def reforco_cobre(board, P):
             z.Outline().Append(corredor)              # cópia (SetOutline toma posse do objeto Python e quebra ao salvar)
             z.SetZoneName(f"reforco-{rede}")
             board.Add(z)
-        # vias ao longo das trilhas (a cada 2,5 mm), onde não encostam em cobre de outra rede nem em pad SMD
-        postas = []
+        # vias em paralelo: ao longo das trilhas (a cada 2,5 mm) e em volta de cada via do roteador (que sozinha não leva
+        # a corrente), onde não encostam em cobre de outra rede, em pad SMD nem em outro furo (qualquer rede)
+        candidatos = []
         for t in trilhas:
             a_, b_ = t.GetStart(), t.GetEnd()
             L = math.hypot(b_.x - a_.x, b_.y - a_.y)
             n = max(1, int(L / pcbnew.FromMM(2.5)))
-            for k in range(n + 1):
-                f = k / n if n else 0.5
-                pt = pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * f), int(a_.y + (b_.y - a_.y) * f))
-                if any(math.hypot(pt.x - q.x, pt.y - q.y) < pcbnew.FromMM(2.0) for q in postas):
-                    continue
-                if not (borda.GetLeft() + pcbnew.FromMM(1.5) < pt.x < borda.GetRight() - pcbnew.FromMM(1.5)
-                        and borda.GetTop() + pcbnew.FromMM(1.5) < pt.y < borda.GetBottom() - pcbnew.FromMM(1.5)):
-                    continue
-                v = pcbnew.PCB_VIA(board)
-                v.SetPosition(pt); v.SetWidth(via_d); v.SetDrill(via_f); v.SetNet(net)
-                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
-                bate = False
-                for o in outros:
-                    if o.Type() == pcbnew.PCB_PAD_T and o.GetNetCode() == nc and o.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
-                        continue
-                    if o.GetNetCode() == nc and o.Type() != pcbnew.PCB_PAD_T:
-                        continue                      # trilha da própria rede: pode
-                    for cam in board.GetEnabledLayers().CuStack():
-                        if o.IsOnLayer(cam) and v.GetEffectiveShape(cam).Collide(o.GetEffectiveShape(cam), folga + pcbnew.FromMM(0.1)):
-                            bate = True
-                            break
-                    if bate:
+            candidatos += [pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * k / n), int(a_.y + (b_.y - a_.y) * k / n))
+                           for k in range(n + 1)]
+        for v0 in [t for t in board.GetTracks() if t.GetNetCode() == nc and t.Type() == pcbnew.PCB_VIA_T]:
+            c0 = v0.GetPosition()
+            for r_mm in (1.5, 2.6):
+                for k in range(8):
+                    ang = 2 * math.pi * k / 8 + (math.pi / 8 if r_mm > 2 else 0)
+                    candidatos.append(pcbnew.VECTOR2I(int(c0.x + pcbnew.FromMM(r_mm) * math.cos(ang)),
+                                                      int(c0.y + pcbnew.FromMM(r_mm) * math.sin(ang))))
+        furos = [(o.GetPosition(), max(o.GetDrillSize().x, o.GetDrillSize().y) if o.Type() == pcbnew.PCB_PAD_T else o.GetDrill())
+                 for o in outros if (o.Type() == pcbnew.PCB_VIA_T or
+                                     (o.Type() == pcbnew.PCB_PAD_T and o.GetAttribute() != pcbnew.PAD_ATTRIB_SMD))]
+        for fp in board.GetFootprints():          # furos de fixação e outros sem pad elétrico
+            for p_ in fp.Pads():
+                if p_.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                    furos.append((p_.GetPosition(), max(p_.GetDrillSize().x, p_.GetDrillSize().y)))
+        dist_furo = pcbnew.FromMM(0.5)            # parede a parede (DRC: hole_to_hole 0,25 mm, com folga)
+        postas = []
+        for pt in candidatos:
+            if any(math.hypot(pt.x - q.x, pt.y - q.y) < pcbnew.FromMM(1.3) for q in postas):
+                continue
+            if not (borda.GetLeft() + pcbnew.FromMM(1.5) < pt.x < borda.GetRight() - pcbnew.FromMM(1.5)
+                    and borda.GetTop() + pcbnew.FromMM(1.5) < pt.y < borda.GetBottom() - pcbnew.FromMM(1.5)):
+                continue
+            if any(math.hypot(pt.x - q.x, pt.y - q.y) < (via_f + d) / 2 + dist_furo for q, d in furos):
+                continue
+            r_ = via_d // 2 + pcbnew.FromMM(0.2)     # a via inteira dentro do corredor de cobre (senão fica solta)
+            if not all(corredor.Contains(pcbnew.VECTOR2I(pt.x + dx, pt.y + dy)) for dx, dy in
+                       ((0, 0), (r_, 0), (-r_, 0), (0, r_), (0, -r_))):
+                continue
+            v = pcbnew.PCB_VIA(board)
+            v.SetPosition(pt); v.SetWidth(via_d); v.SetDrill(via_f); v.SetNet(net)
+            v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+            bate = False
+            for o in outros:
+                if o.GetNetCode() == nc and not (o.Type() == pcbnew.PCB_PAD_T and o.GetAttribute() == pcbnew.PAD_ATTRIB_SMD):
+                    continue                      # cobre da própria rede (os furos já foram conferidos acima)
+                for cam in board.GetEnabledLayers().CuStack():
+                    if o.IsOnLayer(cam) and v.GetEffectiveShape(cam).Collide(o.GetEffectiveShape(cam), folga + pcbnew.FromMM(0.1)):
+                        bate = True
                         break
-                if not bate:
-                    board.Add(v); postas.append(pt); outros.append(v)
+                if bate:
+                    break
+            if not bate:
+                board.Add(v); postas.append(pt); outros.append(v); furos.append((pt, via_f))
 
 
 def restringir_camadas(board, P, dsn):
