@@ -167,7 +167,7 @@
   "J3": {
    "descricao": "Caixa traseira — cabo da bateria (BAT+ e GND, separado do chicote)",
    "pinos": 2,
-   "modelo": "Cabo da bateria (2,5 mm²) soldado na placa; entra e fica ancorado no prensa-cabo próprio da caixa",
+   "modelo": "Cabo da bateria (2,5 mm²) com terminais olhal M4 crimpados, parafusados nos bornes da placa (arruela de pressão e porca autotravante); entra e fica ancorado no prensa-cabo próprio da caixa",
    "caixa": "traseira"
   },
   "MASSA_MOTOR": {
@@ -235,7 +235,7 @@
   "J9": {
    "descricao": "Caixa da frente — punho esquerdo (setas e seletor). Crosser 2015–16, sem lampejador (manual de serviço, p. 432): 1 marrom = +12 V do seletor de farol; 2 marrom/branco = +12 V do pisca; 3 azul = saída do farol, ligada por dentro do punho ao pino 1 (no ACC_F junto com o 1, sem efeito)",
    "pinos": 3,
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Micro-Fit 3.0 de 4 vias na placa (43045-0400, 3 usadas; sinais de poucos mA); rabicho com plugue 43025-0400 pelo prensa-cabo até a contraparte do conector do punho. Família diferente do farol (Mini-Fit): o plugue do farol não encaixa aqui",
    "caixa": "frente",
    "direto": true
   },
@@ -252,7 +252,7 @@
   "J11": {
    "descricao": "Caixa da frente — punho direito (freio dianteiro e corta-corrente)",
    "pinos": 4,
-   "modelo": "Molex Mini-Fit Jr. de 4 vias na placa (5569-04A2); rabicho 39-01-2040 pelo prensa-cabo até a contraparte do conector do componente, mantendo o conector existente",
+   "modelo": "Molex Micro-Fit 3.0 de 6 vias na placa (43045-0600, 4 usadas; sinais de poucos mA); rabicho com plugue 43025-0600 pelo prensa-cabo até a contraparte do conector do punho. Carcaça 2 × 3 para não trocar com o J9 (2 × 2) nem receber o plugue do farol",
    "caixa": "frente",
    "direto": true
   },

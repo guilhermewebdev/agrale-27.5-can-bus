@@ -19,7 +19,7 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuse_1206_3216Metric": "C22461384", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
@@ -33,7 +33,7 @@ MPN = {"YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP":
 # códigos LCSC encontrados por buscar_lcsc.py (preferindo peças "basic"); os de LCSC acima têm prioridade
 PECAS = json.load(open(os.path.join(AQUI, "pecas_lcsc.json"), encoding="utf-8")) if os.path.exists(os.path.join(AQUI, "pecas_lcsc.json")) else {}
 
-FIACAO = {v for v in gp.FIOS.values() if v.startswith("Fios_")} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
+FIACAO = {v for v in gp.FIOS.values() if v.startswith(("Fios_", "Borne_"))} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
           "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13)), *(f"MicroFit_{n}v" for n in range(2, 13))}
 
@@ -44,6 +44,8 @@ def manual(fp):
 
 
 def especificacao(c, fp):
+    if fp == "Fuse_1206_3216Metric":
+        return "Fusível rearmável PTC 1206 0,35 A hold / 0,75 A trip / 48 V (Littelfuse 1206L035/48NR)"
     lib, val = c["lib"].split(":")[1], c["valor"]
     if fp.startswith("MicroFit_"):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
@@ -175,7 +177,7 @@ def gerar(P=None):
         c = cs[0]
         refs = ",".join(sorted((x["ref"] for x in cs), key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):] or 0))))
         simbolo = lib.split(":")[1]
-        mpn = MPN.get(simbolo, "")
+        mpn = "1206L035/48NR" if fp == "Fuse_1206_3216Metric" else MPN.get(simbolo, "")
         if fp.startswith(("MicroFit_", "MiniFit_")):
             n = int(fp.split("_")[1][:-1])
             vias = n + n % 2

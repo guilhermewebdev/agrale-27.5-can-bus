@@ -247,6 +247,33 @@ def resolver(board, rede, fonte, cargas):
         desc = f"trilha {w:.2f} mm em {board.GetLayerName(cam)}" + (f" (+ cobre: {' + '.join(f'{x:.1f}' for x in larg)} mm)" if W > w + 0.05 else "")
         elementos.append((ponto(t.GetStart(), cam), ponto(t.GetEnd(), cam), max(R, 1e-6),
                           desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L, wmin / W))
+    # a área de cobre liga em paralelo as vias que estão nela (inclusive as de costura, fora das trilhas): cada via se
+    # liga aos pontos vizinhos da mesma área (até AREA_ALCANCE mm) por uma faixa estreita de AREA_FAIXA mm (conservador)
+    for cam, polys in cheios.items():
+        e = espessura_mm(board, cam)
+        pontos = [(no(("via", v.m_Uuid.AsString(), cam)), v.GetPosition(), True) for v in vias]
+        for t in trilhas:
+            if t.GetLayer() == cam:
+                for pt in (t.GetStart(), t.GetEnd()):
+                    pontos.append((no(("pt", cam, round(pt.x / 1000), round(pt.y / 1000))), pt, False))
+        for p_ in todos_pads:
+            if p_.IsOnLayer(cam):
+                pontos.append((no(("pad", p_.GetParentFootprint().GetReference(), p_.GetNumber())), p_.GetPosition(), False))
+        dentro = [(k, pt, ev) for k, pt, ev in pontos if any(pl.Contains(pt) for pl in polys)]
+        ligados = set()
+        for i, (k1, p1, ev1) in enumerate(dentro):
+            if not ev1:
+                continue
+            for k2, p2, _ in dentro:
+                if k2 == k1 or (k1, k2) in ligados or (k2, k1) in ligados:
+                    continue
+                d = pcbnew.ToMM(int(math.hypot(p1.x - p2.x, p1.y - p2.y)))
+                if d > AREA_ALCANCE:
+                    continue
+                ligados.add((k1, k2))
+                R = RHO * (max(d, 0.1) / 1000) / (AREA_FAIXA / 1000 * e / 1000)
+                elementos.append((k1, k2, R, f"área de cobre em {board.GetLayerName(cam)}",
+                                  (AREA_FAIXA / MIL) * (e / MIL), False, d, 1.0))
     esp_placa = 1.6
     cobres = [c for c in board.GetEnabledLayers().CuStack()]
     for v in vias:
@@ -406,6 +433,8 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
+AREA_ALCANCE = 3.0       # mm: alcance da ligação pela área de cobre entre uma via e os pontos vizinhos (modelo)
+AREA_FAIXA = 2.0         # mm: largura de cobre considerada nessa ligação (bem menos que a área real)
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
 LARGURA_MAX_ROTA = 1.5   # mm: com 3 mm a traseira não fechava a rota; o que faltar vai para o cobre de reforço
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)

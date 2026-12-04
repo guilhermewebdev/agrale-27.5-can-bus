@@ -117,13 +117,24 @@ Lâmpadas, ventoinha, buzina, setas, freio e o 12 V da frente:
   um carro.
 - **Descarga eletrostática:** as entradas têm divisor e capacitor, e o USB tem o USBLC6.
 
-## Resumo das propostas
+## Resumo: aplicado em 2026-12-04
 
-| # | Mudança | Custo aproximado | Prioridade |
+| # | Mudança | Custo aproximado | Situação |
 |---|---|---|---|
-| 1 | J7, J9 e J11 com tamanhos diferentes | ~0 | alta |
-| 2 | Chaves protegidas nas luzes do painel | ~US$ 2 | média-alta |
-| 3 | PTC no MOST_SIG | ~US$ 0,10 | média |
-| 4 | 1 kΩ na entrada do U9 + supressor no 3,3 V | ~US$ 0,10 | média |
-| 5 | Corte por sobretensão no firmware | 0 | média |
-| 6–9 | Manter como está | 0 | baixa |
+| 1 | Punhos em Micro-Fit (J9 2 × 2, J11 2 × 3): o plugue do farol (Mini-Fit 2 × 2) não encaixa neles, e um não encaixa no outro | ~0 | aplicado |
+| 2 | PTC 1206L035/48NR (0,35 A, 48 V) em cada luz do painel (F31–F34) | ~US$ 0,30 | aplicado |
+| 3 | PTC 1206L035/48NR no MOST_SIG (F30); 0,25–1,5 Ω, menos de 7 % de um degrau da escada | ~US$ 0,07 | aplicado |
+| 4 | 10 kΩ (R127) entre o fio do termômetro e o U9 (a entrada não puxa corrente; a leitura não muda) | ~US$ 0,01 | aplicado |
+| 5 | Corte por sobretensão no firmware | 0 | nas pendências do firmware |
+| 6–9 | Manter como está | 0 | — |
+
+## Resistência mecânica (vibração)
+
+| Ponto | Medida |
+|---|---|
+| Junções trilha–pad e trilha–via (onde a trinca começa) | gotas (teardrops) em todas as junções, geradas depois do roteamento (`rotear_pcb.gotas`) |
+| Trilhas finas | mínimo de 0,3 mm em cobre de 35 µm (3× o mínimo da JLCPCB); não descolam sem aquecimento ou retrabalho |
+| Cabo da bateria (J3) | terminais olhal M4 crimpados, parafusados nos bornes da placa (arruela de pressão e porca autotravante), no lugar de fio soldado, que cansa e quebra onde a solda termina; anel de vias em volta de cada borne |
+| Conectores | encaixados no furo, com pino plástico de fixação; o chicote fica preso no prensa-cabo, para o puxão não chegar ao conector |
+| Capacitores cerâmicos grandes (1206 ou maior) | furos de fixação a pelo menos 2 mm a mais de distância (trincam se a placa flexionar perto deles) |
+| Placa inteira | ilhós de silicone nos furos (isola a vibração); verniz protetor depois da montagem (umidade e desgaste nos contatos) |

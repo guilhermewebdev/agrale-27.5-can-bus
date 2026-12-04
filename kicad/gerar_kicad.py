@@ -323,7 +323,7 @@ comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente
 comp("J15", "Connector_Generic:Conn_01x08", "Mini-Fit Jr. 8 vias: sinais da frente e luzes do painel", 0, 0,
      {"1": "SETA_E", "2": "SETA_D", "3": "FREIO_D", "4": "SW_BUZINA", "5": "RESERVA", "6": "IND_OLEO", "7": "IND_NEUTRO",
       "8": "IND_ALERTA"})
-comp("J3", "Connector_Generic:Conn_01x02", "Fios soldados (cabo da bateria; ancoragem no prensa-cabo da caixa)", 0, 0, {"1": "BAT+", "2": "GND"})
+comp("J3", "Connector_Generic:Conn_01x02", "Bornes M4 (cabo da bateria: terminal olhal, arruela de pressão, porca autotravante)", 0, 0, {"1": "BAT+", "2": "GND"})
 # sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
 # e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
 # O fusível principal de 25 A, junto da bateria, continua (protege o cabo e cobre a falha em curto de um desses chips).
@@ -384,7 +384,10 @@ comp("D9", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})          
 # termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000): R1 alimenta o sensor com ~15 mA
 # e U9 amplifica 16× a tensão entre o sinal e o retorno próprio do sensor (60–110 °C -> 2,5–0,4 V no ADC)
 comp("R1", "Device:R", "220", 203.2, 152.4, {"1": "+3V3", "2": "NTC"})
-comp("U9", "Amplifier_Operational:MCP6001-OT", "MCP6001", 0, 0, {"1": "NTC_AMP", "2": "GND", "3": "NTC", "4": "NTC_FB", "5": "+3V3"})
+comp("U9", "Amplifier_Operational:MCP6001-OT", "MCP6001", 0, 0, {"1": "NTC_AMP", "2": "GND", "3": "NTC_IN", "4": "NTC_FB", "5": "+3V3"})
+# fio do sensor encostado no 12 V: 10k limita a corrente no diodo de entrada do U9 a < 1 mA (a entrada não puxa
+# corrente: a leitura não muda) (PROTECOES.md, cenário 4)
+comp("R127", "Device:R", "10k", 0, 0, {"1": "NTC", "2": "NTC_IN"})
 comp("R124", "Device:R", "15k", 0, 0, {"1": "NTC_AMP", "2": "NTC_FB"})     # ganho = 1 + 15k/1k = 16
 comp("R125", "Device:R", "1k", 0, 0, {"1": "NTC_FB", "2": "NTC_RET"})
 comp("C86", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
@@ -442,10 +445,12 @@ comp("C93", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("C94", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})
 comp("R193", "Device:R", "100k", 0, 0, {"1": "BUZ_CTL", "2": "GND"})
 for k in range(8):
-    topo = "MOST_SIG" if k == 0 else f"T{k}"
+    topo = "MOST_Q" if k == 0 else f"T{k}"
     base = "GND" if k == 7 else f"T{k + 1}"
     comp(f"R{30 + k}", "Device:R", "23.7 1% 0.5W", 0, 0, {"1": topo, "2": base})
     comp(f"Q{20 + k}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{k}", "2": "GND", "3": topo})
+# fio do mostrador encostado no 12 V: o PTC desarma antes de queimar a escada (0,25–1,5 Ω: < 7 % de um degrau)
+comp("F30", "Device:Polyfuse", "0.35A 48V PTC 1206", 0, 0, {"1": "MOST_Q", "2": "MOST_SIG"})
 # luzes do painel (U13): reserva pelo lado positivo (Q41/Q42, lâmpada ligada à massa); óleo, neutro e alerta pelo
 # lado negativo (o + vem do ACC_F da frente)
 comp("R41", "Device:R", "1k", 0, 0, {"1": "RES_CTL", "2": "RES_G"})
@@ -453,10 +458,14 @@ comp("R45", "Device:R", "100k", 0, 0, {"1": "RES_G", "2": "GND"})
 comp("Q41", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "RES_G", "2": "GND", "3": "RES_B"})
 comp("R44", "Device:R", "2k2", 0, 0, {"1": "RES_B", "2": "Q42_B"})
 comp("R42", "Device:R", "10k", 0, 0, {"1": "Q42_B", "2": "+12F"})
-comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 0, 0, {"1": "Q42_B", "2": "+12F", "3": "RESERVA"})
-comp("Q31", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "OLEO_G", "2": "GND", "3": "IND_OLEO"})
-comp("Q32", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "NEUTRO_G", "2": "GND", "3": "IND_NEUTRO"})
-comp("Q33", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "ALERTA_G", "2": "GND", "3": "IND_ALERTA"})
+comp("Q42", "Transistor_FET:DMP3099L", "DMP3099L", 0, 0, {"1": "Q42_B", "2": "+12F", "3": "RESERVA_Q"})
+comp("Q31", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "OLEO_G", "2": "GND", "3": "IND_OLEO_Q"})
+comp("Q32", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "NEUTRO_G", "2": "GND", "3": "IND_NEUTRO_Q"})
+comp("Q33", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "ALERTA_G", "2": "GND", "3": "IND_ALERTA_Q"})
+# PTC em cada luz: fio do painel encostado no 12 V (ou, na reserva, na massa) desarma o PTC em vez de queimar o
+# transistor ou derrubar o +12F da lógica (PROTECOES.md, cenário 2)
+for f_, net in (("F31", "IND_OLEO"), ("F32", "IND_NEUTRO"), ("F33", "IND_ALERTA"), ("F34", "RESERVA")):
+    comp(f_, "Device:Polyfuse", "0.35A 48V PTC 1206", 0, 0, {"1": f"{net}_Q", "2": net})
 comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
 comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
 comp("R50", "Device:R", "100k", 0, 0, {"1": "ALERTA_G", "2": "GND"})
@@ -480,7 +489,7 @@ NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 ali
             "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), que acendem as luzes do painel (Q31/Q32). "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "
             "NTC_RET e COMB_RET: retorno próprio de cada sensor, ligado ao GND só em R70/R73. "
-            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J15 8 vias com os sinais da frente); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²) soldado na placa, ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio) na borda de cima; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
+            "Conectores: Molex Mini-Fit Jr. de ângulo reto com trava na borda da placa (J1 12 vias, J2 6 vias, J15 8 vias com os sinais da frente); o chicote entra na caixa por prensa-cabo com inserto de vários furos. J3 (cabo da bateria, 2,5 mm²): terminais olhal M4 parafusados na placa (arruela de pressão e porca autotravante), cabo ancorado no prensa-cabo da caixa. ESP32: módulo ESP32-S3-WROOM-1U (antena externa: cabinho U.FL até um conector SMA na parede da caixa de alumínio) na borda de cima; 3,3 V por U20 (AP2112K); USB-C vertical J20: um cabo comum alimenta e grava, sem botão. "
             "Temperatura da caixa: R130 (NTC) junto de U3, lida pelo GPIO7; aviso pela luz de alerta.")
 
 

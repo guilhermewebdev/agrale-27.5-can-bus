@@ -36,7 +36,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_Array_Convex_4x0603": "Resistor_SMD", "SOT-363_SC-70-6": "Package_TO_SOT_SMD",
     "R_0805_2012Metric": "Resistor_SMD", "R_2010_5025Metric": "Resistor_SMD", "C_0805_2012Metric": "Capacitor_SMD",
     "R_0603_1608Metric": "Resistor_SMD", "C_0603_1608Metric": "Capacitor_SMD", "LED_0603_1608Metric": "LED_SMD",
-    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
+    "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "Fuse_1206_3216Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
     **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
@@ -151,6 +151,36 @@ def _fiacao(nome, descr, n, passo, furo, pad, ancora, dx):
     return "".join(linhas) + ")\n"
 
 
+def _borne_m4(nome="Borne_M4_2x", passo=13.0, pad=9.0, furo=4.3):
+    """Cabo da bateria: dois furos metalizados M4, cada um com o terminal olhal crimpado preso por parafuso, arruela de
+    pressão e porca autotravante. Aguenta a vibração melhor que fio soldado (o fio grosso soldado cansa e quebra onde
+    a solda termina). Anel de vias em volta de cada furo ligando as faces (corrente de até 25 A)."""
+    import math as _m
+    h = passo
+    r_ct = pad / 2 + 1.0                                   # arruela/porca e terminal girando: área livre nas duas faces
+    linhas = [f'(footprint "{nome}"\n\t(version 20241229)\n\t(generator "agrale")\n\t(layer "F.Cu")\n'
+              f'\t(descr "Bornes M4 parafusados para o cabo da bateria (terminal olhal, arruela de pressão, porca autotravante)")\n',
+              f'\t(property "Reference" "REF**" (at 0 {-r_ct - 1:.2f} 0) (layer "F.SilkS") (uuid "{g.U("ref", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n',
+              f'\t(property "Value" "{nome}" (at 0 {h + r_ct + 1:.2f} 0) (layer "F.Fab") (uuid "{g.U("val", nome)}") '
+              f'(effects (font (size 1 1) (thickness 0.15))))\n', '\t(attr through_hole)\n']
+    for camada, larg in (("F.CrtYd", 0.05), ("B.CrtYd", 0.05), ("F.Fab", 0.1)):
+        linhas.append(f'\t(fp_rect (start {-r_ct:.2f} {-r_ct:.2f}) (end {r_ct:.2f} {h + r_ct:.2f}) '
+                      f'(stroke (width {larg}) (type solid)) (fill none) (layer "{camada}") (uuid "{g.U("r", nome, camada)}"))\n')
+    for i, rotulo in enumerate(("+", "−")):
+        y = passo * i
+        linhas.append(f'\t(pad "{i + 1}" thru_hole circle (at 0 {y:.2f}) (size {pad} {pad}) (drill {furo}) '
+                      f'(layers "*.Cu" "*.Mask") (uuid "{g.U("pad", nome, i)}"))\n')
+        for k in range(8):                                 # anel de vias (mesmo número de pad: mesma rede)
+            a = 2 * _m.pi * k / 8
+            rx, ry = 3.4 * _m.cos(a), y + 3.4 * _m.sin(a)
+            linhas.append(f'\t(pad "{i + 1}" thru_hole circle (at {rx:.2f} {ry:.2f}) (size 0.9 0.9) (drill 0.5) '
+                          f'(layers "*.Cu") (uuid "{g.U("via", nome, i, k)}"))\n')
+        linhas.append(f'\t(fp_text user "{rotulo}" (at {-r_ct - 1.2:.2f} {y:.2f} 0) (layer "F.SilkS") (uuid "{g.U("t", nome, i)}") '
+                      f'(effects (font (size 1.5 1.5) (thickness 0.25))))\n')
+    return "".join(linhas) + ")\n"
+
+
 _BIBLIOTECA_PRONTA = False
 
 
@@ -177,6 +207,8 @@ def preparar_biblioteca():
         "Fios_Soldados_2x2.5mm2": ("2 fios de 2,5 mm² soldados (entram pela face de baixo; ancoragem no prensa-cabo da caixa)",
                                    2, 7.62, 2.4, 4.0, 0, 0),
     }
+    with open(os.path.join(LIB, "Borne_M4_2x.kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(_borne_m4())
     for nome, args in fiacao.items():
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_fiacao(nome, *args))
@@ -208,7 +240,7 @@ def preparar_biblioteca():
     for ref, n in FIOS_N.items():
         nome = FIOS[ref]
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
-            f.write(_microfit(n) if nome.startswith("MicroFit") else _minifit(n))
+            f.write(_microfit(n, CARCACA_MIN.get(ref, 0)) if nome.startswith("MicroFit") else _minifit(n))
     # a biblioteca 3D oficial não tem modelo destes (os footprints apontam para arquivos que não existem): modelo
     # simplificado, uma caixa no pátio (courtyard) do footprint com a altura da peça, para as imagens e as alturas
     for nome in sorted(set(FIOS[r] for r in FIOS_N)) + ["USB_C_Receptacle_XKB_U262-16XN-4BVC11", ESP_MOD]:
@@ -256,20 +288,24 @@ def _com_modelo_caixa(nome, altura):
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
 # e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado (ancorado no prensa-cabo da caixa)
-FIOS = {"J1": 12, "J2": 6, "J3": "Fios_Soldados_2x2.5mm2", "J4": 12, "J5": 7, "J15": 8,
+FIOS = {"J1": 12, "J2": 6, "J3": "Borne_M4_2x", "J4": 12, "J5": 7, "J15": 8,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J13": 2, "J14": 2}
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
 # Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
 # Micro-Fit só nos rabichos internos da rede CAN (fio fino do M12 de painel); o que vai para componentes da moto
 # (punhos, setas, posição) usa Mini-Fit Jr.: fio até 1,3 mm² (16 AWG), terminal mais robusto, igual à fiação da moto
-MICROFIT = set()             # (eram os rabichos do M12 da rede CAN, que saiu com a frente simples)
+# Punhos (J9, J11): só sinais de poucos mA -> Micro-Fit, outra família: o plugue do farol (Mini-Fit 2 × 2, J7) não
+# encaixa neles, e o J11 usa carcaça 2 × 3 para não trocar com o J9 (2 × 2). Ver PROTECOES.md, cenário 1.
+MICROFIT = {"J9", "J11"}
+CARCACA_MIN = {"J11": 6}
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
 
-def _microfit(n):
-    """Micro-Fit 3.0 de n vias, ângulo reto com pino plástico de fixação (43045-xx00); vias que sobram sem número."""
-    m = n + n % 2
+def _microfit(n, m_min=0):
+    """Micro-Fit 3.0 de n vias, ângulo reto com pino plástico de fixação (43045-xx00); vias que sobram sem número.
+    m_min: carcaça com pelo menos m_min vias (para não encaixar no plugue de outro conector do mesmo tamanho)."""
+    m = max(n + n % 2, m_min)
     base = f"Molex_Micro-Fit_3.0_43045-{m:02d}00_2x{m // 2:02d}_P3.00mm_Horizontal"
     txt = open(os.path.join(LIB, base + ".kicad_mod"), encoding="utf-8").read()
     txt = txt.replace(f'(footprint "{base}"', f'(footprint "MicroFit_{n}v"', 1)
@@ -305,7 +341,7 @@ def footprint_de(c):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Agrale:YC164": "R_Array_Convex_4x0603", "Agrale:2N7002BKS": "SOT-363_SC-70-6",
               "Device:C": "C_0603_1608Metric", "Device:LED": "LED_0603_1608Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
-              "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1812_4532Metric",
+              "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1206_3216Metric" if "1206" in val else "Fuse_1812_4532Metric",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
@@ -331,22 +367,24 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, ["J1", "J2", "J15", "J3"])],
+        [("CHICOTE", 16, ["J3", "J1", "J2", "J15"])],     # J3 (bateria, 25 A) no topo, colado nas chaves de potência
     ]
+    # caminho curto da corrente alta: J3 -> U3 (principal, 14 A) e U6 (ventoinha, 10 A) na coluna vizinha;
+    # U3 -> U22/U23 (ACC e frente) na seguinte
     potencia = [
-        [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7", "D9"])],
-        [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92"])),
-         ("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"])],
-        [("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"])),
+        [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9"])),
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
+        [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7"])],
+        [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R111", "R104", "C84", "R115", "R116", "R117", "R118", "D8"]),
+         ("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"]))],
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C62", "R60", "C63", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
-                                   "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "C86"])],
-        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94"])],
+                                   "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "R127", "C86"])],
+        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94", "F30"])],
         [("ENTRADAS", 30, g.ENTRADAS + ["R200", "R201", "D12", "C200", "Q56", "R202"]),
-         ("PAINEL", 30, ["Q31", "Q32", "Q33", "Q41", "Q42", "R41", "R42", "R44", "R45", "R48", "R49", "R50"])],
+         ("PAINEL", 30, ["Q31", "Q32", "Q33", "Q41", "Q42", "R41", "R42", "R44", "R45", "R48", "R49", "R50", "F31", "F32", "F33", "F34"])],
         [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
@@ -1156,8 +1194,14 @@ def gerar(P=TRASEIRA, folga=1.2):
     x1 = min(c[2] for c in contornos.values())
     y0 = -2.0
     y1 = min(c[3] for c in contornos.values())
-    caixas_de = {"baixo": [bb_mm(fp) for fp in fb.values()], "cima": [bb_mm(fp) for fp in fc.values()]}
-    caixas = [bb_mm(fp) for fp in fps.values()]
+    def bb_furo(fp):
+        """Caixa da peça para afastar os furos de fixação: capacitor cerâmico grande (1206 ou maior) com 2 mm a mais,
+        porque trinca se a placa flexionar perto dele (aperto do parafuso, vibração)."""
+        a_, b_, c_, d_ = bb_mm(fp)
+        m = 2.0 if str(fp.GetFPID().GetLibItemName()).startswith(("C_1206", "C_1210", "C_1812")) else 0.0
+        return a_ - m, b_ - m, c_ + m, d_ + m
+    caixas_de = {"baixo": [bb_furo(fp) for fp in fb.values()], "cima": [bb_furo(fp) for fp in fc.values()]}
+    caixas = [bb_furo(fp) for fp in fps.values()]
     if ANDARES == 1:
         caixas_de = {"baixo": caixas, "cima": caixas}
     R = 4.0   # raio livre em volta do furo (espaçador sextavado M3)

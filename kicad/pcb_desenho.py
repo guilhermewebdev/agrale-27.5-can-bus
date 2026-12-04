@@ -282,6 +282,7 @@ def desenhar(pcb, globais):
     # ======================= Entradas (neutro, óleo e os sinais da frente) e luzes do painel
     entradas(D, g.ENTRADAS, 93.98, 93.98)
     em_linha(D, ("R41", "R45", "R44", "R42", "R48", "R49", "R50"), 93.98, 345.44)
+    em_linha(D, ("F30", "F31", "F32", "F33", "F34", "R127"), 93.98, 396.24)
     for i, q in enumerate(("Q41", "Q42", "Q31", "Q32", "Q33")):
         D.por(q, "1", 101.6 + 17.78 * i, 370.84)
         for pn in ("1", "2", "3"):
@@ -354,6 +355,7 @@ def desenhar(pcb, globais):
 
 PENDENCIAS = [
     "Firmware: setas traseiras acompanham as da frente (entradas ENT_SETA_E/D), luz de freio pelo manete, buzina pelo botão, luzes do painel.",
+    "Firmware: corte por sobretensão (regulador da moto com defeito): bateria (ADC_VBAT) acima de ~16,5 V por alguns segundos desliga ventoinha, buzina e frente e acende a luz de alerta (PROTECOES.md, cenário 5).",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2, J15) e o cabo da bateria (J3) na parede.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
 ]
