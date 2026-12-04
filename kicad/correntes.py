@@ -466,7 +466,8 @@ def larguras(frente):
             continue                          # o terra segue a classe própria (trilhas finas + plano)
         i = corrente_max(tabela, rede, outras)
         w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i) * 4) / 4))   # 0,5 mm no mínimo: robustez
-        # não prende a rede numa camada (com isso a traseira não fechava a rota): o corredor de reforço cobre as duas
-        # faces e é costurado por várias vias, então a troca de camada não fica numa via só
-        saida[rede] = (w, False, i)
+        # numa face só quando uma via não leva a corrente: o roteador põe as trocas de face em lugares apertados, onde
+        # não cabem vias em paralelo. Com 3 mm de largura e o J3 longe das chaves a traseira não fechava; com 1,5 mm e
+        # o J3 junto de U3/U6 os caminhos ficaram curtos
+        saida[rede] = (w, i > via, i)
     return saida
