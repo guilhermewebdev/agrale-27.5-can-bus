@@ -53,11 +53,11 @@ FRENTE = {
                              "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.05, nome="pisca NE555 e divisores")}),
 }
 TRASEIRA = {
-    "COOLER":     ("U6", {"J1.12": carga(8.0, nome="ventoinha do radiador")}),
+    "COOLER":     ("U6", {"J1.12": carga(2.9, nome="ventoinha do radiador 35 W")}),
     "SETA_TE":    ("U4", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W")}),
     "SETA_TD":    ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W")}),
     "LUZ_FREIO":  ("U5", {"J1.5": carga(1.75, nome="luz de freio 21 W")}),
-    "BUZINA":     ("U14", {"J2.3": carga(3.0, "ramo", "buzina (momentânea)")}),
+    "BUZINA":     ("U14", {"J2.3": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
     "ACC":        ("U22", {"U4": "SETA_TE", "U7": "SETA_TD", "U5": "LUZ_FREIO", "U14": "BUZINA",
                            "J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
     "FRENTE_12V": ("U23", {"J2.1": "@FRENTE"}),
