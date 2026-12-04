@@ -18,6 +18,19 @@ import gerar_kicad as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(AQUI, "Agrale.pretty")
+_FPS = {}
+
+
+def carregar_fp(nome):
+    """Cópia de um footprint da biblioteca Agrale. Cada pcbnew.FootprintLoad deixa ~6 MB presos (a biblioteca é lida
+    de novo a cada chamada); como as tentativas de roteamento montam as placas várias vezes, isso chegava a 15 GB.
+    Carrega uma vez por nome (por processo) e devolve cópias. Se o arquivo mudar, recarrega."""
+    arq = os.path.join(LIB, nome + ".kicad_mod")
+    data = os.path.getmtime(arq) if os.path.exists(arq) else None
+    if nome not in _FPS or _FPS[nome][0] != data:
+        _FPS[nome] = (data, pcbnew.FootprintLoad(LIB, nome))
+    base = _FPS[nome][1]
+    return pcbnew.FOOTPRINT(base) if base is not None else None
 TAG = "9.0.9"
 OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_Array_Convex_4x0603": "Resistor_SMD", "SOT-363_SC-70-6": "Package_TO_SOT_SMD",
@@ -608,7 +621,7 @@ def gerar(P=TRASEIRA, folga=1.2):
         for c in A.tabela:
             ref = c["ref"]
             nome = c["fp"].split(":")[1]
-            fp = pcbnew.FootprintLoad(LIB, nome)
+            fp = carregar_fp(nome)
             assert fp is not None, c["fp"]
             fp.SetReference(ref)
             fp.SetValue(c["valor"])
@@ -1240,7 +1253,7 @@ def gerar(P=TRASEIRA, folga=1.2):
                 lista.remove((fx, fy))
     for board, qual in ((Bb, "baixo"), (Bc, "cima")) if ANDARES == 2 else ((Bb, "baixo"),):
         for i, (fx, fy) in enumerate(furos + so_de[qual], 1):
-            fp = pcbnew.FootprintLoad(LIB, FURO_FIXACAO)
+            fp = carregar_fp(FURO_FIXACAO)
             fp.SetReference(f"H{i}")
             fp.SetValue("Ilhós de silicone M3 (furo 4,2 mm)")
             fp.SetFPID(pcbnew.LIB_ID("Agrale", FURO_FIXACAO))
