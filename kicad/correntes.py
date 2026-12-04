@@ -42,8 +42,8 @@ def carga(i, regime="continua", nome=""):
 # rede -> (fonte, {pino ou peça da carga: carga(...) ou "REDE" (a corrente que essa rede puxa)})
 # fonte/carga: "J1.12" = pino 12 do J1; "U6" = todos os pinos da peça nessa rede
 FRENTE = {
-    "FAROL_ALTO":  ("U204", {"J7.1": carga(5.0, nome="farol alto H4 60 W")}),
-    "FAROL_BAIXO": ("U203", {"J7.3": carga(4.6, "ramo", "farol baixo H4 55 W (alterna com o alto)")}),
+    "FAROL_ALTO":  ("U204", {"J7.1": carga(2.9, nome="farol alto 35 W")}),
+    "FAROL_BAIXO": ("U203", {"J7.3": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
     "POSICAO":     ("U205", {"J8.2": carga(0.4, nome="luz de posição 5 W")}),
     "SETA_E":      ("U206", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
     "SETA_D":      ("U207", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
