@@ -76,8 +76,8 @@ supressor de 3,3 V na linha de 3,3 V para segurar a volta de corrente.
 Nas motos, o regulador-retificador costuma falhar deixando a tensão subir (17–25 V ou mais, por bastante tempo).
 
 - O SMBJ18A (D3) da lógica começa a conduzir por volta de 20 V. Com sobretensão contínua ele esquenta e pode entrar em
-  curto, o que derruba a lógica. Na traseira, a chave U22 do ACC limita; a ESP32 fica desligada.
-- Na frente, o NE555 aceita no máximo 16–18 V.
+  curto, o que derruba a lógica. A lógica sai do IGN (D1).
+- O pisca (TLC555, na traseira) fica no +5 V do buck, fora do alcance da sobretensão.
 - As chaves PROFET operam até 28 V.
 
 **Proposta (sem custo de peças):** o firmware já mede a bateria (ADC_VBAT). Acima de ~16,5 V por mais de alguns

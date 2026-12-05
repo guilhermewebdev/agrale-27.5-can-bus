@@ -16,6 +16,8 @@ pub struct RawInputs {
     pub ntc_raw_mv: u16,
     pub adc_fuel_mv: u16,
     pub adc_vbat_mv: u16,
+    /// Turn switches current sense (SETA_SENSE, GPIO6).
+    pub adc_turn_mv: u16,
     /// Stator pulses (GPIO8) since the last reading.
     pub stator_pulses: u16,
     /// Logic level of the input GPIOs (gerar_kicad.py `entrada`). Commands that switch 12 V (turn signals, brake,
@@ -35,6 +37,7 @@ pub fn interpret(b: &RawInputs) -> Reading {
         battery: conversion::battery(b.adc_vbat_mv),
         fuel_sender: conversion::fuel_sender(b.adc_fuel_mv),
         stator_pulses: b.stator_pulses,
+        turn_sense: domain::values::Voltage(b.adc_turn_mv as u32),
         requests: Requests {
             left_turn: !b.gpio_left_turn,
             right_turn: !b.gpio_right_turn,

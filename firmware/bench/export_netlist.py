@@ -40,6 +40,15 @@ def ohms(value):
     return float(s)
 
 
+def farads(value):
+    """'1µF', '470nF', '10µF 50V', '100nF' -> farads."""
+    v = value.split()[0]
+    for unit, mult in (("µF", 1e-6), ("uF", 1e-6), ("nF", 1e-9), ("pF", 1e-12)):
+        if v.endswith(unit):
+            return float(v[:-len(unit)].replace(",", ".")) * mult
+    return float(v)
+
+
 def box(name, table, prefix):
     """Components of one board; internal nets get the box prefix (harness nets and GND are shared)."""
     def net(n):
@@ -64,12 +73,25 @@ def box(name, table, prefix):
         elif c["lib"] == "Device:Polyfuse":
             extra["ohms"] = 0.5 if "0.5A" in c["valor"] else 1.2
             extra["hold_a"] = float(c["valor"].split("A")[0])
-        elif c["lib"] == "Timer:NE555D":
-            # astable times from Ra (VCC–DIS), Rb (DIS–TH) and C (TH–GND) of the table itself
-            cap = next(x for x in table if x["lib"] == "Device:C" and net(x["pinos"]["1"]) == pins["6"])
-            farads = float(cap["valor"].replace("µF", "").split()[0]) * 1e-6
+        elif c["lib"] in ("Timer:NE555D", "Timer:TLC555xD"):
+            # astable times from Ra (VCC–DIS), Rb (DIS–TH) and C (TH–GND) of the table itself. A capacitor from TH to
+            # the drain of a MOSFET (TLC555 of the turn signals: fast flash) only counts while that MOSFET conducts:
+            # "normal" times with it, "fast" times without it, and the MOSFET gate as the selector
+            def caps(a):
+                return [x for x in table if x["lib"] == "Device:C" and net(x["pinos"]["1"]) == a]
+            direct = sum(farads(x["valor"]) for x in caps(pins["6"]) if net(x["pinos"]["2"]) == "GND")
+            switched, gate = 0.0, None
+            for x in caps(pins["6"]):
+                fet = next((q for q in table if q["lib"].startswith("Transistor_FET") and
+                            net(q["pinos"]["3"]) == net(x["pinos"]["2"])), None)
+                if fet:
+                    switched += farads(x["valor"]); gate = net(fet["pinos"]["1"])
             ra, rb = resistor_between(pins["8"], pins["7"]), resistor_between(pins["7"], pins["6"])
-            extra = {"high_ms": 693 * (ra + rb) * farads, "low_ms": 693 * rb * farads}
+            f = direct + switched
+            extra = {"high_ms": 693 * (ra + rb) * f, "low_ms": 693 * rb * f,
+                     "fast_high_ms": 693 * (ra + rb) * direct, "fast_low_ms": 693 * rb * direct}
+            if gate:
+                pins["speed"] = gate        # pseudo pin: gate of the MOSFET that keeps the slow capacitor in
         elif c["lib"].startswith("Agrale:BTG7007A"):
             curve = next(x["valor"] for x in table if x["lib"] == "Device:R" and net(x["pinos"]["1"]) == pins["5"])
             extra = {"rated_a": WIRE_GUARD_RATED_A[curve]}

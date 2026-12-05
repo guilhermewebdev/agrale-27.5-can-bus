@@ -22,9 +22,11 @@ pub struct Bike {
     pub sensor_open: bool,
     /// Fuel sender resistance (Ω).
     pub fuel_ohms: f64,
-    /// Handlebar turn switch (the front NE555 flashes all four lamps, wired in hardware).
+    /// Handlebar turn switch (the rear box TLC555 flashes all four lamps, in hardware).
     pub left_switch: bool,
     pub right_switch: bool,
+    /// Turn lamps of each side that light (2 = front and rear fine, 1 = one burnt).
+    pub turn_lamps_ok: u8,
     pub front_brake: bool,
     pub horn_button: bool,
     pub neutral: bool,
@@ -42,6 +44,7 @@ impl Default for Bike {
             fuel_ohms: 150.0,
             left_switch: false,
             right_switch: false,
+            turn_lamps_ok: 2,
             front_brake: false,
             horn_button: false,
             neutral: true,
@@ -59,11 +62,11 @@ impl Bike {
 
 /// Stator pulses per crankshaft revolution.
 pub const PULSES_PER_REV: f64 = 6.0;
-/// Front flasher (NE555): cycles per minute, as in simulacao/simular.py.
+/// Turn flasher (TLC555 of the rear box): cycles per minute.
 pub const FLASHES_PER_MINUTE: f64 = 91.0;
 
-/// Front turn lamp lit at this instant (the flasher starts lit when the switch closes).
-pub fn front_flasher(switch: bool, since_ms: u32) -> bool {
+/// Turn lamps lit at this instant (the flasher starts lit when the switch closes).
+pub fn flasher(switch: bool, since_ms: u32) -> bool {
     let period = 60_000.0 / FLASHES_PER_MINUTE;
     switch && (since_ms as f64 % period) < period / 2.0
 }
@@ -84,10 +87,12 @@ pub fn pins(b: &Bike, since_turn_ms: u32, pulses: u16) -> RawInputs {
         adc_fuel_mv: mv(3.3 * (33.0 + b.fuel_ohms) / (503.0 + b.fuel_ohms)),
         // the ESP32 reads at most ~3.1 V
         adc_vbat_mv: mv((b.battery_v * 18.0 / 118.0).min(3.1)),
+        // current sense of the turn switches: ~0.59 V per 10 W lamp lit (LTspice, BTS7008 model, 10 kΩ)
+        adc_turn_mv: if flasher(b.left_switch ^ b.right_switch, since_turn_ms) { mv(0.59 * b.turn_lamps_ok as f64) } else { 0 },
         stator_pulses: pulses,
-        // 12 V commands: pin at 0 when active; ground sensors: pin at 1 when active
-        gpio_left_turn: !front_flasher(b.left_switch, since_turn_ms),
-        gpio_right_turn: !front_flasher(b.right_switch, since_turn_ms),
+        // 12 V commands: pin at 0 when active; ground sensors: pin at 1 when active (the switch itself is read)
+        gpio_left_turn: !b.left_switch,
+        gpio_right_turn: !b.right_switch,
         gpio_front_brake: !b.front_brake,
         gpio_horn: !b.horn_button,
         gpio_neutral: b.neutral,
@@ -179,6 +184,10 @@ impl Session {
 
     pub fn commands(&self) -> Commands {
         self.loads.commands
+    }
+
+    pub fn outputs(&self) -> BoardOutputs {
+        self.loads.outputs
     }
 
     /// One cycle through the application shell.

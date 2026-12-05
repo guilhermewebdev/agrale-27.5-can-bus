@@ -181,11 +181,11 @@ def desenhar(pcb, globais):
     D = Desenho(pcb, globais)
     E = D.etiqueta
     # ======================= Conectores (etiquetas em todos os pinos)
-    D.por("J1", "1", 45.72, 60.96)
-    D.por("J3", "1", 45.72, 104.14)
-    D.por("J2", "1", 45.72, 114.3)
-    D.por("J15", "1", 45.72, 134.62)
-    for ref, n in (("J1", 12), ("J3", 2), ("J2", 6), ("J15", 8)):
+    D.por("J1", "1", 45.72, 55.88)
+    D.por("J3", "1", 45.72, 96.52)
+    D.por("J2", "1", 45.72, 106.68)
+    D.por("J15", "1", 45.72, 124.46)
+    for ref, n in (("J1", 12), ("J3", 2), ("J2", 6), ("J15", 10)):
         for p in range(1, n + 1):
             if D.c[ref]["pinos"][str(p)]:
                 E(f"{ref}.{p}", 5.08)
@@ -345,7 +345,14 @@ def desenhar(pcb, globais):
     # TVS da bateria (DZ2 do datasheet)
     D.por("D9", "1", 541.02, 284.48, rot=270)
     E("D9.1", direcao=(0, -1)); E("D9.2", direcao=(0, 1))
-    # alimentação do mostrador
+    # pisca das setas (TLC555), pisca-alerta e pisca rápido
+    ci(D, "U25", "1", 449.58, 350.52)
+    em_linha(D, ("R164", "R165", "C95", "C96", "R166", "C97", "C98", "R170", "R169"), 482.6, 345.44, passo=7.62)
+    em_linha(D, ("D4", "D5", "R167", "R168", "D13", "D6", "D7", "D11"), 482.6, 365.76, passo=7.62)
+    for i, q in enumerate(("Q57", "Q58", "Q59", "Q60")):
+        D.por(q, "1", 492.76 + 15.24 * i, 388.62)
+        for pn in ("1", "2", "3"):
+            E(f"{q}.{pn}", 2.54)
     # todos os pinos devem estar ligados
     faltam = [f"{c['ref']}.{p}" for c in pcb for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
     assert not faltam, f"pinos sem ligação no desenho da PCB: {faltam}"
@@ -357,23 +364,24 @@ def desenhar(pcb, globais):
 
 
 PENDENCIAS = [
-    "Setas traseiras: ligadas pelo sinal da seta dianteira (divisor no IN, sem firmware), as quatro piscam juntas. Firmware: lê as setas (ENT_SETA_E/D), luz de freio pelo manete, buzina pelo botão, luzes do painel.",
+    "Setas: as quatro piscam pelo TLC555 da caixa traseira (por hardware). Firmware: lê o comando das setas (ENT_SETA_E/D), liga o pisca-alerta (GPIO11) e o pisca rápido quando o IS mostra lâmpada queimada (GPIO12); luz de freio pelo manete, buzina pelo botão, luzes do painel.",
     "Firmware: corte por sobretensão (regulador da moto com defeito): bateria (ADC_VBAT) acima de ~16,5 V por alguns segundos desliga ventoinha, buzina e frente e acende a luz de alerta (PROTECOES.md, cenário 5).",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2, J15) e o cabo da bateria (J3) na parede.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),
-          (83.82, 88.9, 190.5, 215.9, "Entradas: neutro, óleo, setas da frente, freio dianteiro e buzina"),
+          (83.82, 88.9, 190.5, 215.9, "Entradas: neutro, óleo, comando das setas, freio dianteiro e buzina"),
           (83.82, 337.82, 190.5, 386.08, "Luzes do painel (reserva, óleo, neutro, alerta)"),
           (271.78, 71.12, 325.12, 236.22, "ESP32, amplificador do termômetro e temperatura da caixa"), (83.82, 223.52, 190.5, 330.2, "ESP32-S3: 3,3 V e USB-C de gravação"),
-          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas traseiras, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"), (25.4, 162.56, 76.2, 264.16, "Interligação entre os andares"),
+          (431.8, 30.48, 556.26, 330.2, "Chaves automotivas (PROFET+2): principal, setas, freio, ventoinha"), (25.4, 30.48, 76.2, 152.4, "Conectores"), (25.4, 162.56, 76.2, 264.16, "Interligação entre os andares"),
           (345.44, 30.48, 421.64, 240.03, "Mostrador de combustível (sensor virtual 0–190Ω, na aba do tanque)"),
-          (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina")]
+          (198.12, 256.54, 421.64, 337.82, "74HC595 em cadeia (escada do mostrador e buzina) e chave da buzina"),
+          (431.8, 335.28, 556.26, 396.24, "Pisca das quatro setas (TLC555): primeira piscada imediata, alerta e pisca rápido")]
 
 
 def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — PCB", blocos=None, pendencias=None,
-           pend_xy=(83.82, 182.88, 190.5), nota_y=378, papel="A2"):
+           pend_xy=(83.82, 182.88, 190.5), nota_y=403, papel="A2"):
     projeto = projeto or g.PROJETO
     blocos = BLOCOS if blocos is None else blocos
     pendencias = PENDENCIAS if pendencias is None else pendencias

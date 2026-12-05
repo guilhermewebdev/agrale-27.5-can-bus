@@ -5,8 +5,11 @@ use application::cycle::Commands;
 /// ESP32 output pin states and shift register bytes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BoardOutputs {
-    /// GPIO13: brake; GPIO14: fan. The rear turn signals are not here: they are driven in hardware by the front
-    /// turn signal output (so all four flash at the same instant, even with the ESP32 off).
+    /// GPIO11: hazard lights (forces both turn sides through the hardware flasher); GPIO12: flasher at the normal
+    /// rate (low = double rate, a turn lamp is out; pulled up when the ESP32 is off). GPIO13: brake; GPIO14: fan.
+    /// The turn signals themselves flash in hardware (TLC555), not here.
+    pub gpio_hazard: bool,
+    pub gpio_flash_normal: bool,
     pub gpio_brake: bool,
     pub gpio_fan: bool,
     /// Send order: `[U13, U12]` (the first byte sent ends up in U13). Bit 0 = QA … bit 7 = QH.
@@ -34,6 +37,8 @@ pub fn translate(c: &Commands, full_is_high: bool) -> BoardOutputs {
         | (l.warning as u8) << 3
         | (l.reserve as u8) << 4;
     BoardOutputs {
+        gpio_hazard: c.signals.hazard,
+        gpio_flash_normal: !c.signals.fast_flash,
         gpio_brake: c.signals.brake,
         gpio_fan: c.fan,
         shift_bytes: [panel, ladder],

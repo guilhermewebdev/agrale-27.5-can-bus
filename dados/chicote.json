@@ -186,10 +186,10 @@
    "modelo": "Molex Mini-Fit Jr. de 6 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2060 com terminais HCS (16–24 AWG) — FRENTE_12V (pino 1) em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J15": {
-   "descricao": "Caixa traseira — sinais da caixa da frente (setas acesas, freio dianteiro, botão da buzina) e luzes do painel (reserva, óleo, neutro, alerta)",
-   "pinos": 8,
+   "descricao": "Caixa traseira — setas dianteiras (saída), comando das setas, freio dianteiro e botão da buzina (entradas) e luzes do painel (reserva, óleo, neutro, alerta)",
+   "pinos": 10,
    "caixa": "traseira",
-   "modelo": "Molex Mini-Fit Jr. de 8 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2080 com terminais (fio de 0,5 mm²); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+   "modelo": "Molex Mini-Fit Jr. de 10 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2100 com terminais (fio de 0,5 mm²); o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J4": {
    "descricao": "Caixa da frente — chicote do painel (setas, farol alto, posição e ACC_F; as luzes de reserva, óleo, neutro e alerta vêm direto da caixa traseira)",
@@ -207,10 +207,10 @@
    ]
   },
   "J5": {
-   "descricao": "Caixa da frente — tronco para o centro: alimentação, terra, corta-corrente e os sinais lidos pela caixa traseira (setas, freio dianteiro, buzina)",
-   "pinos": 7,
+   "descricao": "Caixa da frente — tronco para o centro: alimentação, terra, corta-corrente, setas dianteiras (alimentadas pela caixa traseira), comando das setas, freio dianteiro e buzina",
+   "pinos": 9,
    "caixa": "frente",
-   "modelo": "Molex Mini-Fit Jr. de 8 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2080 com terminais HCS (16–24 AWG) — 7 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+   "modelo": "Molex Mini-Fit Jr. de 10 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2100 com terminais HCS (16–24 AWG) — 9 vias usadas; FRENTE_12V e GND em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
   },
   "J7": {
    "descricao": "Caixa da frente — farol (alto/baixo)",
@@ -892,6 +892,14 @@
     [
      "J15",
      2
+    ],
+    [
+     "J1",
+     11
+    ],
+    [
+     "X_SETA_TD",
+     2
     ]
    ],
    "bitola": 0.75
@@ -922,6 +930,14 @@
     [
      "J15",
      1
+    ],
+    [
+     "J1",
+     7
+    ],
+    [
+     "X_SETA_TE",
+     2
     ]
    ],
    "bitola": 0.75
@@ -1001,6 +1017,14 @@
     [
      "J10",
      4
+    ],
+    [
+     "J5",
+     8
+    ],
+    [
+     "J15",
+     9
     ]
    ],
    "bitola": 0.5
@@ -1011,37 +1035,17 @@
     [
      "J10",
      3
+    ],
+    [
+     "J5",
+     9
+    ],
+    [
+     "J15",
+     10
     ]
    ],
    "bitola": 0.5
-  },
-  "SETA_TE": {
-   "cor": "GYRD",
-   "pinos": [
-    [
-     "J1",
-     7
-    ],
-    [
-     "X_SETA_TE",
-     2
-    ]
-   ],
-   "bitola": 0.75
-  },
-  "SETA_TD": {
-   "cor": "GYBN",
-   "pinos": [
-    [
-     "J1",
-     11
-    ],
-    [
-     "X_SETA_TD",
-     2
-    ]
-   ],
-   "bitola": 0.75
   },
   "FREIO_D": {
    "cor": "GNBU",

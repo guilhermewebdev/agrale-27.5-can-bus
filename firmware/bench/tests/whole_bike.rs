@@ -58,7 +58,7 @@ fn every_gpio_the_firmware_uses_is_wired_on_the_board() {
     // the ESP32 adapter talks to these pins; each must reach a net of the rear box table (which verificar.py checks
     // against the KiCad netlist), otherwise the firmware would drive or read a pin that goes nowhere
     let b = Bench::new();
-    for g in ["GPIO1", "GPIO2", "GPIO4", "GPIO5", "GPIO8", "GPIO9", "GPIO10", "GPIO13", "GPIO14",
+    for g in ["GPIO1", "GPIO2", "GPIO4", "GPIO5", "GPIO8", "GPIO9", "GPIO6", "GPIO10", "GPIO11", "GPIO12", "GPIO13", "GPIO14",
               "GPIO15", "GPIO16", "GPIO17", "GPIO18", "GPIO21", "GPIO39", "GPIO40"] {
         assert!(b.topo.esp32.gpio.contains_key(g), "{g} is used by the firmware but not wired on the board");
     }
@@ -266,11 +266,56 @@ fn short_on_battery_cable_blows_main_fuse() {
 // takes the whole branch down. The real answer depends on the datasheet limits (PROTECOES.md, coordination plan).
 
 #[test]
+fn first_flash_is_immediate() {
+    let mut b = powered();
+    b.controls.turn = Turn::Right;
+    b.run(50);
+    assert!(b.is_on("Seta dianteira direita") && b.is_on("Seta traseira direita"), "lit 50 ms after the switch");
+}
+
+#[test]
+fn hazard_lights_by_gesture_flash_all_four_together() {
+    let mut b = powered();
+    for _ in 0..2 {
+        for t in [Turn::Left, Turn::Right] {
+            b.controls.turn = t;
+            b.run(300);
+            b.controls.turn = Turn::Off;
+            b.run(150);
+        }
+    }
+    let lamps = ["Seta dianteira esquerda", "Seta traseira esquerda", "Seta dianteira direita", "Seta traseira direita"];
+    let (mut steps, mut together, mut rises, mut before) = (0, 0, 0, false);
+    b.run_with(4_000, |b| {
+        let on: Vec<bool> = lamps.iter().map(|l| b.is_on(l)).collect();
+        together += on.iter().all(|&x| x == on[0]) as usize;
+        steps += 1;
+        rises += (on[0] && !before) as usize;
+        before = on[0];
+    });
+    assert_eq!(together, steps, "the four turn signals flash at the same instant");
+    assert!((5..=7).contains(&rises), "{rises} flashes in 4 s (90 per minute)");
+}
+
+#[test]
+fn burnt_turn_lamp_doubles_the_flash_rate() {
+    let mut b = powered();
+    b.controls.turn = Turn::Left;
+    let normal = flashes(&mut b, "Seta traseira esquerda", 4_000);
+    b.controls.burnt = vec!["Seta dianteira esquerda".into()];
+    b.run(2_500); // a whole lamp check window
+    let fast = flashes(&mut b, "Seta traseira esquerda", 4_000);
+    assert!((5..=7).contains(&normal), "{normal} flashes in 4 s with both lamps");
+    assert!(fast >= 2 * normal - 1, "{fast} flashes in 4 s with one lamp out (normal {normal})");
+    assert!(flashes(&mut b, "Ind. seta esquerda", 4_000) >= 2 * normal - 1, "the dashboard indicator shows it");
+}
+
+#[test]
 #[ignore = "selectivity depends on datasheet current limits (provisional values in topology.rs)"]
 fn short_on_rear_turn_signal_only_switches_that_signal_off() {
     let mut b = powered();
     b.controls.turn = Turn::Left;
-    b.controls.shorts = vec!["SETA_TE".into()];
+    b.controls.shorts = vec!["SETA_E".into()];
     b.run(3_000);
     assert!(main_fuse_ok(&b));
     assert!(b.is_on("Farol baixo") && b.is_on("Lanterna"), "{:?}", b.tripped());

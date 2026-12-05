@@ -481,6 +481,32 @@ def desenhar(dados, globais):
         if tipo == "direta":
             terms.setdefault(rede, []).append((cel, d, i, False))
     ordem = sorted(terms, key=lambda r: -len(terms[r]))
+    # ordem gulosa (redes com mais pontas primeiro); se uma rede ficar sem caminho, ela passa para a frente e tenta de novo
+    est2, n_cam, n_rot = Gd.salvar(), len(caminhos), len(F.rotulos)
+    for _tentativa in range(len(ordem)):
+        try:
+            _fase2(ordem, terms, globais, guardar, Gd, F)
+            break
+        except rt.SemRota as e:
+            falhou = str(e).split(":")[0]
+            if falhou not in ordem or ordem[0] == falhou:
+                raise
+            Gd.restaurar(est2); del caminhos[n_cam:]; del F.rotulos[n_rot:]
+            ordem.remove(falhou); ordem.insert(0, falhou)
+    else:
+        raise rt.SemRota("chicote: nenhuma ordem de redes fechou")
+    for rede, cam in caminhos:
+        ini = cam[0]
+        for a, b, c in zip(cam, cam[1:], cam[2:] + [None]):
+            if c is None or (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1]):
+                F.fio(rede, cor_de.get(rede, "BK"), ini[0] * G, ini[1] * G, b[0] * G, b[1] * G)
+                ini = b
+    return F, H * G, W * G, H * G + 75
+
+
+
+def _fase2(ordem, terms, globais, guardar, Gd, F):
+    """Fase 2 do desenho do chicote: liga as pontas de cada rede entre os blocos, na ordem dada."""
     for rede in ordem:
         ts = terms[rede]
         if len(ts) < 2:
@@ -504,14 +530,6 @@ def desenhar(dados, globais):
             alvos[t[0]] = (-t[1][0], -t[1][1])
             for c in cam[1:-1]:
                 alvos.setdefault(c, None)
-    for rede, cam in caminhos:
-        ini = cam[0]
-        for a, b, c in zip(cam, cam[1:], cam[2:] + [None]):
-            if c is None or (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1]):
-                F.fio(rede, cor_de.get(rede, "BK"), ini[0] * G, ini[1] * G, b[0] * G, b[1] * G)
-                ini = b
-    return F, H * G, W * G, H * G + 75
-
 
 def validar(F):
     """Nenhum fio de uma rede pode encostar em fio ou pino de outra."""

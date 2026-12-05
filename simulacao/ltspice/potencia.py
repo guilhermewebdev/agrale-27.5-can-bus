@@ -8,7 +8,7 @@ fora (ignição: CDI, estator, bobinas, vela; sensores de marcha e de presença;
 lista do que é modelo oficial, genérico, comportamental ou ausente.
 
   python3 simulacao/ltspice/potencia.py                    # todos os cenários
-  python3 simulacao/ltspice/potencia.py andando curto_SETA_TE
+  python3 simulacao/ltspice/potencia.py andando curto_SETA_E
   python3 simulacao/ltspice/potencia.py --listar
   python3 simulacao/ltspice/potencia.py --sem-rodar andando  # só gera o .net (para abrir no LTspice)
 
@@ -78,8 +78,8 @@ IGNORADOS = {  # componentes do chicote/placa sem modelo: ficam de fora, com o m
 BASE = dict(vbat=12.8, tamb=25, tfim=0.6, chaves=dict(ignicao=1, corta=0, freio_d=0, freio_t=0, buzina=0, oleo=0,
                                                      farol="baixo", seta=None), esp={}, curto=None)
 CENARIOS = {
-    "andando": dict(descricao="Moto ligada: farol baixo, seta esquerda piscando, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
-                    chaves=dict(seta="esq", freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.0,
+    "andando": dict(descricao="Moto ligada: farol baixo, seta esquerda pedida aos 0,20 s, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
+                    chaves=dict(seta=[(0, None), (0.20, "esq")], freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.5,
                     esp=dict(FREIO_CTL="segue:ENT_FREIO_D",
                              FAN_CTL=1, BUZ_CTL="segue:ENT_BUZINA")),
     "tudo_ligado": dict(descricao="Pior caso de consumo: farol alto, freio, as duas setas acesas, buzina e ventoinha juntas, 14,4 V",
@@ -90,20 +90,36 @@ CENARIOS = {
     "desligada": dict(descricao="Chave desligada: consumo em repouso (fuga) puxado da bateria",
                       chaves=dict(ignicao=0), tfim=0.2),
 }
-# variante "seletiva": setas, freio, buzina e a fonte lógica no IGN (já no esquema desde 2026-12-05); U23 vira BTS7004
-SELETIVA = dict(religar={**{u: {"ACC": "/Caixa traseira (PCB)/IGN"} for u in ("U4", "U5", "U7", "U14", "D1")}},
-                trocar={"U23": "BTS7004-1EPP"})
-# as setas (frente e trás) acendem pelo NE555 da frente, que parte apagado: primeira piscada em ~0,53–0,85 s; o curto
-# numa seta vem aos 0,60 s, com ela acesa
-for _rede, _ctl in [("SETA_TE", {}), ("LUZ_FREIO", dict(FREIO_CTL=1)), ("COOLER", dict(FAN_CTL=1)),
+# variante "seletiva": U23 vira BTS7004 (setas, freio, buzina e a lógica já saem do IGN desde 2026-12-05)
+SELETIVA = dict(trocar={"U23": "BTS7004-1EPP"})
+# as quatro setas piscam pelo TLC555 da traseira, que acende na hora em que a seta é pedida
+for _rede, _ctl in [("LUZ_FREIO", dict(FREIO_CTL=1)), ("COOLER", dict(FAN_CTL=1)),
                     ("BUZINA", dict(BUZ_CTL=1)), ("ACC", {}), ("FRENTE_12V", {}), ("FAROL_BAIXO", {}), ("SETA_E", {}),
                     ("IGN", {})]:
     CENARIOS["curto_" + _rede] = dict(descricao=f"Curto de {_rede} com o chassi aos 0,10 s (10 mΩ): quem protege e em quanto tempo?",
                                       esp=dict(_ctl, FAN_CTL=1), curto=(_rede, 0.10, 0.01), tfim=0.3,
-                                      chaves=dict(seta=None))
-for _rede in ("SETA_TE", "SETA_E"):
-    CENARIOS["curto_" + _rede].update(descricao=f"Curto de {_rede} com o chassi aos 0,60 s, seta acesa (10 mΩ)",
-                                      curto=(_rede, 0.60, 0.01), tfim=0.8, chaves=dict(seta="esq"))
+                                      chaves=dict(seta="esq" if _rede == "SETA_E" else None))
+CENARIOS["pisca_alerta"] = dict(descricao="Pisca-alerta pelo ESP32 (GPIO11), sem seta pedida: as quatro piscam juntas",
+                                esp=dict(PISCA_ALERTA=1), tfim=1.5)
+CENARIOS["pisca_rapido"] = dict(descricao="Seta esquerda com o pisca rápido de lâmpada queimada (GPIO12 em zero)",
+                                chaves=dict(seta="esq"), esp=dict(PISCA_NORMAL=0), tfim=1.5)
+
+
+TLC555B = """.subckt TLC555B GND TRIG OUT RST CONT THRES DISCH VCC
+Rd1 VCC CONT 100k
+Rd2 CONT lo 100k
+Rd3 lo GND 100k
+Bs s 0 V=if(V(TRIG,GND)<V(lo,GND),1,0)*if(V(RST,GND)<1.1,0,1)
+Br r 0 V=max(if(V(THRES,GND)>V(CONT,GND),1,0),if(V(RST,GND)<1.1,1,0))
+Bq qn 0 V=if(V(r)>0.5,0,if(V(s)>0.5,1,if(V(q)>0.5,1,0)))
+Rq qn q 1k
+Cq q 0 1n
+Bo o 0 V=V(q)*V(VCC,GND)+V(GND)
+Ro o OUT 50
+Bqb qb 0 V=1-V(q)
+Sd DISCH GND qb 0 SDIS
+.model SDIS SW(Ron=10 Roff=1G Vt=0.5)
+.ends TLC555B"""
 
 
 # ---------------------------------------------------------------- netlist do KiCad
@@ -383,8 +399,9 @@ class Gerador:
                 self.chave(ref + "B", nm["COM"], nm["BAIXO"], 1 if ch["farol"] == "baixo" else 0, "farol")
                 self.org(ref, "chave do chicote (estado pelo cenário)")
             elif lib == "Agrale:Caixa_Comando_de_seta":
-                self.chave(ref + "E", nm["COM"], nm["ESQ"], 1 if ch["seta"] == "esq" else 0, "seta")
-                self.chave(ref + "D", nm["COM"], nm["DIR"], 1 if ch["seta"] == "dir" else 0, "seta")
+                lado = lambda x, v: [(t, int(y == x)) for t, y in v] if isinstance(v, list) else int(v == x)
+                self.chave(ref + "E", nm["COM"], nm["ESQ"], lado("esq", ch["seta"]), "seta")
+                self.chave(ref + "D", nm["COM"], nm["DIR"], lado("dir", ch["seta"]), "seta")
                 self.org(ref, "chave do chicote (estado pelo cenário)")
             elif lib == "RF_Module:ESP32-S3-WROOM-1":
                 self.esp32(ref, nm)
@@ -420,6 +437,13 @@ class Gerador:
                 self.L(f"R{ref}_a a_{ref} b_{ref} 1k\nC{ref}_a b_{ref} 0 10n")
                 self.L(f"E{ref} e_{ref} 0 b_{ref} 0 1\nR{ref}_o e_{ref} {out} 30")
                 self.org(ref, "MCP6001 comportamental: ganho 80 dB, saída rail-to-rail, 30 Ω")
+            elif lib == "Timer:TLC555xD":
+                # o LTspice não traz TLC555: modelo comportamental CMOS (limiares 1/3 e 2/3 pelo CONT, RESET ~1,1 V
+                # com corrente desprezível, saída rail-to-rail ~50 Ω, descarga ~10 Ω)
+                o = "GND TRIG OUT ~{RST} CONT THRES DISCH VCC".split()
+                self.L(f"X{ref} " + " ".join(nm[p] for p in o) + " TLC555B")
+                self.modelos.add(TLC555B)
+                self.org(ref, "TLC555 comportamental (CMOS)")
             elif lib == "Timer:NE555D":
                 o = "GND TRIG OUT ~{RST} CONT THRES DISCH VCC".split()
                 self.L(f"X{ref} " + " ".join(nm[p] for p in o) + " NE555")
@@ -430,7 +454,7 @@ class Gerador:
         if cen.get("curto"):
             rede, t, r = cen["curto"]
             # o curto fica na ponta do fio (na peça), se a rede for do chicote: é onde um fio costuma encostar no chassi;
-            # para curto no conector da caixa, peça a rede pelo nome exato com "!" no fim (ex.: "SETA_TE!")
+            # para curto no conector da caixa, peça a rede pelo nome exato com "!" no fim (ex.: "SETA_E!")
             todos = {no(x) for c in self.c.values() for x in c["pinos"].values()} | self.nos
             if rede.endswith("!"):
                 alvo = rede[:-1] if rede[:-1] in todos else None
@@ -445,7 +469,7 @@ class Gerador:
 
     def esp32(self, ref, nm):
         """A ESP32 não tem modelo: as saídas viram fontes (o firmware), as entradas ficam soltas e são medidas."""
-        saidas = {"FREIO_CTL", "FAN_CTL", "SR_DADOS", "SR_CLK", "SR_LATCH", "LED_ST"}
+        saidas = {"PISCA_ALERTA", "PISCA_NORMAL", "FREIO_CTL", "FAN_CTL", "SR_DADOS", "SR_CLK", "SR_LATCH", "LED_ST"}
         v33 = nm["3V3"]
         for p, n in nm.items():
             nome = n[2:] if n[:2] in ("t_", "f_") else n
@@ -459,7 +483,7 @@ class Gerador:
 
     def saida_firmware(self, nome, rede, vcc):
         rede_nome = rede[2:] if rede[:2] in ("t_", "f_") else rede
-        v = self.cen["esp"].get(rede_nome, 0)
+        v = self.cen["esp"].get(rede_nome, 1 if rede_nome == "PISCA_NORMAL" else 0)   # PISCA_NORMAL tem pull-up
         if isinstance(v, str) and v.startswith("segue:"):
             # regra do firmware (domain/signaling.rs): a saída copia uma entrada ativa em 0 (ex.: a seta traseira segue
             # a dianteira, que pisca pelo NE555 da frente); o atraso do ciclo do firmware (~10 ms) fica de fora

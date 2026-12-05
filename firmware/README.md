@@ -21,7 +21,7 @@ controls, dt) -> state`.
 A rede é exportada na compilação por `bench/export_netlist.py` direto das fontes (sem KiCad), então qualquer
 mudança no chicote ou nas placas entra na simulação. Cada peça tem um modelo: resistores e redes resistivas, lâmpadas
 pela potência, chaves PROFET (limitação de corrente, desligamento térmico, Wire Guard com I²t e trava), MOSFETs,
-diodos, NE555, amplificador e comparador, reguladores, 74HC595, fusíveis e PTCs, bateria, regulador/retificador,
+diodos, TLC555 (pisca, com RESET e pisca rápido), amplificador e comparador, reguladores, 74HC595, fusíveis e PTCs, bateria, regulador/retificador,
 estator e CDI. Dá para provocar curtos em qualquer rede do chicote, falhas do regulador, sensor solto etc.
 
 Os limites de corrente das PROFET em `bench/src/topology.rs` são **provisórios** até a conferência no datasheet; os

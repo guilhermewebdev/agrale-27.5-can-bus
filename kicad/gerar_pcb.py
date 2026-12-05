@@ -343,7 +343,7 @@ def footprint_de(c):
               "Device:C": "C_0603_1608Metric", "Device:LED": "LED_0603_1608Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1206_3216Metric" if "1206" in val else "Fuse_1812_4532Metric",
               "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
-              "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
+              "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Timer:TLC555xD": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Supervisor:MCP120-xxxxTT": "SOT-23", "Regulator_Switching:LMR16006YQ5": "SOT-23-6", "Device:L": "L_Sunlord_SWPA4020S", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
@@ -376,6 +376,8 @@ def blocos():
          ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
         [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7"])],
         [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8"]),
+         ("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
+                        "R169", "D6", "D7", "D11", "Q57", "R170", "Q58", "Q59"]),
          ("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"]))],
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
@@ -619,7 +621,7 @@ class Andar:
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
                  principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
+                 potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
 # com as trilhas de potência na largura certa (sem o afinamento a 0,15 mm do Freerouting), os dois andares da traseira
 # não fecharam em 2 camadas em nenhum dos 7 espaçamentos (rodada de 2026-12-04/05): vão direto para 4, sem gastar ~3 h

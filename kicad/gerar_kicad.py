@@ -319,14 +319,14 @@ comp, profet = PCB.comp, PCB.profet
 
 comp("J1", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: sensores, luzes da rabeta e ignição", 40.64, 81.28, {
     "1": "NTC_RET", "2": "NTC", "3": "NEUTRO", "4": "OLEO", "5": "LUZ_FREIO", "6": "ACC",
-    "7": "SETA_TE", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_TD", "12": "COOLER"})
+    "7": "SETA_E", "8": "CHAVE", "9": "COMB_SENS", "10": "COMB_RET", "11": "SETA_D", "12": "COOLER"})   # setas: mesma rede das dianteiras
 comp("J2", "Connector_Generic:Conn_01x06", "Mini-Fit Jr. 6 vias: caixa da frente, mostrador, buzina, estator e AUX", 0, 0,
      {"1": "FRENTE_12V", "2": "MOST_SIG", "3": "BUZINA", "4": "AUX", "5": "ESTATOR_SENS", "6": None})
-# frente simples (sem rede): a traseira lê as setas da frente, o freio dianteiro e o botão da buzina e comanda as luzes
-# do painel (reserva, óleo, neutro, alerta) direto pelo chicote
-comp("J15", "Connector_Generic:Conn_01x08", "Mini-Fit Jr. 8 vias: sinais da frente e luzes do painel", 0, 0,
+# frente simples (sem rede): a traseira alimenta as setas dianteiras (SETA_E/D, saída), lê o comando das setas, o freio
+# dianteiro e o botão da buzina e comanda as luzes do painel (reserva, óleo, neutro, alerta) direto pelo chicote
+comp("J15", "Connector_Generic:Conn_01x10", "Mini-Fit Jr. 10 vias: setas e sinais da frente, luzes do painel", 0, 0,
      {"1": "SETA_E", "2": "SETA_D", "3": "FREIO_D", "4": "SW_BUZINA", "5": "RESERVA", "6": "IND_OLEO", "7": "IND_NEUTRO",
-      "8": "IND_ALERTA"})
+      "8": "IND_ALERTA", "9": "SW_SETA_E", "10": "SW_SETA_D"})
 comp("J3", "Connector_Generic:Conn_01x02", "Bornes M4 (cabo da bateria: terminal olhal, arruela de pressão, porca autotravante)", 0, 0, {"1": "BAT+", "2": "GND"})
 # sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
 # e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
@@ -353,23 +353,58 @@ profet("U3", "BTS7004-1EPP", "BAT+", "IGN", "U3_IN", "U3_DEN", None, "R100", "C8
 comp("R105", "Device:R", "10k", 0, 0, {"1": "CHAVE", "2": "U3_IN"})
 comp("R106", "Device:R", "4.7k", 0, 0, {"1": "U3_IN", "2": "GND"})
 comp("R110", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U3_DEN"})
-# setas traseiras: piscam pelo mesmo sinal da seta dianteira (a saída da frente, que o NE555 de lá pisca, chega pelo
-# J15): divisor 22k/10k direto no IN, sem passar pelo firmware. As quatro setas acendem juntas (atraso de µs) e a
-# traseira funciona mesmo com o ESP32 desligado. O ESP32 só lê (painel, lâmpada queimada pelo IS).
+# setas: U4 alimenta as duas do lado esquerdo (traseira pelo J1 e dianteira pelo J15 -> caixa da frente), U7 as do
+# direito; o comando do punho (SW_SETA_E/D, pelo J15) liga o IN pelo divisor 22k/10k e o pisca U25 (abaixo) apaga as
+# duas entradas ao mesmo tempo pelo Q58/Q59. Pisca por hardware: funciona com o ESP32 desligado; as quatro piscam
+# juntas. Com duas lâmpadas por chave, uma queimada derruba a corrente do IS pela metade (o firmware percebe e liga
+# o pisca rápido, que o painel mostra, como pede a Res. CONTRAN 970/2022, Anexo XVII, 2.3.10).
 # DEN ligado com o IN: só a seta acesa responde no IS, então as duas dividem o mesmo resistor de leitura.
 # Alimentadas pelo IGN (U3), não pelo ACC: o pico de curto de uma BTS7008 (~90 A) passa do limite da Wire Guard do
 # ACC (61–84 A) e a travaria, apagando luz de freio, lanterna e o ESP32 (simulacao/ltspice, cenário curto_SETA_TE).
-profet("U4", "BTS7008-1EPP", "IGN", "SETA_TE", "U4_IN", "U4_DEN", "SETA_IS", "R101", "C81")
-comp("R107", "Device:R", "22k", 0, 0, {"1": "SETA_E", "2": "U4_IN"})
+profet("U4", "BTS7008-1EPP", "IGN", "SETA_E", "U4_IN", "U4_DEN", "SETA_IS", "R101", "C81")
+comp("R107", "Device:R", "22k", 0, 0, {"1": "SW_SETA_E", "2": "U4_IN"})
 comp("R108", "Device:R", "10k", 0, 0, {"1": "U4_IN", "2": "GND"})        # 12–14,4 V -> 3,8–4,5 V no IN
 comp("R111", "Device:R", "1k", 0, 0, {"1": "U4_IN", "2": "U4_DEN"})
-profet("U7", "BTS7008-1EPP", "IGN", "SETA_TD", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
-comp("R115", "Device:R", "22k", 0, 0, {"1": "SETA_D", "2": "U7_IN"})
+profet("U7", "BTS7008-1EPP", "IGN", "SETA_D", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
+comp("R115", "Device:R", "22k", 0, 0, {"1": "SW_SETA_D", "2": "U7_IN"})
 comp("R119", "Device:R", "10k", 0, 0, {"1": "U7_IN", "2": "GND"})
 comp("R116", "Device:R", "1k", 0, 0, {"1": "U7_IN", "2": "U7_DEN"})
 comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
 comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
 comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
+# pisca das quatro setas: TLC555 (CMOS: corrente de RESET desprezível) astável no +5 V, parado (RESET em zero, saída
+# baixa, capacitor descarregado) enquanto nenhuma seta é pedida. Pedir uma seta solta o RESET e a saída sobe na hora:
+# a primeira piscada acende imediatamente (a norma pede < 1 s) e dura ~0,53 s; depois ~0,33 s acesa e ~0,33 s apagada,
+# 90 por minuto (norma: 90 ± 30). Saída alta = setas acesas: Q57 inverte e Q58/Q59 apagam as entradas de U4/U7.
+comp("U25", "Timer:TLC555xD", "TLC555", 0, 0, {"1": "GND", "2": "PISCA_C", "3": "PISCA_OUT", "4": "PISCA_RST",
+                                             "5": "PISCA_CV", "6": "PISCA_C", "7": "PISCA_DIS", "8": "+5V"})
+comp("R164", "Device:R", "10k", 0, 0, {"1": "+5V", "2": "PISCA_DIS"})
+comp("R165", "Device:R", "470k", 0, 0, {"1": "PISCA_DIS", "2": "PISCA_C"})
+comp("C95", "Device:C", "470nF", 0, 0, {"1": "PISCA_C", "2": "GND"})
+# pisca rápido (lâmpada queimada): o ESP32 põe PISCA_NORMAL em zero, Q60 solta C96 e o ritmo dobra (~180 por minuto;
+# a norma permite outra frequência com uma lanterna em falha). Sem ESP32, o pull-up mantém o ritmo normal.
+comp("C96", "Device:C", "470nF", 0, 0, {"1": "PISCA_C", "2": "PISCA_CX"})
+comp("Q60", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_NORMAL", "2": "GND", "3": "PISCA_CX"})
+comp("R166", "Device:R", "100k", 0, 0, {"1": "+3V3", "2": "PISCA_NORMAL"})
+comp("C97", "Device:C", "10nF", 0, 0, {"1": "PISCA_CV", "2": "GND"})
+comp("C98", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
+# RESET solto com qualquer seta pedida (12 V do punho: 22k/10k -> 3,5–4,3 V) ou com o pisca-alerta do ESP32
+comp("D4", "Device:D_Schottky", "BAT54", 0, 0, {"1": "PISCA_EN", "2": "SW_SETA_E"})
+comp("D5", "Device:D_Schottky", "BAT54", 0, 0, {"1": "PISCA_EN", "2": "SW_SETA_D"})
+comp("R167", "Device:R", "22k", 0, 0, {"1": "PISCA_EN", "2": "PISCA_RST"})
+comp("R168", "Device:R", "10k", 0, 0, {"1": "PISCA_RST", "2": "GND"})
+comp("D13", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+5V", "2": "PISCA_RST"})     # grampo (transiente na linha do punho)
+# pisca-alerta: o ESP32 liga as duas entradas (e solta o RESET) pelo mesmo pisca, então tudo continua sincronizado
+comp("R169", "Device:R", "470", 0, 0, {"1": "PISCA_ALERTA", "2": "ALERTA_F"})
+comp("D6", "Device:D_Schottky", "BAT54", 0, 0, {"1": "PISCA_RST", "2": "PISCA_ALERTA"})   # direto do GPIO: ALERTA_F fica
+# preso em ~0,3 V pelas entradas apagadas (Q58/Q59) enquanto o pisca está parado, e não soltaria o RESET
+comp("D7", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U4_IN", "2": "ALERTA_F"})
+comp("D11", "Device:D_Schottky", "BAT54", 0, 0, {"1": "U7_IN", "2": "ALERTA_F"})
+# saída alta = acesas: Q57 inverte; Q58/Q59 puxam IN de U4/U7 para zero na fase apagada (e com o pisca parado)
+comp("Q57", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_OUT", "2": "GND", "3": "PISCA_N"})
+comp("R170", "Device:R", "10k", 0, 0, {"1": "+5V", "2": "PISCA_N"})
+comp("Q58", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND", "3": "U4_IN"})
+comp("Q59", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND", "3": "U7_IN"})
 # luz de freio pelo manete (entrada Q54, pelo J15); o pedal traseiro liga a lâmpada direto, sem eletrônica
 profet("U5", "BTS7008-1EPP", "IGN", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102", "C82")
 comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
@@ -432,9 +467,9 @@ comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
-# da frente (o contato ou a saída liga 12 V na entrada): setas acesas (lidas pelo ESP32; a seta de trás é ligada direto pelo mesmo fio), freio dianteiro, buzina
-PCB.entrada(("R148", "R149", "R150", "R151", "Q52"), "SETA_E", "ENT_SETA_E", "ACC", False)
-PCB.entrada(("R152", "R153", "R154", "R155", "Q53"), "SETA_D", "ENT_SETA_D", "ACC", False)
+# da frente (o contato liga 12 V na entrada): comando das setas, freio dianteiro, buzina
+PCB.entrada(("R148", "R149", "R150", "R151", "Q52"), "SW_SETA_E", "ENT_SETA_E", "ACC", False)
+PCB.entrada(("R152", "R153", "R154", "R155", "Q53"), "SW_SETA_D", "ENT_SETA_D", "ACC", False)
 PCB.entrada(("R156", "R157", "R158", "R159", "Q54"), "FREIO_D", "ENT_FREIO_D", "ACC", False)
 PCB.entrada(("R160", "R161", "R162", "R163", "Q55"), "SW_BUZINA", "ENT_BUZINA", "ACC", False)
 ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144, 148, 152, 156, 160))
@@ -480,10 +515,10 @@ comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
 comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
 comp("R50", "Device:R", "100k", 0, 0, {"1": "ALERTA_G", "2": "GND"})
 # ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres;
-# GPIO11/12 livres desde que as setas traseiras piscam pelo sinal da frente, por hardware
+# GPIO11/12: pisca-alerta e pisca rápido (o ritmo das setas é do TLC555, por hardware)
 _ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
-        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO",
-        "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
+        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "PISCA_ALERTA",
+        "GPIO12": "PISCA_NORMAL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
         "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO39": "ENT_FREIO_D", "GPIO40": "ENT_BUZINA"}
 PCB.esp32(_ESP)
 NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 alimentado pela ignição (IGN, por D1) para não descarregar a bateria com a moto desligada. "
@@ -491,11 +526,11 @@ NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 ali
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Sinais da frente pelo J15: setas acesas da frente (também ligam U4/U7 direto), freio dianteiro e botão da buzina como entradas (Q52–Q55); luzes do painel por U13: reserva (Q41/Q42), óleo (Q31), neutro (Q32) e alerta (Q33). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
+            "Sinais da frente pelo J15: comando das setas, freio dianteiro e botão da buzina como entradas (Q52–Q55); luzes do painel por U13: reserva (Q41/Q42), óleo (Q31), neutro (Q32) e alerta (Q33). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
             "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
             "acendem a luz de alerta do painel (Q33). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pelo J15. "
-            "Setas traseiras: U4/U7 ligadas pelo próprio sinal da seta dianteira (divisor 22k/10k no IN), sem firmware: as quatro piscam juntas; DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
+            "Setas: U4 alimenta as duas da esquerda e U7 as da direita (as dianteiras pelo J15 e a caixa da frente); o comando do punho chega pelo J15 e o pisca U25 (TLC555, 90 por minuto, primeira piscada imediata) apaga as entradas pelo Q58/Q59, sem firmware. O ESP32 liga o pisca-alerta (GPIO11) e o pisca rápido de lâmpada queimada (GPIO12, Q60); DEN ligado ao IN, então o IS das duas divide R117. "
             "Setas, freio e buzina (U4/U7/U5/U14) e a lógica (D1) saem do IGN, não do ACC: um curto numa delas não trava a Wire Guard do ACC. "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pelo J15 e acende pelo U5. "
             "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), que acendem as luzes do painel (Q31/Q32). "

@@ -46,6 +46,8 @@ pub struct Controls {
     pub fuel_ohms: f64,
     /// Harness nets shorted to ground.
     pub shorts: Vec<String>,
+    /// Burnt lamps (by name): open filament.
+    pub burnt: Vec<String>,
     /// Replace blown fuses this step (the 25 A main fuse never resets by itself).
     pub replace_fuses: bool,
 }
@@ -71,6 +73,7 @@ impl Default for Controls {
             temp_sensor_loose: false,
             fuel_ohms: 100.0,
             shorts: Vec::new(),
+            burnt: Vec::new(),
             replace_fuses: false,
         }
     }

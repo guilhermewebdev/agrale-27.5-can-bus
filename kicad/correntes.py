@@ -45,29 +45,31 @@ FRENTE = {
     "FAROL_ALTO":  ("U204", {"J7.1": carga(2.9, nome="farol alto 35 W")}),
     "FAROL_BAIXO": ("U203", {"J7.3": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
     "POSICAO":     ("U205", {"J8.2": carga(0.4, nome="luz de posição 5 W")}),
-    "SETA_E":      ("U206", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "SETA_D":      ("U207", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    # setas: alimentadas pela caixa traseira, só atravessam a placa (J5 -> J13/J14)
+    "SETA_E":      ("J5.4", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "SETA_D":      ("J5.5", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
     "ACC_F":       ("U208", {"J9.1": carga(0.3, nome="painel"), "J10.5": carga(0.1), "J11.1": carga(0.1),
                              "J4.3": carga(0.5, nome="luzes do painel (+ das lâmpadas; a traseira chaveia o negativo)")}),
-    "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO", "U206": "SETA_E",
-                             "U207": "SETA_D", "U208": "ACC_F", "D201": carga(0.05, nome="pisca NE555 e divisores")}),
+    "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO",
+                             "U208": "ACC_F", "D201": carga(0.05, nome="divisores das entradas")}),
 }
 TRASEIRA = {
     "COOLER":     ("U6", {"J1.12": carga(2.9, nome="ventoinha do radiador 35 W")}),
-    "SETA_TE":    ("U4", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W")}),
-    "SETA_TD":    ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W")}),
+    # cada chave das setas alimenta a traseira (J1) e a dianteira (J15 -> caixa da frente) do mesmo lado
+    "SETA_E":     ("U4", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W"), "J15.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "SETA_D":     ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W"), "J15.2": carga(0.85, "pisca", "seta dianteira 10 W")}),
     "LUZ_FREIO":  ("U5", {"J1.5": carga(1.75, nome="luz de freio 21 W")}),
     "BUZINA":     ("U14", {"J2.3": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
     "ACC":        ("U22", {"J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
     "FRENTE_12V": ("U23", {"J2.1": "@FRENTE"}),
     # setas, freio, buzina e a lógica no IGN (seletividade: um curto nelas não trava a Wire Guard do ACC)
-    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V", "U4": "SETA_TE", "U7": "SETA_TD", "U5": "LUZ_FREIO",
+    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V", "U4": "SETA_E", "U7": "SETA_D", "U5": "LUZ_FREIO",
                           "U14": "BUZINA", "D1": carga(0.2, nome="fonte de 5 V e lógica")}),
     "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX")}),
 }
 CHAVES = {"U3": "BTS7004-1EPP", "U4": "BTS7008-1EPP", "U5": "BTS7008-1EPP", "U7": "BTS7008-1EPP", "U14": "BTS7008-1EPP",
           "U6": "BTG7007A-1EPW", "U22": "BTG7007A-1EPW", "U23": "BTG7007A-1EPW",
-          **{f"U20{k}": "BTS7008-1EPP" for k in range(3, 9)}}
+          **{f"U20{k}": "BTS7008-1EPP" for k in (3, 4, 5, 8)}}
 
 
 def i_alim(tabela, c, outras=None):

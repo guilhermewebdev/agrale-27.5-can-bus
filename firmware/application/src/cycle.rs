@@ -6,7 +6,7 @@ use domain::fuel::Tank;
 use domain::panel::{self, Lamps, Oil, Situation, Warnings};
 use domain::params::Params;
 use domain::power::Battery;
-use domain::signaling::{self, Requests, Signals};
+use domain::signaling::{self, Requests, Signals, Turns};
 use domain::values::{Instant, Resistance, Temperature, Voltage};
 
 /// Everything the box knows about the world this cycle, in domain values.
@@ -17,6 +17,8 @@ pub struct Reading {
     pub fuel_sender: Resistance,
     pub stator_pulses: u16,
     pub requests: Requests,
+    /// Turn switches current sense (SETA_SENSE, shared IS resistor).
+    pub turn_sense: Voltage,
     pub neutral: bool,
     pub no_oil_pressure: bool,
 }
@@ -51,6 +53,7 @@ pub struct State {
     battery: Battery,
     tank: Tank,
     oil: Oil,
+    turns: Turns,
 }
 
 #[must_use]
@@ -61,6 +64,7 @@ pub fn cycle(s: State, r: &Reading, now: Instant, p: &Params) -> (State, Command
     let (battery, power) = s.battery.with(r.battery, running, now, &p.power);
     let (tank, fuel) = s.tank.with(r.fuel_sender, now, &p.fuel);
     let (oil, oil_critical) = s.oil.with(r.no_oil_pressure, running, now, &p.panel);
+    let (turns, hazard, lamp_out) = s.turns.with(r.requests, r.turn_sense, now, &p.signaling);
 
     let warnings = Warnings {
         temp_sensor_open: cool.sensor_open,
@@ -74,7 +78,7 @@ pub fn cycle(s: State, r: &Reading, now: Instant, p: &Params) -> (State, Command
     let testing = now.since(powered_at) < p.panel.lamp_test;
 
     let commands = Commands {
-        signals: signaling::signals(r.requests, power.cutoff),
+        signals: signaling::signals(r.requests, hazard, lamp_out, power.cutoff),
         fan: cool.fan,
         lamps: panel::lamps(&situation, testing, now, &p.panel),
         fuel_level_pct: fuel.level_pct,
@@ -84,7 +88,7 @@ pub fn cycle(s: State, r: &Reading, now: Instant, p: &Params) -> (State, Command
         ThermometerReading::Open => None,
     };
     let diag = Diagnostics { warnings, temperature, battery: r.battery, engine_running: running, write_safe: power.write_safe };
-    let next = State { powered_at: Some(powered_at), engine, cooling, battery, tank, oil };
+    let next = State { powered_at: Some(powered_at), engine, cooling, battery, tank, oil, turns };
     (next, commands, diag)
 }
 
@@ -99,6 +103,7 @@ mod tests {
             fuel_sender: Resistance(120),
             stator_pulses: 10,
             requests: Requests::default(),
+            turn_sense: Voltage(0),
             neutral: false,
             no_oil_pressure: false,
         }

@@ -87,9 +87,12 @@ fn ntc_ohms(t_c: f64) -> f64 {
     127.0 * (5000.0 * (1.0 / (t_c + 273.15) - 1.0 / 286.15)).exp()
 }
 
+/// PROFET current sense ratio (load current / IS current), from the LTspice run of the official BTS7008-1EPP model.
+const K_ILIS: f64 = 14_300.0;
+
 /// Outputs driven by the ESP32 (GPIO -> level).
-fn gpio_outputs(o: &BoardOutputs) -> [(&'static str, bool); 2] {
-    [("GPIO13", o.gpio_brake), ("GPIO14", o.gpio_fan)]
+fn gpio_outputs(o: &BoardOutputs) -> [(&'static str, bool); 4] {
+    [("GPIO11", o.gpio_hazard), ("GPIO12", o.gpio_flash_normal), ("GPIO13", o.gpio_brake), ("GPIO14", o.gpio_fan)]
 }
 
 struct Context<'a> {
@@ -106,6 +109,7 @@ fn stamp(x: &Context, devs: &[DeviceState], v: &[f64]) -> Matrix {
     let tv = |n: Node| voltage(v, n);
     for (d, s) in x.topo.devices.iter().zip(devs) {
         match d.kind {
+            Kind::Load { .. } if x.c.burnt.contains(&d.name) => {}
             Kind::Resistor { a, b, r } | Kind::Load { a, b, r, .. } => m.conductance(a, b, 1.0 / r),
             Kind::Fuse { a, b, r, ptc, .. } => {
                 if !s.tripped {
@@ -119,11 +123,19 @@ fn stamp(x: &Context, devs: &[DeviceState], v: &[f64]) -> Matrix {
                 m.conductance(drn, src, 1.0 / ron)
             }
             Kind::Profet { vs, out, limit_a, .. } if s.on && s.limiting => m.current(vs, out, limit_a),
-            Kind::Profet { vs, out, ron, .. } if s.on => m.conductance(vs, out, 1.0 / ron),
-            Kind::Regulator { output, v: vr, .. } if s.on => m.source(output, None, vr, 0.05),
-            Kind::Ne555 { vcc, out, .. } if s.on => {
-                m.source(out, None, if s.high { (tv(vcc) - 1.7).max(0.0) } else { 0.1 }, 10.0)
+            Kind::Profet { vs, out, ron, sense, .. } if s.on => {
+                m.conductance(vs, out, 1.0 / ron);
+                // IS: mirror of the load current of the previous step (BTS7008: ~1/14 300, from the official model)
+                if sense.is_some() {
+                    m.current(vs, sense, s.current.max(0.0) / K_ILIS);
+                }
             }
+            Kind::Regulator { output, v: vr, .. } if s.on => m.source(output, None, vr, 0.05),
+            Kind::Ne555 { vcc, out, cmos, .. } if s.on => {
+                let high = if cmos { tv(vcc) - 0.05 } else { (tv(vcc) - 1.7).max(0.0) };
+                m.source(out, None, if s.high { high } else { 0.1 }, if cmos { 50.0 } else { 10.0 })
+            }
+            Kind::Ne555 { vcc, out, cmos: true, .. } if tv(vcc) > 2.0 => m.source(out, None, 0.0, 50.0),   // in RESET: low
             Kind::Comparator { out, .. } if s.on => m.conductance(out, None, 1.0 / 20.0),
             Kind::Supervisor { reset, .. } if s.on => m.conductance(reset, None, 1.0 / 20.0),
             Kind::OpAmp { plus, minus, out, vdd } => match s.saturated {
@@ -184,7 +196,7 @@ fn conduction(d: &Device, s: DeviceState, v: &[f64]) -> DeviceState {
             n.limiting = n.on && s.on && if s.limiting { tv(vs) - tv(out) > limit_a * ron } else { resistive_a > limit_a };
         }
         Kind::Regulator { input, min_input, .. } => n.on = tv(input) > min_input,
-        Kind::Ne555 { vcc, .. } => n.on = tv(vcc) > 4.5,
+        Kind::Ne555 { vcc, reset, cmos, .. } => n.on = tv(vcc) > if cmos { 2.0 } else { 4.5 } && tv(reset) > 1.1,
         Kind::Comparator { plus, minus, vcc, .. } => n.on = tv(vcc) > 2.0 && tv(plus) < tv(minus),
         Kind::Supervisor { vdd, threshold, .. } => n.on = tv(vdd) < threshold,
         Kind::OpAmp { plus, minus, out, vdd } => {
@@ -206,6 +218,7 @@ fn conduction(d: &Device, s: DeviceState, v: &[f64]) -> DeviceState {
 fn current(d: &Device, s: &DeviceState, v: &[f64], c: &Controls, engine: bool) -> f64 {
     let tv = |n: Node| voltage(v, n);
     match d.kind {
+        Kind::Load { .. } if c.burnt.contains(&d.name) => 0.0,
         Kind::Resistor { a, b, r } | Kind::Load { a, b, r, .. } => (tv(a) - tv(b)) / r,
         Kind::Fuse { a, b, r, ptc, .. } => {
             if !s.tripped { (tv(a) - tv(b)) / r } else if ptc { (tv(a) - tv(b)) / 300.0 } else { 0.0 }
@@ -279,13 +292,19 @@ fn update(d: &Device, s: DeviceState, v: &[f64], dt_ms: f64, replace_fuses: bool
                 }
             }
         },
-        Kind::Ne555 { high_ms, low_ms, .. } => {
+        Kind::Ne555 { speed, high_ms, low_ms, fast_high_ms, fast_low_ms, .. } => {
             if !s.on {
-                n.high = true; // at power-up the timing capacitor is discharged: starts high
+                n.high = true; // powered up or released from RESET with the timing capacitor discharged: starts high
                 n.timer_ms = 0.0;
             } else {
                 n.timer_ms = s.timer_ms + dt_ms;
-                let end = if s.high { high_ms } else { low_ms };
+                let fast = tv(speed) < 1.0;
+                let end = match (s.high, fast) {
+                    (true, false) => high_ms,
+                    (false, false) => low_ms,
+                    (true, true) => fast_high_ms,
+                    (false, true) => fast_low_ms,
+                };
                 if n.timer_ms >= end {
                     n.timer_ms -= end;
                     n.high = !s.high;
@@ -307,6 +326,7 @@ fn read_pins(topo: &Topology, v: &[f64]) -> RawInputs {
         ntc_raw_mv: adc("GPIO4"),
         adc_fuel_mv: adc("GPIO2"),
         adc_vbat_mv: adc("GPIO5"),
+        adc_turn_mv: adc("GPIO6"),
         stator_pulses: 0,
         gpio_left_turn: digital("GPIO15"),
         gpio_right_turn: digital("GPIO16"),

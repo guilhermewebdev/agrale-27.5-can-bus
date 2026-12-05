@@ -1,6 +1,6 @@
 //! End-to-end scenarios: simulated bike -> pins -> board -> application -> domain -> outputs.
 
-use simulator::{rising_edges, Bike, Session, FLASHES_PER_MINUTE};
+use simulator::{rising_edges, Bike, Session};
 
 /// Session already past the bulb check.
 fn powered(b: Bike) -> Session {
@@ -27,14 +27,30 @@ fn ignition_on_engine_stopped_oil_and_neutral_lit_without_warning() {
 }
 
 #[test]
-fn rear_turn_signal_follows_front_flasher() {
+fn turn_switch_gesture_toggles_hazard_lights() {
+    let mut s = powered(Bike::running());
+    for _ in 0..2 {
+        for (l, r) in [(true, false), (false, true)] {
+            s.set_bike(Bike { left_switch: l, right_switch: r, ..Bike::running() });
+            s.run(300);
+            s.set_bike(Bike::running());
+            s.run(100);
+        }
+    }
+    let c = s.commands();
+    assert!(c.signals.hazard && c.signals.left_turn && c.signals.right_turn);
+    assert!(s.outputs().gpio_hazard);
+}
+
+#[test]
+fn burnt_turn_lamp_switches_the_flasher_to_double_rate() {
     let mut s = powered(Bike::running());
     s.set_bike(Bike { left_switch: true, ..Bike::running() });
-    let seq = s.run(10_000);
-    let flashes = rising_edges(&seq, |c| c.signals.left_turn);
-    let expected = (FLASHES_PER_MINUTE / 6.0).round() as usize;
-    assert!(flashes.abs_diff(expected) <= 1, "{flashes} flashes in 10 s, expected ~{expected}");
-    assert!(seq.iter().all(|c| !c.signals.right_turn));
+    s.run(2_000);
+    assert!(s.outputs().gpio_flash_normal, "both lamps fine: normal rate");
+    s.set_bike(Bike { left_switch: true, turn_lamps_ok: 1, ..Bike::running() });
+    s.run(2_000);
+    assert!(!s.outputs().gpio_flash_normal, "one lamp out: fast flash (the dashboard indicator shows it)");
 }
 
 #[test]

@@ -5,7 +5,7 @@
 pub struct Temperature(pub i16);
 
 /// Voltage in millivolts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Voltage(pub u32);
 
 /// Resistance in ohms.

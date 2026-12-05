@@ -55,12 +55,28 @@ pub struct PanelRules {
 }
 
 #[derive(Clone, Copy, Debug)]
+pub struct SignalingRules {
+    /// Hazard lights by a gesture on the turn switch (the bike has no hazard button). Note: Res. CONTRAN 970/2022,
+    /// Annex XVII, 2.12.3 asks for a "distinct control" for the hazard lights (optional on motorcycles).
+    pub hazard_gesture: bool,
+    /// Alternating activations (left, right, left, right…) within `gesture_window` that toggle the hazard lights.
+    pub gesture_taps: u8,
+    pub gesture_window: Duration,
+    /// Current sense (SETA_SENSE) below this through a whole `lamp_window` while one side flashes: a lamp is out.
+    /// Two 10 W lamps per side read ~1.18 V (LTspice, official BTS7008 model, 10 kΩ RSENSE); one lamp ~0.59 V.
+    /// LED lamps draw much less: lower it (or turn it off with 0) when fitting them.
+    pub lamp_min: Voltage,
+    pub lamp_window: Duration,
+}
+
+#[derive(Clone, Copy, Debug)]
 pub struct Params {
     pub engine: EngineRules,
     pub cooling: CoolingRules,
     pub power: PowerRules,
     pub fuel: FuelRules,
     pub panel: PanelRules,
+    pub signaling: SignalingRules,
 }
 
 impl Default for Params {
@@ -85,6 +101,13 @@ impl Default for Params {
                 reserve_after: Duration::secs(10),
             },
             panel: PanelRules { lamp_test: Duration::secs(2), warning_blink: Duration(500), oil_after: Duration::secs(3) },
+            signaling: SignalingRules {
+                hazard_gesture: true,
+                gesture_taps: 4,
+                gesture_window: Duration::secs(3),
+                lamp_min: Voltage(850),
+                lamp_window: Duration(1_000),
+            },
         }
     }
 }

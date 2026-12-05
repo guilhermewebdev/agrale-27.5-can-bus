@@ -57,9 +57,12 @@ pub enum Kind {
     Diode { a: Node, k: Node, vf: f64 },
     Nmos { g: Node, s: Node, d: Node, ron: f64 },
     Pmos { g: Node, s: Node, d: Node, ron: f64 },
-    Profet { vs: Node, out: Node, inp: Node, gnd: Node, ron: f64, limit_a: f64, protection: Protection },
+    /// `sense`: IS pin (current mirror: load current / K_ILIS into the sense resistor), when used.
+    Profet { vs: Node, out: Node, inp: Node, gnd: Node, sense: Node, ron: f64, limit_a: f64, protection: Protection },
     Regulator { input: Node, output: Node, v: f64, min_input: f64 },
-    Ne555 { vcc: Node, out: Node, high_ms: f64, low_ms: f64 },
+    /// 555 astable. `reset`: stopped (output low, capacitor discharged) while below ~1.1 V; released, it starts high.
+    /// `speed`: gate of the MOSFET that keeps the slow capacitor in (low = fast times). `cmos`: rail-to-rail output.
+    Ne555 { vcc: Node, out: Node, reset: Node, speed: Node, high_ms: f64, low_ms: f64, fast_high_ms: f64, fast_low_ms: f64, cmos: bool },
     Comparator { plus: Node, minus: Node, out: Node, vcc: Node },
     /// Voltage supervisor with an open-drain, active-low reset (MCP120): pulls `reset` low while `vdd` < `threshold`.
     Supervisor { vdd: Node, reset: Node, threshold: f64 },
@@ -243,7 +246,8 @@ impl Topology {
                     } else {
                         (0.008, LIMIT_BTS7008_A, Protection::Thermal)
                     };
-                    self.add(c, c.reference, Kind::Profet { vs, out, inp, gnd, ron, limit_a, protection });
+                    let sense = p("4").flatten();
+                    self.add(c, c.reference, Kind::Profet { vs, out, inp, gnd, sense, ron, limit_a, protection });
                     // body diode: current from the output back to the supply
                     self.add(c, format!("{} (body diode)", c.reference), Kind::Diode { a: out, k: vs, vf: 0.7 });
                 }
@@ -258,10 +262,15 @@ impl Topology {
                     self.add(c, c.reference, Kind::Regulator { input, output, v: 3.3, min_input: 3.6 });
                 }
             }
-            "Timer:NE555D" => {
+            "Timer:NE555D" | "Timer:TLC555xD" => {
                 if let (Some(vcc), Some(out)) = (p("8"), p("3")) {
                     let (high_ms, low_ms) = (c.extra("high_ms").unwrap_or(330.0), c.extra("low_ms").unwrap_or(330.0));
-                    self.add(c, c.reference, Kind::Ne555 { vcc, out, high_ms, low_ms });
+                    let (fast_high_ms, fast_low_ms) = (c.extra("fast_high_ms").unwrap_or(high_ms), c.extra("fast_low_ms").unwrap_or(low_ms));
+                    // RESET tied to VCC (or missing) never stops it; no speed MOSFET: always the normal times
+                    let reset = p("4").unwrap_or(vcc);
+                    let speed = p("speed").unwrap_or(vcc);
+                    self.add(c, c.reference, Kind::Ne555 { vcc, out, reset, speed, high_ms, low_ms, fast_high_ms, fast_low_ms,
+                                                           cmos: lib == "Timer:TLC555xD" });
                 }
             }
             "Comparator:LMV331" => {
