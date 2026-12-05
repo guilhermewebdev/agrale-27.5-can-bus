@@ -247,51 +247,106 @@ def resolver(board, rede, fonte, cargas):
             for cam in (pcbnew.F_Cu, pcbnew.B_Cu):
                 if z.IsOnLayer(cam):
                     cheios.setdefault(cam, []).append(z.GetFilledPolysList(cam))
+    meio_trilha = []                     # pontos intermediários das trilhas (ligam à malha)
     for t in trilhas:
         cam = t.GetLayer()
         L = pcbnew.ToMM(t.GetLength())
         w = pcbnew.ToMM(t.GetWidth())
         e = espessura_mm(board, cam)
-        larg = [max(w, largura_cobre(cheios.get(cam, []), t))]
-        outra = pcbnew.B_Cu if cam == pcbnew.F_Cu else pcbnew.F_Cu
-        if cam in (pcbnew.F_Cu, pcbnew.B_Cu) and sum(1 for v in vias if distancia_seg(v.GetPosition(), t) < 0.3) >= (1 if L < 3 else 2):
-            wo = largura_cobre(cheios.get(outra, []), t)
-            if wo > 0:
-                larg.append(wo)
+        larg = [w]                       # o cobre das áreas em volta entra pela malha (abaixo), em paralelo
         W = sum(larg)
-        R = RHO * (L / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
-        wmin = min(larg)                 # a corrente se divide pela largura; a faixa mais estreita aquece mais
-        area = (wmin / MIL) * (e / MIL)
-        desc = f"trilha {w:.2f} mm em {board.GetLayerName(cam)}" + (f" (+ cobre: {' + '.join(f'{x:.1f}' for x in larg)} mm)" if W > w + 0.05 else "")
-        elementos.append((ponto(t.GetStart(), cam), ponto(t.GetEnd(), cam), max(R, 1e-6),
-                          desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L, wmin / W))
-    # a área de cobre liga em paralelo as vias que estão nela (inclusive as de costura, fora das trilhas): cada via se
-    # liga aos pontos vizinhos da mesma área (até AREA_ALCANCE mm) por uma faixa estreita de AREA_FAIXA mm (conservador)
+        area = (w / MIL) * (e / MIL)
+        meio_ = pcbnew.VECTOR2I((t.GetStart().x + t.GetEnd().x) // 2, (t.GetStart().y + t.GetEnd().y) // 2)
+        desc = f"trilha {w:.2f} mm em {board.GetLayerName(cam)} em ({pcbnew.ToMM(meio_.x):.0f}, {pcbnew.ToMM(meio_.y):.0f}) mm"
+        # em pedaços de até 2 × MALHA_MM: cada ponto intermediário liga à malha da área de cobre em volta (a trilha fica
+        # fundida com o preenchimento da própria rede ao longo de todo o comprimento)
+        n_ = max(1, math.ceil(L / (2 * MALHA_MM))) if cheios.get(cam) else 1
+        a_, b_ = t.GetStart(), t.GetEnd()
+        nos_t = [ponto(a_, cam)]
+        for k in range(1, n_):
+            q = pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * k / n_), int(a_.y + (b_.y - a_.y) * k / n_))
+            kq = no(("seg", t.m_Uuid.AsString(), k))
+            meio_trilha.append((kq, q, cam))
+            nos_t.append(kq)
+        nos_t.append(ponto(b_, cam))
+        Rp = RHO * (L / n_ / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
+        for k0, k1 in zip(nos_t, nos_t[1:]):
+            elementos.append((k0, k1, max(Rp, 1e-6), desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L / n_, 1.0))
+    # áreas de cobre da rede como malha de condutores: células de MALHA_MM no preenchimento, cada uma ligada às vizinhas
+    # (resistência de folha: ρ/espessura por quadrado); pads, vias e pontas de trilha ligam à célula onde caem. Antes
+    # contava só o cobre colado em cada trilha, e uma faixa larga que não segue a trilha do roteador (J3 -> chaves)
+    # não entrava no cálculo
+    h = pcbnew.FromMM(MALHA_MM)
     for cam, polys in cheios.items():
         e = espessura_mm(board, cam)
-        pontos = [(no(("via", v.m_Uuid.AsString(), cam)), v.GetPosition(), True) for v in vias]
+        celulas = {}
+        for pl in polys:
+            if pl.OutlineCount() == 0:
+                continue
+            bb = pl.BBox()
+            for gi in range(bb.GetLeft() // h, bb.GetRight() // h + 1):
+                for gj in range(bb.GetTop() // h, bb.GetBottom() // h + 1):
+                    if (gi, gj) not in celulas and pl.Contains(pcbnew.VECTOR2I(gi * h, gj * h)):
+                        celulas[(gi, gj)] = no(("malha", cam, gi, gj))
+        # o preenchimento cobre também o cobre das trilhas da rede (já contado na própria trilha): essas células saem
+        # da malha, e a ponta de cada trilha liga à célula livre mais perto
+        for t in trilhas:
+            if t.GetLayer() != cam:
+                continue
+            a_, b_ = t.GetStart(), t.GetEnd()
+            meia = t.GetWidth() / 2
+            for gi in range(min(a_.x, b_.x) // h - 1, max(a_.x, b_.x) // h + 2):
+                for gj in range(min(a_.y, b_.y) // h - 1, max(a_.y, b_.y) // h + 2):
+                    if (gi, gj) in celulas and distancia_seg(pcbnew.VECTOR2I(gi * h, gj * h), t) * 1e6 <= meia:
+                        del celulas[(gi, gj)]
+        if not celulas:
+            continue
+        R_q = RHO / (e / 1000)                       # Ω por quadrado
+        area_q = (MALHA_MM / MIL) * (e / MIL)
+        for (gi, gj), k in celulas.items():
+            for vi, vj in ((gi + 1, gj), (gi, gj + 1)):
+                k2 = celulas.get((vi, vj))
+                if k2 is not None:
+                    elementos.append((k, k2, R_q, f"área de cobre em {board.GetLayerName(cam)} (malha {MALHA_MM:g} mm)",
+                                      area_q, False, MALHA_MM, 1.0))
+
+        def perto(pt, alcance=4):
+            gi, gj = round(pt.x / h), round(pt.y / h)
+            for r_ in range(alcance + 1):
+                for di in range(-r_, r_ + 1):
+                    for dj in range(-r_, r_ + 1):
+                        if max(abs(di), abs(dj)) == r_ and (gi + di, gj + dj) in celulas:
+                            return celulas[(gi + di, gj + dj)]
+            return None
+        for v in vias:
+            k = perto(v.GetPosition())
+            if k is not None:
+                elementos.append((no(("via", v.m_Uuid.AsString(), cam)), k, 1e-6, None, 0, False, 0, 1.0))
         for t in trilhas:
             if t.GetLayer() == cam:
+                alc = int(t.GetWidth() / 2 / h) + 2
                 for pt in (t.GetStart(), t.GetEnd()):
-                    pontos.append((no(("pt", cam, round(pt.x / 1000), round(pt.y / 1000))), pt, False))
+                    k = perto(pt, alc)
+                    if k is not None:
+                        elementos.append((no(("pt", cam, round(pt.x / 1000), round(pt.y / 1000))), k, 1e-6, None, 0, False, 0, 1.0))
+        for kq, q, c_ in meio_trilha:
+            if c_ == cam:
+                k = perto(q, 5)
+                if k is not None:
+                    elementos.append((kq, k, 1e-6, None, 0, False, 0, 1.0))
         for p_ in todos_pads:
-            if p_.IsOnLayer(cam):
-                pontos.append((no(("pad", p_.GetParentFootprint().GetReference(), p_.GetNumber())), p_.GetPosition(), False))
-        dentro = [(k, pt, ev) for k, pt, ev in pontos if any(pl.Contains(pt) for pl in polys)]
-        ligados = set()
-        for i, (k1, p1, ev1) in enumerate(dentro):
-            if not ev1:
+            if not p_.IsOnLayer(cam):
                 continue
-            for k2, p2, _ in dentro:
-                if k2 == k1 or (k1, k2) in ligados or (k2, k1) in ligados:
-                    continue
-                d = pcbnew.ToMM(int(math.hypot(p1.x - p2.x, p1.y - p2.y)))
-                if d > AREA_ALCANCE:
-                    continue
-                ligados.add((k1, k2))
-                R = RHO * (max(d, 0.1) / 1000) / (AREA_FAIXA / 1000 * e / 1000)
-                elementos.append((k1, k2, R, f"área de cobre em {board.GetLayerName(cam)}",
-                                  (AREA_FAIXA / MIL) * (e / MIL), False, d, 1.0))
+            kp = no(("pad", p_.GetParentFootprint().GetReference(), p_.GetNumber()))
+            bbp = p_.GetBoundingBox()
+            sob = [celulas[(gi, gj)] for gi in range(bbp.GetLeft() // h, bbp.GetRight() // h + 1)
+                   for gj in range(bbp.GetTop() // h, bbp.GetBottom() // h + 1)
+                   if (gi, gj) in celulas and p_.HitTest(pcbnew.VECTOR2I(gi * h, gj * h))]
+            if not sob:
+                k = perto(p_.GetPosition())
+                sob = [k] if k is not None else []
+            for k in sob:
+                elementos.append((kp, k, 1e-6, None, 0, False, 0, 1.0))
     esp_placa = 1.6
     cobres = [c for c in board.GetEnabledLayers().CuStack()]
     for v in vias:
@@ -455,10 +510,9 @@ if __name__ == "__main__":
 # Corrente mínima de projeto: o trecho da bateria (antes das chaves) só é limitado pelo fusível principal; a placa
 # aguenta o fusível inteiro (troca de cargas no futuro), não só a soma das cargas de hoje
 MINIMO = {"BAT+": 25.0}
-AREA_ALCANCE = 3.0       # mm: alcance da ligação pela área de cobre entre uma via e os pontos vizinhos (modelo)
-AREA_FAIXA = 2.0         # mm: largura de cobre considerada nessa ligação (bem menos que a área real)
+MALHA_MM = 0.5           # mm: célula da malha que representa as áreas de cobre no cálculo
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
-LARGURA_MAX_ROTA = 1.5   # mm: com 3 mm a traseira não fechava a rota; o que faltar vai para o cobre de reforço
+LARGURA_MAX_ROTA = 3.0   # mm: com o GND no plano interno sobra espaço (com 1,5 mm a saída do U3 levava 14 A numa trilha só, +92 °C); o resto vai para o cobre de reforço
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
 
 
