@@ -253,7 +253,7 @@ def reforco_cobre(board, P):
     borda = board.GetBoardEdgesBoundingBox()
     outros = [t for t in board.GetTracks()] + [p for fp in board.GetFootprints() for p in fp.Pads()]
     for rede, (w_rota, _, i) in larg.items():
-        precisa = correntes.largura_para(i)
+        precisa = correntes.largura_para(i, oz=correntes.oz_de("frente" in P.nome))
         if precisa <= w_rota + 0.05:
             continue
         net = next((n for nome, n in board.GetNetsByName().items() if str(nome).split("/")[-1] == rede), None)
@@ -272,6 +272,19 @@ def reforco_cobre(board, P):
                 if p.GetNetCode() == nc:
                     p.TransformShapeToPolygon(corredor, pcbnew.B_Cu if p.IsOnLayer(pcbnew.B_Cu) else pcbnew.F_Cu,
                                               pcbnew.FromMM(0.3), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
+        # caminho curto da bateria: cobre em todo o casco convexo dos pads de BAT+ do J3 e das chaves U3/U6 (que ficam
+        # lado a lado); o preenchimento contorna as outras redes sozinho e a corrente não depende do traçado do roteador
+        if rede == "BAT+":
+            pts = [p.GetPosition() for fp in board.GetFootprints() if fp.GetReference() in ("J3", "U3", "U6")
+                   for p in fp.Pads() if p.GetNetCode() == nc]
+            casco = _casco(pts)
+            if len(casco) >= 3:
+                poly = pcbnew.SHAPE_POLY_SET()
+                poly.NewOutline()
+                for q in casco:
+                    poly.Append(q.x, q.y)
+                poly.Inflate(pcbnew.FromMM(1.0), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, pcbnew.FromMM(0.02))
+                corredor.BooleanAdd(poly)
         corredor.Simplify()
         for camada in faces:
             z = pcbnew.ZONE(board)
@@ -335,6 +348,24 @@ def reforco_cobre(board, P):
                     break
             if not bate:
                 board.Add(v); postas.append(pt); outros.append(v); furos.append((pt, via_f))
+
+
+def _casco(pts):
+    """Casco convexo (cadeia monótona) de pontos pcbnew.VECTOR2I."""
+    pts = sorted(set((p.x, p.y) for p in pts))
+    if len(pts) < 3:
+        return [pcbnew.VECTOR2I(x, y) for x, y in pts]
+    cruz = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    baixo, cima = [], []
+    for p in pts:
+        while len(baixo) >= 2 and cruz(baixo[-2], baixo[-1], p) <= 0:
+            baixo.pop()
+        baixo.append(p)
+    for p in reversed(pts):
+        while len(cima) >= 2 and cruz(cima[-2], cima[-1], p) <= 0:
+            cima.pop()
+        cima.append(p)
+    return [pcbnew.VECTOR2I(x, y) for x, y in baixo[:-1] + cima[:-1]]
 
 
 def restringir_camadas(board, P, dsn):

@@ -158,6 +158,8 @@ def cpl(pcb, arq, manuais=()):
     contas["faces"] = sorted(contas.get("faces", ()))
     contas["face"] = contas["faces"][0] if len(contas["faces"]) == 1 else "duas"
     contas["camadas"] = board.GetCopperLayerCount()
+    import correntes
+    contas["cobre_oz"] = correntes.oz_de("frente" in os.path.basename(pcb))
     return contas
 
 

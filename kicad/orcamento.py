@@ -25,6 +25,7 @@ OFERTA_5 = {2: 2.0, 4: 7.0}    # US$ por pedido de até 5 placas, por número de
 OFERTA_10 = {2: 5.0, 4: 15.0}  # até 10 placas (estimativa)
 AREA = {2: (8.0, 110.0), 4: (25.0, 123.2)}   # fora da oferta: taxa de engenharia + US$/m² (2 camadas: estimativa ±35 %)
 HASL_SEM_CHUMBO = 1.0          # opcional (estimativa)
+COBRE_2OZ = {2: 8.0, 4: 15.0}   # acréscimo do cobre externo de 2 oz por pedido de até 5–10 placas (estimativa; conferir no site)
 
 ECONOMICA = dict(preparo=8.24, estencil=1.55, nitrogenio=0.91, por_extended=3.09, por_ponto=0.0017, max_montadas=50)
 PADRAO = dict(preparo_1=25.56, preparo_2=51.12, estencil_1=8.21, estencil_2=16.42, por_tipo=1.53, por_ponto=0.0016)
@@ -76,6 +77,8 @@ def orcar_andar(bom, contas, pecas, fab, mont):
     itens, avisos = [], []
     preco, como = placa_nua(contas["largura_mm"], contas["altura_mm"], fab, contas.get("camadas", 2))
     itens.append((f'Placa {contas["largura_mm"]:g} × {contas["altura_mm"]:g} mm, {fab} unidades: {como}', preco))
+    if contas.get("cobre_oz", 1) > 1:
+        itens.append((f'Cobre externo de {contas["cobre_oz"]:g} oz (estimativa)', COBRE_2OZ[contas.get("camadas", 2)]))
     e = ECONOMICA
     duas = len(contas.get("faces", [contas.get("face")])) > 1
     if duas:                                   # peças nas duas faces: só a montagem padrão faz

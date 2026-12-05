@@ -24,6 +24,13 @@ import pcbnew
 MARGEM = 1.25         # folga sobre a carga estimada (durabilidade: trilha e chave trabalham mais frias)
 DT_MAX = 20.0         # aquecimento máximo de trilha/via com a corrente de projeto (°C, IPC-2221)
 COBRE_OZ = 1.0        # cobre externo (1 oz = 35 µm); a JLCPCB faz 2 oz como opção
+# traseira (4 camadas): 2 oz nas faces de fora. Com 1 oz o BAT+ (25 A) chegava a +538 °C e o IGN a +191 °C: o cobre de
+# reforço não cabe entre as peças vizinhas (decisão de 2026-12-05). A frente segue com 1 oz (+27 °C no pior trecho)
+COBRE_OZ_TRASEIRA = 2.0
+
+
+def oz_de(frente):
+    return COBRE_OZ if frente else COBRE_OZ_TRASEIRA
 METALIZACAO_MM = 0.018  # parede do furo metalizado (mínimo da JLCPCB)
 RHO = 1.72e-8         # Ω·m, cobre a 20 °C
 T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
@@ -109,7 +116,7 @@ MIL = 0.0254  # mm
 
 def espessura_mm(board, camada):
     if camada in (pcbnew.F_Cu, pcbnew.B_Cu):
-        return 0.035 * COBRE_OZ
+        return 0.035 * oz_de("frente" in os.path.basename(board.GetFileName()))
     return 0.0175          # internas: 0,5 oz (padrão da JLCPCB em 4 camadas)
 
 
@@ -421,7 +428,7 @@ def main():
         arqs = [os.path.join(aqui, f) for f in ("agrale-baixo.kicad_pcb", "agrale-cima.kicad_pcb", "agrale-unica.kicad_pcb")] + \
                [os.path.join(aqui, "frente", f) for f in ("frente-baixo.kicad_pcb", "frente-cima.kicad_pcb", "frente-unica.kicad_pcb")]
         arqs = [a for a in arqs if os.path.exists(a)]
-    print(f"Margem {MARGEM:.2f} × carga estimada; trilha/via até +{DT_MAX:.0f} °C (IPC-2221, cobre {COBRE_OZ:g} oz); "
+    print(f"Margem {MARGEM:.2f} × carga estimada; trilha/via até +{DT_MAX:.0f} °C (IPC-2221, cobre externo {COBRE_OZ_TRASEIRA:g} oz atrás, {COBRE_OZ:g} oz na frente); "
           f"chaves até {TJ_MAX:.0f} °C com {T_AMBIENTE:.0f} °C na caixa")
     tudo = True
     for arq in arqs:
@@ -472,7 +479,7 @@ def larguras(frente):
         if rede == "GND":
             continue                          # o terra segue a classe própria (trilhas finas + plano)
         i = corrente_max(tabela, rede, outras)
-        w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i) * 4) / 4))   # 0,5 mm no mínimo: robustez
+        w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i, oz=oz_de(frente)) * 4) / 4))   # 0,5 mm no mínimo: robustez
         # numa face só quando uma via não leva a corrente: o roteador põe as trocas de face em lugares apertados, onde
         # não cabem vias em paralelo. Com 3 mm de largura e o J3 longe das chaves a traseira não fechava; com 1,5 mm e
         # o J3 junto de U3/U6 os caminhos ficaram curtos
