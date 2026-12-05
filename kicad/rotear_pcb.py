@@ -16,7 +16,8 @@ import pcbnew
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ROTA = os.path.join(AQUI, ".rota")
 MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória do Java de cada roteamento
-PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "1"))   # andares roteados ao mesmo tempo (1: poupa a RAM)
+# 2: as duas caixas e os dois andares de cada uma ao mesmo tempo (até 4 Freerouting, ~8 GB, 16 núcleos); 1 poupa a RAM
+PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "2"))
 IMAGEM = "eclipse-temurin:25-jre"
 # ajustes do Freerouting medidos no andar de baixo da frente (2026-12-04): custo de via 150 tira ~14 % das vias (80 → 69)
 # com trilhas ~13 % mais longas; 300 já deixa ligação sem rota. O limite do otimizador é fração (0.005 = 0,5 %) e não
@@ -77,7 +78,9 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     P = P or gerar_pcb.TRASEIRA
     folgas = folgas or gerar_pcb.FOLGAS or (1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
-    for camadas in ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS):
+    fases = ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)
+    fases = getattr(P, "fases_camadas", None) or fases
+    for camadas in fases:
         notas = []
         for folga in folgas:
             with contextlib.redirect_stdout(io.StringIO()):

@@ -10,5 +10,5 @@ docker image inspect "$IMAGEM" >/dev/null 2>&1 || docker build -t "$IMAGEM" -f .
 SOCK=/var/run/docker.sock
 exec docker run --rm -i \
     -u "$(id -u):$(id -g)" --group-add "$(stat -c %g "$SOCK")" \
-    -v "$SOCK:$SOCK" -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp -e PYTHONHASHSEED=0 \
+    -v "$SOCK:$SOCK" -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp -e PYTHONHASHSEED=0 -e FREEROUTING_PARALELO -e FREEROUTING_GB \
     "$IMAGEM" "$@"

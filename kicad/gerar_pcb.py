@@ -621,6 +621,9 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  principal=["BAT+", "IGN", "FRENTE_12V"],
                  potencia=["ACC", "SETA_TE", "SETA_TD", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
                  folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
+# com as trilhas de potência na largura certa (sem o afinamento a 0,15 mm do Freerouting), os dois andares da traseira
+# não fecharam em 2 camadas em nenhum dos 7 espaçamentos (rodada de 2026-12-04/05): vão direto para 4, sem gastar ~3 h
+TRASEIRA.fases_camadas = ((4,),)
 # a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
 # que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
 g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
