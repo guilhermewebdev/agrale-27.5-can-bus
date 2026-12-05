@@ -3,7 +3,8 @@
 /// Requests coming from the front box and the handlebar switches.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Requests {
-    /// Front turn signals lit: the front NE555 flasher sets the rhythm, the rear only follows (stays in sync).
+    /// Front turn signals lit: the front NE555 flasher sets the rhythm and drives the rear lamps in hardware too; the
+    /// firmware only reads them (dashboard indicator, burnt bulb check).
     pub left_turn: bool,
     pub right_turn: bool,
     /// Front brake lever (the rear pedal switches the lamp directly, without electronics).

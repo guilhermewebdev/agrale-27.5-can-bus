@@ -22,7 +22,7 @@ pub struct Bike {
     pub sensor_open: bool,
     /// Fuel sender resistance (Ω).
     pub fuel_ohms: f64,
-    /// Handlebar turn switch (the front flashes with the NE555 and the rear follows the front lamp).
+    /// Handlebar turn switch (the front NE555 flashes all four lamps, wired in hardware).
     pub left_switch: bool,
     pub right_switch: bool,
     pub front_brake: bool,

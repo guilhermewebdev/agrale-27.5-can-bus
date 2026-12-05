@@ -432,7 +432,7 @@ comp("C92", "Device:C", "100nF", 0, 0, {"1": "TEMP_CAIXA", "2": "GND"})
 # sensores de neutro e de óleo (fecham para a massa): agora são entradas do ESP32; as luzes do painel ficam na caixa da frente
 PCB.entrada(("R140", "R141", "R142", "R143", "Q50"), "NEUTRO", "ENT_NEUTRO", "ACC", True)
 PCB.entrada(("R144", "R145", "R146", "R147", "Q51"), "OLEO", "ENT_OLEO", "ACC", True)
-# da frente (o contato ou a saída liga 12 V na entrada): setas acesas (o pisca de trás acompanha), freio dianteiro, buzina
+# da frente (o contato ou a saída liga 12 V na entrada): setas acesas (lidas pelo ESP32; a seta de trás é ligada direto pelo mesmo fio), freio dianteiro, buzina
 PCB.entrada(("R148", "R149", "R150", "R151", "Q52"), "SETA_E", "ENT_SETA_E", "ACC", False)
 PCB.entrada(("R152", "R153", "R154", "R155", "Q53"), "SETA_D", "ENT_SETA_D", "ACC", False)
 PCB.entrada(("R156", "R157", "R158", "R159", "Q54"), "FREIO_D", "ENT_FREIO_D", "ACC", False)
@@ -486,12 +486,12 @@ _ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "A
         "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
         "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO39": "ENT_FREIO_D", "GPIO40": "ENT_BUZINA"}
 PCB.esp32(_ESP)
-NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
+NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 alimentado pela ignição (IGN, por D1) para não descarregar a bateria com a moto desligada. "
             "Chaves automotivas Infineon PROFET+2: U3 BTS7004-1EPP principal; U4/U7 setas traseiras, U5 luz de freio, U6 ventoinha (BTS7008-1EPP), "
             "com RGND 47 Ω e CVS 100 nF conforme datasheet. Cada chave desarma sozinha em curto e rearma quando a entrada vai a zero. "
             "U3: o botão de ignição liga direto, alimentado do BAT+ (protegido pelo fusível principal de 25 A junto da bateria); rearmar = desligar e ligar o botão. "
             "Fusíveis F2 (ACC 10 A), F3 (caixa da frente 15 A), F6 (ventoinha 10 A) e F7 (AUX 5 A: sensor de presença e botão de ignição, pelo J2): mini (ATM) em porta-fusíveis Keystone 3568 na borda da placa, sob uma tampa vedada separada da eletrônica. "
-            "Sinais da frente pelo J15: setas acesas da frente (o pisca de trás acompanha), freio dianteiro e botão da buzina como entradas (Q52–Q55); luzes do painel por U13: reserva (Q41/Q42), óleo (Q31), neutro (Q32) e alerta (Q33). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
+            "Sinais da frente pelo J15: setas acesas da frente (também ligam U4/U7 direto), freio dianteiro e botão da buzina como entradas (Q52–Q55); luzes do painel por U13: reserva (Q41/Q42), óleo (Q31), neutro (Q32) e alerta (Q33). Alimentação da frente pelo J2 (F3), que leva também o mostrador e a buzina (no quadro, na aba do tanque) e o sinal do estator. "
             "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
             "acendem a luz de alerta do painel (Q33). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pelo J15. "

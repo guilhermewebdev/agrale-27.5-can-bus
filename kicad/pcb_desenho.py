@@ -357,7 +357,7 @@ def desenhar(pcb, globais):
 
 
 PENDENCIAS = [
-    "Firmware: setas traseiras acompanham as da frente (entradas ENT_SETA_E/D), luz de freio pelo manete, buzina pelo botão, luzes do painel.",
+    "Setas traseiras: ligadas pelo sinal da seta dianteira (divisor no IN, sem firmware), as quatro piscam juntas. Firmware: lê as setas (ENT_SETA_E/D), luz de freio pelo manete, buzina pelo botão, luzes do painel.",
     "Firmware: corte por sobretensão (regulador da moto com defeito): bateria (ADC_VBAT) acima de ~16,5 V por alguns segundos desliga ventoinha, buzina e frente e acende a luz de alerta (PROTECOES.md, cenário 5).",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2, J15) e o cabo da bateria (J3) na parede.",
     "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
