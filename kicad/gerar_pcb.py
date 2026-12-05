@@ -288,7 +288,7 @@ def _com_modelo_caixa(nome, altura):
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
 # e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado (ancorado no prensa-cabo da caixa)
-FIOS = {"J1": 12, "J2": 6, "J3": "Borne_M4_2x", "J4": 12, "J5": 7, "J15": 8,
+FIOS = {"J1": 12, "J2": 6, "J3": "Borne_M4_2x", "J4": 12, "J5": 9, "J15": 10,
         "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J13": 2, "J14": 2}
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
