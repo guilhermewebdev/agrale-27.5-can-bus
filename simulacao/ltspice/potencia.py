@@ -79,26 +79,31 @@ BASE = dict(vbat=12.8, tamb=25, tfim=0.6, chaves=dict(ignicao=1, corta=0, freio_
                                                      farol="baixo", seta=None), esp={}, curto=None)
 CENARIOS = {
     "andando": dict(descricao="Moto ligada: farol baixo, seta esquerda piscando, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
-                    chaves=dict(seta="esq", freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]),
-                    esp=dict(SETA_TE_CTL="segue:ENT_SETA_E", SETA_TD_CTL="segue:ENT_SETA_D", FREIO_CTL="segue:ENT_FREIO_D",
+                    chaves=dict(seta="esq", freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.0,
+                    esp=dict(FREIO_CTL="segue:ENT_FREIO_D",
                              FAN_CTL=1, BUZ_CTL="segue:ENT_BUZINA")),
     "tudo_ligado": dict(descricao="Pior caso de consumo: farol alto, freio, as duas setas acesas, buzina e ventoinha juntas, 14,4 V",
                         vbat=14.4, chaves=dict(farol="alto", freio_d=1, buzina=1, seta="esq"),
-                        esp=dict(SETA_TE_CTL=1, SETA_TD_CTL=1, FREIO_CTL=1, FAN_CTL=1, BUZ_CTL=1)),
+                        esp=dict(FREIO_CTL=1, FAN_CTL=1, BUZ_CTL=1)),
     "bateria_fraca": dict(descricao="Bateria a 9 V com farol e ventoinha: reguladores e chaves continuam funcionando?",
                           vbat=9.0, esp=dict(FAN_CTL=1)),
     "desligada": dict(descricao="Chave desligada: consumo em repouso (fuga) puxado da bateria",
                       chaves=dict(ignicao=0), tfim=0.2),
 }
-# variante "seletiva": setas, freio, buzina e a fonte lógica no IGN (U3) em vez do ACC (U22); U23 vira BTS7004
+# variante "seletiva": setas, freio, buzina e a fonte lógica no IGN (já no esquema desde 2026-12-05); U23 vira BTS7004
 SELETIVA = dict(religar={**{u: {"ACC": "/Caixa traseira (PCB)/IGN"} for u in ("U4", "U5", "U7", "U14", "D1")}},
                 trocar={"U23": "BTS7004-1EPP"})
-for _rede, _ctl in [("SETA_TE", dict(SETA_TE_CTL=1)), ("LUZ_FREIO", dict(FREIO_CTL=1)), ("COOLER", dict(FAN_CTL=1)),
+# as setas (frente e trás) acendem pelo NE555 da frente, que parte apagado: primeira piscada em ~0,53–0,85 s; o curto
+# numa seta vem aos 0,60 s, com ela acesa
+for _rede, _ctl in [("SETA_TE", {}), ("LUZ_FREIO", dict(FREIO_CTL=1)), ("COOLER", dict(FAN_CTL=1)),
                     ("BUZINA", dict(BUZ_CTL=1)), ("ACC", {}), ("FRENTE_12V", {}), ("FAROL_BAIXO", {}), ("SETA_E", {}),
                     ("IGN", {})]:
     CENARIOS["curto_" + _rede] = dict(descricao=f"Curto de {_rede} com o chassi aos 0,10 s (10 mΩ): quem protege e em quanto tempo?",
                                       esp=dict(_ctl, FAN_CTL=1), curto=(_rede, 0.10, 0.01), tfim=0.3,
-                                      chaves=dict(seta="esq" if _rede == "SETA_E" else None))
+                                      chaves=dict(seta=None))
+for _rede in ("SETA_TE", "SETA_E"):
+    CENARIOS["curto_" + _rede].update(descricao=f"Curto de {_rede} com o chassi aos 0,60 s, seta acesa (10 mΩ)",
+                                      curto=(_rede, 0.60, 0.01), tfim=0.8, chaves=dict(seta="esq"))
 
 
 # ---------------------------------------------------------------- netlist do KiCad
@@ -440,7 +445,7 @@ class Gerador:
 
     def esp32(self, ref, nm):
         """A ESP32 não tem modelo: as saídas viram fontes (o firmware), as entradas ficam soltas e são medidas."""
-        saidas = {"SETA_TE_CTL", "SETA_TD_CTL", "FREIO_CTL", "FAN_CTL", "SR_DADOS", "SR_CLK", "SR_LATCH", "LED_ST"}
+        saidas = {"FREIO_CTL", "FAN_CTL", "SR_DADOS", "SR_CLK", "SR_LATCH", "LED_ST"}
         v33 = nm["3V3"]
         for p, n in nm.items():
             nome = n[2:] if n[:2] in ("t_", "f_") else n

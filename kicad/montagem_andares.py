@@ -93,6 +93,6 @@ if __name__ == "__main__":
         arq = os.path.join(pasta, "renders", "medidas.json")
         if os.path.exists(arq):
             m = json.load(open(arq, encoding="utf-8"))
-            if "contornos" in m:
+            if "cima" in m.get("contornos", {}):        # caixa de um andar só (frente simples): sem pilha para desenhar
                 open(os.path.join(pasta, "renders", "montagem.svg"), "w", encoding="utf-8").write(svg(m))
                 print("montagem:", os.path.join(pasta, "renders", "montagem.svg"))

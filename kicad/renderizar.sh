@@ -2,21 +2,26 @@
 # Gera as imagens das placas: topo, baixo, 3D e trilhas de cada andar (caixa traseira em kicad/renders/{baixo,cima},
 # caixa da frente em kicad/frente/renders/{baixo,cima}).
 # Os modelos 3D (biblioteca KiCad 9.0.9) são baixados uma vez para kicad/.rota/3d (fora do git).
-# O PROFET (PG-TSDSO-14) não tem modelo na biblioteca: usa o PowerSSO-16, mesmo corpo 3,9 × 4,9 mm, só para a imagem.
+# O PROFET (PG-TSDSO-14) não tem modelo na biblioteca: usa o STEP da Infineon se estiver em ../../infineon-pg-tsdso-14-22-3d-stp-package-en.stp
+# (baixado do site da Infineon, fora do repositório); senão o PowerSSO-16, mesmo corpo 3,9 × 4,9 mm, só para a imagem.
 #   ./kicad/renderizar.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 M=.rota/3d; URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.9
-cat agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb | grep -oE '\(model "[^"]+"' | sed -E 's/\(model "//; s/"$//; s#\$\{KICAD9_3DMODEL_DIR\}/##' | sort -u |
+PLACAS=$(ls agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb 2>/dev/null)
+PROFET=../../infineon-pg-tsdso-14-22-3d-stp-package-en.stp
+if [ -s "$PROFET" ] && ! cmp -s "$PROFET" $M/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step; then
+    mkdir -p $M/Package_SO.3dshapes; cp "$PROFET" $M/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step
+fi
+cat $PLACAS | grep -oE '\(model "[^"]+"' | sed -E 's/\(model "//; s/"$//; s#\$\{KICAD9_3DMODEL_DIR\}/##' | sort -u |
 while read -r m; do
     [ -s "$M/$m" ] && continue
     src=$m; [ "$m" = Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step ] && src=Package_SO.3dshapes/PowerSSO-16-1EP_3.9x4.9mm_P0.5mm_EP2.5x3.61mm.step
     curl -sf -o "$M/$m" --create-dirs "$URL/$src" || echo "sem modelo 3D: $m"
 done
-# as quatro placas (dois andares por caixa) em paralelo, um contêiner para cada
-for P in agrale-baixo.kicad_pcb:renders/baixo agrale-cima.kicad_pcb:renders/cima \
-         frente/frente-baixo.kicad_pcb:frente/renders/baixo frente/frente-cima.kicad_pcb:frente/renders/cima; do
-    pcb=${P%%:*}; out=${P##*:}; mkdir -p "$out"
+# as placas que existirem (traseira em dois andares, frente em um) em paralelo, um contêiner para cada
+for pcb in $PLACAS; do
+    a=${pcb##*-}; a=${a%.kicad_pcb}; out=$(dirname $pcb)/renders/$a; mkdir -p "$out"
     ../ferramentas.sh sh -c "cd $PWD
 R='kicad-cli pcb render --define-var KICAD9_3DMODEL_DIR=$PWD/.rota/3d --quality high'
 \$R -w 2400 --height 1300 -o $out/placa-topo.png $pcb >/dev/null 2>&1

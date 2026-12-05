@@ -104,11 +104,11 @@ const CHAVES = [
   ["oleo", "Sensor do óleo (sem pressão)", "liga"], ["farol", "Seletor de farol", ["baixo", "alto"]],
   ["seta", "Comando de seta", ["", "esq", "dir"]],
 ];
-const ESP = [["SETA_TE_CTL","Seta traseira esquerda"],["SETA_TD_CTL","Seta traseira direita"],["FREIO_CTL","Luz de freio"],
+const ESP = [["FREIO_CTL","Luz de freio"],
   ["FAN_CTL","Ventoinha"],["BUZ_CTL","Buzina"],["RES_CTL","Indicador de reserva"],["ALERTA_G","Luz de alerta"],
   ["NEUTRO_G","Indicador de neutro"],["OLEO_G","Indicador de óleo"],["LED_ST","LED de estado"],
   ["ESC0","Mostrador (ESC0)"],["ESC1","ESC1"],["ESC2","ESC2"],["ESC3","ESC3"],["ESC4","ESC4"],["ESC5","ESC5"],["ESC6","ESC6"],["ESC7","ESC7"]];
-const SEGUE = {SETA_TE_CTL:"ENT_SETA_E", SETA_TD_CTL:"ENT_SETA_D", FREIO_CTL:"ENT_FREIO_D", BUZ_CTL:"ENT_BUZINA"};
+const SEGUE = {FREIO_CTL:"ENT_FREIO_D", BUZ_CTL:"ENT_BUZINA"};
 let INFO = null, ULTIMA = null, SEL = ["V(BATp)", "V(ACC)", "V(FRENTE_12V)"];
 const $ = id => document.getElementById(id);
 const f = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d).replace(".", ",");
