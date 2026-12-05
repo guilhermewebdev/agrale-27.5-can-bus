@@ -367,19 +367,24 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora."""
     chave = lambda u, extra: [u] + extra
     bornes = [
-        [("CHICOTE", 16, ["J3", "J1", "J2", "J15"])],     # J3 (bateria, 25 A) no topo, colado nas chaves de potência
+        [("CHICOTE", 16, ["J1", "J2", "J15"])],
     ]
     # caminho curto da corrente alta: J3 -> U3 (principal, 14 A) e U6 (ventoinha, 10 A) na coluna vizinha;
     # U3 -> U22/U23 (ACC e frente) na seguinte
     potencia = [
-        [("PRINCIPAL", 30, chave("U3", ["R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9"])),
-         ("VENTOINHA", 30, chave("U6", ["R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"]))],
+        # J3 (bornes M4 da bateria, 25 A, não é Mini-Fit: não precisa ir para a borda) no mesmo bloco das chaves U3 e U6,
+        # na primeira fileira entre as duas: o encaixe dos blocos não respeita a ordem das colunas, e com o J3 na coluna
+        # dos conectores o bloco do pisca caiu entre ele e as chaves (BAT+ a +156 °C mesmo com 2 oz)
+        [("BATERIA", 60, ["U3", "J3", "U6", "R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9",
+                          "R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])],
         [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7"])],
         [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8"]),
-         ("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
-                        "R169", "D6", "D7", "D11", "Q57", "R170", "Q58", "Q59"]),
          ("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"]))],
-        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
+        # pisca (só sinais) na última coluna: na coluna das setas ele caía entre o J3 e as chaves U3/U6 e tomava o
+        # espaço do cobre da bateria
+        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"])),
+         ("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
+                        "R169", "D6", "D7", "D11", "Q57", "R170", "Q58", "Q59"])],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C62", "R60", "C63", "U24", "U20", "C60", "C61", "J20", "D20", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
