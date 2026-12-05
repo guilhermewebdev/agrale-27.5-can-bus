@@ -161,6 +161,11 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     pontes_usb(board)
     plano = camadas >= 4
     if plano:
+        # potência primeiro, travada (kicad/potencia_pre.py); depois as vias de GND, que desviam dela
+        import potencia_pre
+        rel = potencia_pre.pre_rotear(board, P)
+        if not teste:
+            print(f"  potência pré-roteada ({P.titulo}): " + "; ".join(rel))
         vias_terra(board, gnd)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
