@@ -29,8 +29,9 @@ COBRE_OZ = 1.0        # cobre externo (1 oz = 35 µm); a JLCPCB faz 2 oz como op
 COBRE_OZ_TRASEIRA = 2.0
 
 
+COBRE_OZ_FRENTE = 2.0    # a FRENTE_12V (6,5 A) passava de +45 °C com 1 oz; trilha mais larga não fecha a rota (2 camadas)
 def oz_de(frente):
-    return COBRE_OZ if frente else COBRE_OZ_TRASEIRA
+    return COBRE_OZ_FRENTE if frente else COBRE_OZ_TRASEIRA
 METALIZACAO_MM = 0.018  # parede do furo metalizado (mínimo da JLCPCB)
 RHO = 1.72e-8         # Ω·m, cobre a 20 °C
 T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
@@ -512,8 +513,8 @@ if __name__ == "__main__":
 MINIMO = {"BAT+": 25.0}
 MALHA_MM = 0.5           # mm: célula da malha que representa as áreas de cobre no cálculo
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
-LARGURA_MAX_ROTA = 2.0   # mm: 1,5 deixava a saída do U3 com 14 A numa trilha só (+92 °C); 3,0 travou o roteamento
-                         # (19 ligações sem rota embaixo, 30 na frente); o resto vai para o cobre de reforço e as faixas
+LARGURA_MAX_ROTA = 1.5   # mm: 2,0 e 3,0 deixaram 14-19 ligações sem rota no andar de baixo da traseira; a corrente que
+                         # não cabe na trilha vai pelas faixas largas de cobre (correntes.faixas) e pelo reforço
 LARGURA_MAX_FRENTE = 1.5  # mm: a frente (2 camadas, GND roteado por trilha) não fecha com a FRENTE_12V a 2 mm (~29 sem
                           # rota); fecha com 1,5. A corrente a mais vai pela faixa de cobre J5 -> U203/U204
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
