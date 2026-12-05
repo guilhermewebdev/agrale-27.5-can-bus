@@ -94,11 +94,12 @@ def interligacao(D, xy_baixo, xy_cima):
 
 
 def gravacao(D, x0, y0):
-    """Módulo ESP32-S3: 3,3 V (U20) e USB-C de gravação (J20 vertical, D20, U21 contra ESD). Ocupa ~85 × 95 mm."""
+    """Módulo ESP32-S3: 3,3 V (U20), supervisor do EN (U24) e USB-C de gravação (J20 vertical, D20, U21 contra ESD). Ocupa ~85 × 95 mm."""
     em_linha(D, ("C60", "C61", "C62", "C63", "R60"), x0 + 5.08, y0 + 5.08)
     ci(D, "U20", "1", x0 + 60.96, y0 + 10.16)
     ci(D, "J20", "A4", x0 + 30.48, y0 + 33.02)
     ci(D, "U21", "1", x0 + 63.5, y0 + 45.72)
+    ci(D, "U24", "1", x0 + 86.36, y0 + 10.16)        # supervisor de tensão no EN
     em_linha(D, ("R61", "R62", "D20"), x0 + 5.08, y0 + 81.28)
 
 OUTP = ("8", "9", "10", "11", "12", "13", "14")
