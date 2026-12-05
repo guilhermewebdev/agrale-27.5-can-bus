@@ -512,7 +512,8 @@ if __name__ == "__main__":
 MINIMO = {"BAT+": 25.0}
 MALHA_MM = 0.5           # mm: célula da malha que representa as áreas de cobre no cálculo
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
-LARGURA_MAX_ROTA = 3.0   # mm: com o GND no plano interno sobra espaço (com 1,5 mm a saída do U3 levava 14 A numa trilha só, +92 °C); o resto vai para o cobre de reforço
+LARGURA_MAX_ROTA = 2.0   # mm: 1,5 deixava a saída do U3 com 14 A numa trilha só (+92 °C); 3,0 travou o roteamento
+                         # (19 ligações sem rota embaixo, 30 na frente); o resto vai para o cobre de reforço e as faixas
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
 
 
@@ -529,6 +530,19 @@ def corrente_max(tabela, rede, outras=None):
     base = sum(i_alim(tabela, c, outras) for c in cargas.values())
     ramos = [i_proprio(tabela, c, outras) for c in cargas.values()]
     return max(max([base] + ramos) * MARGEM, MINIMO.get(rede, 0.0))
+
+
+def faixas(frente, i_min=3.0):
+    """Trechos de corrente alta para faixas largas de cobre: (rede, fonte, carga, corrente de projeto). fonte/carga como
+    nas tabelas ("U3", "J5.1"); só cargas que puxam pelo menos i_min (com a margem)."""
+    tabela, outras = (FRENTE, None) if frente else (TRASEIRA, FRENTE)
+    saida = []
+    for rede, (fonte, cargas) in tabela.items():
+        for alvo, c in cargas.items():
+            i = max(i_proprio(tabela, c, outras) * MARGEM, MINIMO.get(rede, 0.0))   # BAT+: até o fusível de 25 A abrir
+            if i >= i_min:
+                saida.append((rede, fonte, alvo, i))
+    return saida
 
 
 def larguras(frente):

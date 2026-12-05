@@ -310,22 +310,29 @@ def reforco_cobre(board, P):
                                               pcbnew.FromMM(0.3), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
         # caminho curto da bateria: cobre em todo o casco convexo dos pads de BAT+ do J3 e das chaves U3/U6 (que ficam
         # lado a lado); o preenchimento contorna as outras redes sozinho e a corrente não depende do traçado do roteador
-        # faixa larga (a largura que a corrente pede, até REFORCO_MAX) do J3 até o pad de BAT+ de cada chave: com o
-        # casco convexo dos pads, J3/U3/U6 quase em linha davam uma tira de ~2,7 mm (BAT+ a +65 °C)
-        if rede == "BAT+":
-            fps_ = {fp.GetReference(): fp for fp in board.GetFootprints()}
-            if "J3" in fps_:
-                pj = [p.GetPosition() for p in fps_["J3"].Pads() if p.GetNetCode() == nc]
-                cj = pcbnew.VECTOR2I(sum(q.x for q in pj) // len(pj), sum(q.y for q in pj) // len(pj))
-                for u in ("U3", "U6"):
-                    pu = [p for p in fps_.get(u, pcbnew.FOOTPRINT(board)).Pads() if p.GetNetCode() == nc]
-                    if not pu:
-                        continue
-                    alvo = max(pu, key=lambda p: p.GetSize(pcbnew.F_Cu).x * p.GetSize(pcbnew.F_Cu).y).GetPosition()
-                    for cam in faces:
-                        t_ = pcbnew.PCB_TRACK(board); t_.SetStart(cj); t_.SetEnd(alvo); t_.SetLayer(cam)
-                        t_.SetWidth(pcbnew.FromMM(min(precisa, correntes.REFORCO_MAX)))
-                        t_.TransformShapeToPolygon(corredor, cam, 0, pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
+        # faixas largas (a largura que a corrente pede, até REFORCO_MAX) da fonte até cada carga de corrente alta
+        # (correntes.faixas), nas duas faces: o preenchimento contorna as outras redes sozinho. Com o casco convexo dos
+        # pads, J3/U3/U6 quase em linha davam uma tira de ~2,7 mm (BAT+ a +65 °C)
+        fps_ = {fp.GetReference(): fp for fp in board.GetFootprints()}
+
+        def centro(alvo):
+            ref, _, pino = alvo.partition(".")
+            ps = [p for p in fps_[ref].Pads() if p.GetNetCode() == nc and (not pino or p.GetNumber() == pino)] if ref in fps_ else []
+            if not ps:
+                return None
+            grande = max(ps, key=lambda p: p.GetSize(pcbnew.F_Cu).x * p.GetSize(pcbnew.F_Cu).y)
+            return grande.GetPosition() if not ref.startswith("J") else \
+                pcbnew.VECTOR2I(sum(p.GetPosition().x for p in ps) // len(ps), sum(p.GetPosition().y for p in ps) // len(ps))
+        for rede_f, fonte, alvo, i_f in correntes.faixas("frente" in P.nome):
+            if rede_f != rede:
+                continue
+            a_, b_ = centro(fonte), centro(alvo)
+            if a_ is None or b_ is None:
+                continue
+            for cam in faces:
+                t_ = pcbnew.PCB_TRACK(board); t_.SetStart(a_); t_.SetEnd(b_); t_.SetLayer(cam)
+                t_.SetWidth(pcbnew.FromMM(min(correntes.largura_para(i_f, oz=correntes.oz_de("frente" in P.nome)), correntes.REFORCO_MAX)))
+                t_.TransformShapeToPolygon(corredor, cam, 0, pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
         corredor.Simplify()
         for camada in faces:
             z = pcbnew.ZONE(board)
