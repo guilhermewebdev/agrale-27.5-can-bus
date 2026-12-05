@@ -30,6 +30,15 @@ IMAGEM = "eclipse-temurin:25-jre"
 AJUSTES = ["--router.scoring.via_costs=150", "--router.optimizer.max_threads=4", "--router.automatic_neckdown=false",
            "--router.autorouter.start_necked=false",   # sem isso a rede inteira sai afinada se encosta num pad pequeno
            "--router.autorouter.fallback_strategies=direct-first,fanout-retry,short-escape,open-escape,no-fanout"]
+# tentativa rápida (escolha da disposição): sem otimizador (ele só encurta trilhas e tira vias de uma rota que já
+# fechou) e parando depois de 8 passadas sem melhora; a rota completa fica só para a disposição vencedora
+# (docs do Freerouting 2.6: settings.md; estratégia de "rota rápida de cada candidata, fica a melhor" do
+# KiCadRoutingTools/py_placer)
+PASSES_TESTE = 40
+AJUSTES_TESTE = ["--router.optimizer.enabled=false", "--router.autorouter.stagnation_pass_limit=8"]
+# rota final: se sobrar ligação sem rota, novas tentativas com outra ordem das redes (item_order_seed) em vez de
+# só mais passadas
+SEMENTES = (None, 1, 2)
 
 
 
@@ -69,8 +78,9 @@ def freerouting():
 
 
 def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
-    """Disposição dos dois andares + trilhas de cada um. Se alguma placa não fechar, refaz a disposição com um pouco mais
-    de espaço entre as peças (folga) e tenta de novo; no fim fica a melhor (as rotas ficam no cache, então é rápido).
+    """Disposição dos dois andares + trilhas de cada um, em duas fases: rota rápida (PASSES_TESTE, sem otimizador) de
+    cada candidata (espaçamento entre peças × as ESCOLHAS disposições de menor comprimento ponderado), parando na
+    primeira que fechar; depois a rota completa (com otimizador e outras ordens das redes) só da melhor.
     Devolve (violações, ligações sem rota) somadas dos dois andares."""
     import contextlib
     import io
@@ -80,31 +90,37 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
     fases = ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)
     fases = getattr(P, "fases_camadas", None) or fases
+    # 1) rota rápida de cada candidata (espaçamento × disposição); 2) rota completa só da melhor
     for camadas in fases:
         notas = []
         for folga in folgas:
-            with contextlib.redirect_stdout(io.StringIO()):
-                nota = _rotear_caixa(P, passes, tentativas, folga, camadas)
-            notas.append((nota, len(notas), folga))
-            if nota == (0, 0):
+            for escolha in range(gerar_pcb.ESCOLHAS):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    nota = _rotear_caixa(P, PASSES_TESTE, (), folga, camadas, escolha, teste=True)
+                notas.append((nota, len(notas), folga, escolha))
+                print(f"  tentativa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas -> "
+                      f"violações {nota[0]}, sem rota {nota[1]}", flush=True)
+                if nota == (0, 0):
+                    break
+            if min(notas)[0] == (0, 0):
                 break
         if min(notas)[0] == (0, 0):
             break
-    _, _, folga = min(notas)
-    return _rotear_caixa(P, passes, tentativas, folga, camadas)
+    _, _, folga, escolha = min(notas)
+    return _rotear_caixa(P, passes, tentativas, folga, camadas, escolha)
 
 
-def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None):
+def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None, escolha=0, teste=False):
     import gerar_pcb
     from concurrent.futures import ThreadPoolExecutor
-    gerar_pcb.gerar(P, folga)              # parte sempre da disposição limpa (sem trilhas), os dois andares juntos
+    gerar_pcb.gerar(P, folga, escolha)     # parte sempre da disposição limpa (sem trilhas), os dois andares juntos
 
     def andar(A):
         """Cada placa tenta primeiro 2 camadas (mais barata, mais fabricantes); se não fechar, 4."""
         origem = os.path.join(ROTA, A.nome + "-disposicao.kicad_pcb")
         shutil.copy(A.pcb, origem)
         for camadas in camadas_tentativas or gerar_pcb.CAMADAS_TENTATIVAS:
-            nota = _rotear_uma(A, passes, tentativas, camadas, origem)
+            nota = _rotear_uma(A, passes, tentativas, camadas, origem, teste)
             if nota == (0, 0):
                 break
         return nota
@@ -113,7 +129,7 @@ def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None):
     return tuple(map(sum, zip(*notas)))
 
 
-def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
+def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     """Trilhas de um andar (P é um gerar_pcb.Andar) com o número de camadas pedido, sobre a disposição gravada."""
     os.makedirs(ROTA, exist_ok=True)
     import gerar_pcb
@@ -146,16 +162,21 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
     restringir_camadas(board, P, dsn)
     import re
+    # potência primeiro em todas as passadas, sem ser arrancada pelos sinais (priority_net_classes)
+    prio = sorted(set(re.findall(r"\(class (Potencia_\w+)", open(dsn).read())))
+    extra = ([f"--router.autorouter.priority_net_classes={','.join(prio)}"] if prio else []) + (AJUSTES_TESTE if teste else [])
     melhor = None
-    for np in (passes, *tentativas):      # se sobrar ligação sem rota, tenta de novo com mais passadas
-        chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES).encode()).hexdigest()[:16]   # mesma disposição e passadas = mesma rota
+    rodadas = [(passes, None)] if teste else [(passes, s) for s in SEMENTES]
+    for np, semente in rodadas:           # se sobrar ligação sem rota, tenta outra ordem das redes
+        args = extra + ([f"--router.autorouter.item_order_seed={semente}"] if semente is not None else [])
+        chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES + args).encode()).hexdigest()[:16]   # mesma disposição e ajustes = mesma rota
         ses = os.path.join(ROTA, chave + ".ses")
         if not os.path.exists(ses):
             freerouting()
             # memória limitada: o Freerouting sem limite pega 1/4 da RAM e vários juntos travaram o PC
             cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM,
                    "java", f"-Xmx{MEMORIA_GB}g", "-jar", "freerouting.jar",
-                   "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "--router.autorouter.max_passes=" + str(np), "--gui.enabled=false", *AJUSTES]
+                   "-de", P.nome + ".dsn", "-do", f"saida-{P.nome}.ses", "--router.autorouter.max_passes=" + str(np), "--gui.enabled=false", *AJUSTES, *args]
             r = subprocess.run(cmd, capture_output=True, text=True)
             open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)
             saida = os.path.join(ROTA, f"saida-{P.nome}.ses")
@@ -167,8 +188,10 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
         nota = (int(fim[-1][1]), int(fim[-1][0])) if fim else (0, 0)     # violações pesam mais que ligação sem rota
         if melhor is None or nota < melhor[0]:
             melhor = (nota, chave, ses)
-        if nota == (0, 0) or "has not improved by more than" in log:
+        if nota == (0, 0):
             break
+    if teste:
+        return melhor[0]
     _, chave, ses = melhor                  # fica a melhor tentativa, não a última
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"
     remover_pontas_soltas(board)

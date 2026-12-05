@@ -645,8 +645,12 @@ def _flip(item, eixo_x):
     item.Flip(pcbnew.VECTOR2I(pcbnew.FromMM(eixo_x), 0), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
 
 
-def gerar(P=TRASEIRA, folga=1.2):
-    """Disposição das duas placas da caixa (sem trilhas): grava <caixa>-baixo.kicad_pcb e <caixa>-cima.kicad_pcb."""
+ESCOLHAS = 3            # disposições candidatas por espaçamento que o roteamento experimenta (rota rápida em cada)
+
+
+def gerar(P=TRASEIRA, folga=1.2, escolha=0):
+    """Disposição das duas placas da caixa (sem trilhas): grava <caixa>-baixo.kicad_pcb e <caixa>-cima.kicad_pcb.
+    escolha: qual das disposições candidatas usar (0 = a de menor comprimento ponderado das ligações; ver custo_fios)."""
     preparar_biblioteca()
     for c in P.tabela:
         if c["ref"].startswith("#"):
@@ -1064,7 +1068,47 @@ def gerar(P=TRASEIRA, folga=1.2):
                 X, Y = bx_ + ix, by_ + iy                  # visto por baixo; espelhado em x para a vista de cima
                 v.append((Wt - (X + dx1), Y + dy0, Wt - (X + dx0), Y + dy1))
         return v
-    melhor = None
+    # comprimento ponderado das ligações de uma disposição (sem rotear): meio perímetro de cada rede em cada andar,
+    # pelo centro das peças; rede dos dois andares vai até a interligação. Peso pela corrente de projeto
+    import correntes
+    pesos = {r: max(1.0, i) for r, (_, _, i) in correntes.larguras("frente" in P.nome).items()}
+    pesos.update({"GND": 0.05, "+5V": 0.3, "+3V3": 0.3})
+    redes_ref = {}
+    for ref, c in por_ref.items():
+        for n in set(v for v in c["pinos"].values() if v):
+            redes_ref.setdefault(n, set()).add(ref)
+
+    def custo_fios(Wt_, db_, dc_):
+        pos_ = {}
+        for f_, d_ in (("baixo", db_), ("cima", dc_)):
+            lista = list(d_["pos"])
+            if d_["e"]:
+                lista.append((d_["e"], 0.0, 0.0))
+            if d_["d"]:
+                lista.append((d_["d"], d_["W"] - d_["d"]["w"], 0.0))
+            if d_["b"]:
+                lista.append((d_["b"], d_["bx"], d_["L"] - d_["b"]["h"]))
+            for b_, bx_, by_ in lista:
+                for ref, _, ix, iy in b_["itens"]:
+                    x_ = bx_ + ix
+                    pos_[ref] = (f_, (Wt_ - x_) if f_ == "baixo" else x_, by_ + iy)   # tudo visto por cima
+        inter = (db_["hx"] + wi / 2 + 1, hi / 2 + 1)
+        total = 0.0
+        for n, refs in redes_ref.items():
+            por_andar = {}
+            for r in refs:
+                if r in pos_:
+                    f_, x_, y_ = pos_[r]
+                    por_andar.setdefault(f_, []).append((x_, y_))
+            dois_ = len(por_andar) > 1
+            for pts in por_andar.values():
+                if dois_:
+                    pts = pts + [inter]
+                if len(pts) > 1:
+                    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+                    total += pesos.get(n.split("/")[-1], 1.0) * (max(xs) - min(xs) + max(ys) - min(ys))
+        return total
+    melhor, todas = None, []
     for k in range(60):
         Wt = 30 + 1.5 * k
         vistos = set()
@@ -1084,10 +1128,24 @@ def gerar(P=TRASEIRA, folga=1.2):
             pena = 1e6 if max(Wt / Ltot, Ltot / Wt) > 1.8 else 0
             pena += 1e7 if max(Wt, Ltot) + 4 > LADO_MAX else 0       # a caixa na moto não comporta mais que isso
             custo = Wt * Ltot + pena
+            todas.append((custo, Wt, Ltot, db, dc))
             if melhor is None or custo < melhor[0]:
                 melhor = (custo, Wt, Ltot, db, dc)
     assert melhor, "nenhuma disposição dos dois andares coube"
-    _, Wt, Ltot, disp_b, disp_c = melhor
+    # entre as disposições de área parecida (até 15 % acima da menor), a de menor comprimento ponderado das ligações:
+    # o encaixe só olha o tamanho dos blocos e já pôs o pisca entre o J3 e as chaves. Métrica de colocação para
+    # roteabilidade (meio perímetro por rede, pesado pela corrente; terra quase sem peso porque vai por plano), como em
+    # KiCadRoutingTools/py_placer; o roteamento experimenta as ESCOLHAS primeiras (rota rápida) e fica com a melhor
+    lado_ref = max(melhor[1], melhor[2]) + 2.0        # sem crescer o lado maior mais que 2 mm
+    boas = sorted(((custo_fios(Wt_, db_, dc_), custo, Wt_, Ltot_, db_, dc_) for custo, Wt_, Ltot_, db_, dc_ in todas
+                   if custo <= 1.15 * melhor[0] and custo < 1e6 and max(Wt_, Ltot_) <= lado_ref), key=lambda t: (t[0], t[1]))
+    unicas = []
+    for t in boas:                         # disposições repetidas (mesmo custo) contam uma vez
+        if not unicas or abs(t[0] - unicas[-1][0]) > 1e-6:
+            unicas.append(t)
+    _, _, Wt, Ltot, disp_b, disp_c = unicas[min(escolha, len(unicas) - 1)]
+    print(f"  ({P.titulo}: disposição {min(escolha, len(unicas) - 1) + 1} de {len(unicas)}, comprimento ponderado "
+          f"{unicas[min(escolha, len(unicas) - 1)][0]:.0f}; a de menor área teria {custo_fios(*melhor[1:2], *melhor[3:5]):.0f})")
     # o andar de cima pode ficar menor que o de baixo: a menor área que cabe na altura da caixa, com a interligação
     # no mesmo lugar
     for Wu in [Wt - 1.0 * k for k in range(1, int(Wt / 2))] if dois else ():
