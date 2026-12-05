@@ -140,9 +140,10 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     # o GND é roteado por trilhas (não depende do plano, que as trilhas do lado de baixo podem dividir em ilhas);
     # o plano volta depois da importação, como reforço
     gnd = next(z.GetNet() for z in board.Zones() if not z.GetIsRuleArea())
-    for z in list(board.Zones()):
-        if not z.GetIsRuleArea():          # a área da antena (regra) fica
-            board.Remove(z)
+    # (com "for z in list(...): board.Remove(z)" o objeto da placa no Python se corrompia e GetDrawings() falhava)
+    planos = [z for z in board.Zones() if not z.GetIsRuleArea()]     # a área da antena (regra) fica
+    for z in planos:
+        board.Remove(z)
     # faixa proibida para trilhas e vias junto da borda (o Freerouting não usa a folga cobre–borda do KiCad)
     faixas = []
     bb = board.GetBoardEdgesBoundingBox()
@@ -158,13 +159,19 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
             ol.Append(px, py)
         board.Add(z); faixas.append(z)
     pontes_usb(board)
+    plano = camadas >= 4
+    if plano:
+        vias_terra(board, gnd)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
     restringir_camadas(board, P, dsn)
+    if plano:
+        _in1_so_terra(dsn)
     import re
     # potência primeiro em todas as passadas, sem ser arrancada pelos sinais (priority_net_classes)
     prio = sorted(set(re.findall(r"\(class (Potencia_\w+)", open(dsn).read())))
-    extra = ([f"--router.autorouter.priority_net_classes={','.join(prio)}"] if prio else []) + (AJUSTES_TESTE if teste else [])
+    extra = ([f"--router.autorouter.priority_net_classes={','.join(prio)}"] if prio else []) + (AJUSTES_TESTE if teste else []) \
+        + (["--router.autorouter.ignore_net_classes=Terra"] if plano else [])
     melhor = None
     rodadas = [(passes, None)] if teste else [(passes, s) for s in SEMENTES]
     for np, semente in rodadas:           # se sobrar ligação sem rota, tenta outra ordem das redes
@@ -185,7 +192,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         arq = os.path.join(ROTA, chave + ".log")
         log = open(arq).read() if os.path.exists(arq) else ""
         fim = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
-        nota = (int(fim[-1][1]), int(fim[-1][0])) if fim else (0, 0)     # violações pesam mais que ligação sem rota
+        nota = (int(fim[-1][1]), _sem_rota(log, plano)) if fim else (0, 0)     # violações pesam mais que ligação sem rota
         if melhor is None or nota < melhor[0]:
             melhor = (nota, chave, ses)
         if nota == (0, 0):
@@ -209,7 +216,8 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     log = open(arq).read() if os.path.exists(arq) else ""
     import re
     m = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
-    print(f"Trilhas ({P.titulo}, {camadas} camadas): {len(trilhas) - vias} segmentos, {vias} vias" + (f"; sem rota: {m[-1][0]}, violações: {m[-1][1]}" if m else ""))
+    print(f"Trilhas ({P.titulo}, {camadas} camadas" + (", GND por plano interno" if plano else "") + f"): {len(trilhas) - vias} segmentos, {vias} vias"
+          + (f"; sem rota: {_sem_rota(log, plano)}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
 
@@ -371,6 +379,83 @@ def reforco_cobre(board, P):
                     break
             if not bate:
                 board.Add(v); postas.append(pt); outros.append(v); furos.append((pt, via_f))
+
+
+def _sem_rota(log, plano):
+    """Ligações sem rota no fim do Freerouting; com o GND por plano, as do GND (fora do roteamento) não contam."""
+    import re
+    fim = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
+    n = int(fim[-1][0]) if fim else 0
+    if plano:
+        g = re.findall(r"Net 'GND' \((\d+) unrouted", log)
+        n -= int(g[-1]) if g else 0
+    return max(0, n)
+
+
+def vias_terra(board, gnd):
+    """Placa de 4 camadas: o GND vai pelo plano da primeira camada interna (só dele) e pela face de baixo. Cada pad SMD
+    de GND ganha uma trilha curta até uma via ao lado, no primeiro lugar livre (16 direções, 0,5–2 mm do pad); os de furo
+    passante já atravessam o plano. Travadas: o Freerouting não mexe e o GND fica fora do roteamento (classe Terra
+    ignorada). No andar de cima (2026-12-05) isso levou a rota rápida de 6–10 ligações sem rota para nenhuma: 85 dos 395
+    pads eram GND. Prática comum em placas de 4 camadas (sinal / GND / sinal / sinal)."""
+    import math
+    FM = pcbnew.FromMM
+    nc = gnd.GetNetCode()
+    pads = [p for fp in board.GetFootprints() for p in fp.Pads()]
+    outros = [p for p in pads if p.GetNetCode() != nc] + [t for t in board.GetTracks() if t.GetNetCode() != nc]
+    pts = [q for d in board.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts
+           for q in [d.GetStart(), d.GetEnd()] + (list(d.GetCorners()) if d.GetShape() == pcbnew.SHAPE_T_RECT else [])]
+    L, T, Rr, B = min(q.x for q in pts), min(q.y for q in pts), max(q.x for q in pts), max(q.y for q in pts)
+    m = FM(1.0)
+    todas = [pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
+    novas, feitas, sem = [], 0, []
+
+    def livre(obj, cams, folga):
+        return not any(o.IsOnLayer(c) and obj.GetEffectiveShape(c).Collide(o.GetEffectiveShape(c), folga)
+                       for o in outros for c in cams)
+    for p in pads:
+        if p.GetNetCode() != nc or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+            continue
+        face = pcbnew.F_Cu if p.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu
+        c = p.GetPosition()
+        sz = p.GetSize(face)
+        meio = max(sz.x, sz.y) / 2
+        ok = False
+        for dist in (0.5, 0.8, 1.1, 1.5, 2.0):
+            for k in range(16):
+                a = 2 * math.pi * k / 16
+                q = pcbnew.VECTOR2I(int(c.x + (meio + FM(dist)) * math.cos(a)), int(c.y + (meio + FM(dist)) * math.sin(a)))
+                if not (L + m < q.x < Rr - m and T + m < q.y < B - m):
+                    continue
+                if any((q - v).EuclideanNorm() < FM(0.9) for v in novas):
+                    continue
+                v = pcbnew.PCB_VIA(board); v.SetPosition(q); v.SetWidth(FM(0.6)); v.SetDrill(FM(0.3)); v.SetNet(gnd)
+                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+                t = pcbnew.PCB_TRACK(board); t.SetStart(c); t.SetEnd(q); t.SetWidth(FM(0.3)); t.SetLayer(face); t.SetNet(gnd)
+                if livre(v, todas, FM(0.25)) and livre(t, (face,), FM(0.22)):
+                    v.SetLocked(True); t.SetLocked(True)
+                    board.Add(t); board.Add(v)
+                    outros.append(t)               # a via não entra: outra via de GND pode ficar perto (mesma rede)
+                    novas.append(q)
+                    ok = True
+                    break
+            if ok:
+                break
+        feitas += ok
+        if not ok:
+            sem.append(f"{p.GetParentFootprint().GetReference()}.{p.GetNumber()}")
+    if sem:
+        print(f"  vias de GND sem lugar ({len(sem)}): {', '.join(sem)}")
+    return feitas, sem
+
+
+def _in1_so_terra(dsn):
+    """Nenhuma classe roteia na In1 (fica para o plano de GND); classes já presas numa camada continuam como estão."""
+    import re
+    texto = open(dsn).read()
+    texto = re.sub(r"(\(class \S+(?:\s+(?:\"[^\"]*\"|[^\s()]+))+\s*\(circuit\s*\(use_via [^)]*\))(\s*\))",
+                   r"\1 (use_layer F.Cu In2.Cu B.Cu)\2", texto)
+    open(dsn, "w").write(texto)
 
 
 def _casco(pts):
@@ -549,8 +634,11 @@ def remover_pontas_soltas(board):
             if t.GetClass() != "PCB_VIA":
                 for p in (t.GetStart(), t.GetEnd()):
                     faces.setdefault(chave(p), set()).add(t.GetLayer())
+        plano = board.GetCopperLayerCount() >= 4      # via de GND desce para o plano interno: não é inútil
         for t in board.GetTracks():
             if t.GetClass() == "PCB_VIA":
+                if plano and t.GetNetname() == "GND":
+                    continue
                 if len(faces.get(chave(t.GetPosition()), set())) <= 1 and not any(pd.HitTest(t.GetPosition()) for pd in pads):
                     soltas.append(t)
         if not soltas:
