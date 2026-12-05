@@ -20,9 +20,9 @@ import correntes
 GRADE = 0.25          # mm
 FOLGA = 0.25          # mm entre cobre de redes diferentes (a regra da placa é 0,2)
 BORDA = 1.0           # mm da borda até o cobre
-LARGURA_MAX = 3.0     # mm
+LARGURA_MAX = 2.0     # mm (3,0 deixou 6-14 ligações de sinal sem rota no andar de baixo; o reforço de cobre completa)
 LARGURAS_RESERVA = (2.0, 1.5, 1.0)
-CUSTO_VIA = 60        # em células (15 mm): só troca de face se for muito mais curto
+CUSTO_VIA = 120       # em células (30 mm): só troca de face se for muito mais curto
 VIA_D, VIA_FURO, VIA_PASSO = 0.8, 0.4, 1.1
 I_VIA = 1.2           # A por via de 0,4 mm (estimativa conservadora, a conferência de corrente recalcula)
 CAMADAS = (pcbnew.B_Cu, pcbnew.F_Cu)
@@ -174,6 +174,8 @@ def pre_rotear(board, P):
         if nc not in arvore:
             i_ = max(i_, total.get(rede, 0.0))
         precisa = min(correntes.largura_para(i_, oz=oz), LARGURA_MAX)
+        if precisa <= correntes.LARGURA_MAX_ROTA:
+            continue          # o Freerouting já dá essa largura (com vias onde precisar); pré-rotear só ocupa espaço
         n_vias = max(1, math.ceil(i_ / I_VIA))
         lado = math.ceil(math.sqrt(n_vias))
         meio_via = ((lado - 1) * VIA_PASSO + VIA_D) / 2
@@ -232,10 +234,15 @@ def pre_rotear(board, P):
                     tr.SetStart(ponto(i, j)); tr.SetEnd(pcbnew.VECTOR2I(int(cx[j]) + FM(0.01), int(cy[i])))
                     tr.SetWidth(FM(2 * meio_via)); tr.SetLayer(CAMADAS[k]); tr.SetNet(net); tr.SetLocked(True)
                     novos.append(tr)
+            L = sum(math.hypot(s1[1] - s0[1], s1[2] - s0[2]) for s0, s1 in zip(cam_, cam_[1:])) * GRADE
+            reta = math.hypot(cam_[-1][1] - cam_[0][1], cam_[-1][2] - cam_[0][2]) * GRADE
+            if L > 2 * reta + 10:   # volta grande: fica com o Freerouting
+                relatorio.append(f"{rede} {fonte}->{alvo}: caminho de {L:.0f} mm para {reta:.0f} em linha reta, fica com o Freerouting")
+                feito = True
+                break
             for it in novos:
                 board.Add(it)
             arvore.setdefault(nc, []).extend(cam_)
-            L = sum(math.hypot(s1[1] - s0[1], s1[2] - s0[2]) for s0, s1 in zip(cam_, cam_[1:])) * GRADE
             n_trocas = len(trechos) - 1
             relatorio.append(f"{rede} {fonte}->{alvo}: {w:.2f} mm, ~{L:.0f} mm" + (f", {n_trocas} troca(s) de face" if n_trocas else ""))
             feito = True
