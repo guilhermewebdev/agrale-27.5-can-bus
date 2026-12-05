@@ -344,6 +344,7 @@ def restringir_camadas(board, P, dsn):
     import correntes
     unicas = {r for r, (_, so_uma, _) in correntes.larguras("frente" in P.nome).items() if so_uma}
     if not unicas:
+        open(dsn, "w").write(_potencia_por_fora(open(dsn).read()))
         return
     faces = {}
     for fp in board.GetFootprints():
@@ -371,7 +372,19 @@ def restringir_camadas(board, P, dsn):
                 f"\n    (class {cl.group(1)}_{rede.replace('+', 'p')} {' '.join(alvo)} (circuit (use_via {cl.group(3)}) (use_layer {camada})) {cl.group(4)})"
             texto = texto[:cl.start()] + novo + texto[cl.end():]
             break
+    texto = _potencia_por_fora(texto)
     open(dsn, "w").write(texto)
+
+
+def _potencia_por_fora(texto):
+    """Placa de 4 camadas: as redes de potência ficam nas faces de fora. O cobre interno é mais fino (0,5 oz) e o reforço
+    de cobre (reforco_cobre) só cobre as faces; numa rodada sem isso o roteador levou BAT+, LUZ_FREIO e SETA_D por In1/In2
+    com 0,5–1,5 mm (+165 a +999 °C em correntes.py). As vias continuam livres para trocar de face."""
+    import re
+    if '"In1.Cu"' not in texto and "In1.Cu" not in texto:
+        return texto
+    return re.sub(r"(\(class Potencia_\w+(?:\s+(?:\"[^\"]*\"|[^\s()]+))+\s*\(circuit\s*\(use_via [^)]*\))(\s*\))",
+                  r"\1 (use_layer F.Cu B.Cu)\2", texto)
 
 
 def pontes_usb(board):
