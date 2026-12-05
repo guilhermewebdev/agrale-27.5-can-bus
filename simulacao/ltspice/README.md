@@ -34,7 +34,7 @@ netlists.
 
 ```sh
 docker build -t agrale-ltspice simulacao/ltspice      # uma vez (Wine + LTspice extraído do instalador)
-simulacao/ltspice/ltspice.sh simulacao/ltspice/saida/bancada_infineon_bts7008.net
+simulacao/ltspice/ltspice.sh simulacao/ltspice/exemplos/bancada_infineon_bts7008.net
 ```
 
 Os resultados de `.meas` saem no `.log` ao lado da netlist. A pasta `saida/` não vai para o git.
