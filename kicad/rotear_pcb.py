@@ -201,6 +201,11 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         return melhor[0]
     _, chave, ses = melhor                  # fica a melhor tentativa, não a última
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"
+    # a importação do SES às vezes dá a uma via pequena (0,6 mm, padrão do Freerouting) o furo da classe de potência
+    # (0,6 mm): anel zero (DRC annular_width). Volta ao furo da via pequena
+    for v in board.GetTracks():
+        if v.Type() == pcbnew.PCB_VIA_T and v.GetWidth(pcbnew.F_Cu) - v.GetDrillValue() < pcbnew.FromMM(0.2):
+            v.SetDrill(v.GetWidth(pcbnew.F_Cu) // 2)
     remover_pontas_soltas(board)
     for z in faixas:
         board.Remove(z)
@@ -305,17 +310,22 @@ def reforco_cobre(board, P):
                                               pcbnew.FromMM(0.3), pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
         # caminho curto da bateria: cobre em todo o casco convexo dos pads de BAT+ do J3 e das chaves U3/U6 (que ficam
         # lado a lado); o preenchimento contorna as outras redes sozinho e a corrente não depende do traçado do roteador
+        # faixa larga (a largura que a corrente pede, até REFORCO_MAX) do J3 até o pad de BAT+ de cada chave: com o
+        # casco convexo dos pads, J3/U3/U6 quase em linha davam uma tira de ~2,7 mm (BAT+ a +65 °C)
         if rede == "BAT+":
-            pts = [p.GetPosition() for fp in board.GetFootprints() if fp.GetReference() in ("J3", "U3", "U6")
-                   for p in fp.Pads() if p.GetNetCode() == nc]
-            casco = _casco(pts)
-            if len(casco) >= 3:
-                poly = pcbnew.SHAPE_POLY_SET()
-                poly.NewOutline()
-                for q in casco:
-                    poly.Append(q.x, q.y)
-                poly.Inflate(pcbnew.FromMM(1.0), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, pcbnew.FromMM(0.02))
-                corredor.BooleanAdd(poly)
+            fps_ = {fp.GetReference(): fp for fp in board.GetFootprints()}
+            if "J3" in fps_:
+                pj = [p.GetPosition() for p in fps_["J3"].Pads() if p.GetNetCode() == nc]
+                cj = pcbnew.VECTOR2I(sum(q.x for q in pj) // len(pj), sum(q.y for q in pj) // len(pj))
+                for u in ("U3", "U6"):
+                    pu = [p for p in fps_.get(u, pcbnew.FOOTPRINT(board)).Pads() if p.GetNetCode() == nc]
+                    if not pu:
+                        continue
+                    alvo = max(pu, key=lambda p: p.GetSize(pcbnew.F_Cu).x * p.GetSize(pcbnew.F_Cu).y).GetPosition()
+                    for cam in faces:
+                        t_ = pcbnew.PCB_TRACK(board); t_.SetStart(cj); t_.SetEnd(alvo); t_.SetLayer(cam)
+                        t_.SetWidth(pcbnew.FromMM(min(precisa, correntes.REFORCO_MAX)))
+                        t_.TransformShapeToPolygon(corredor, cam, 0, pcbnew.FromMM(0.02), pcbnew.ERROR_INSIDE)
         corredor.Simplify()
         for camada in faces:
             z = pcbnew.ZONE(board)

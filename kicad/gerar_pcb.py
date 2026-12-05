@@ -375,7 +375,9 @@ def blocos():
         # J3 (bornes M4 da bateria, 25 A, não é Mini-Fit: não precisa ir para a borda) no mesmo bloco das chaves U3 e U6,
         # na primeira fileira entre as duas: o encaixe dos blocos não respeita a ordem das colunas, e com o J3 na coluna
         # dos conectores o bloco do pisca caiu entre ele e as chaves (BAT+ a +156 °C mesmo com 2 oz)
-        [("BATERIA", 60, ["U3", "J3", "U6", "R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9",
+        # U3/U6 giradas 90°: a ponta sem pinos do encapsulamento (o pad exposto é o VS = BAT+) fica de frente para o J3;
+        # sem girar, os pinos de saída do U3 (IGN) e os de sinal do U6 ficavam no meio do caminho da bateria
+        [("BATERIA", 60, [("U3", 90), "J3", ("U6", 90), "R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9",
                           "R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])],
         [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7"])],
         [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8"]),
