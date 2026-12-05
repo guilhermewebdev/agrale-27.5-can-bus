@@ -78,8 +78,8 @@ IGNORADOS = {  # componentes do chicote/placa sem modelo: ficam de fora, com o m
 BASE = dict(vbat=12.8, tamb=25, tfim=0.6, chaves=dict(ignicao=1, corta=0, freio_d=0, freio_t=0, buzina=0, oleo=0,
                                                      farol="baixo", seta=None), esp={}, curto=None)
 CENARIOS = {
-    "andando": dict(descricao="Moto ligada: farol baixo, seta esquerda pedida aos 0,20 s, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
-                    chaves=dict(seta=[(0, None), (0.20, "esq")], freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.5,
+    "andando": dict(descricao="Moto ligada (14,2 V do regulador-retificador): farol baixo, seta esquerda pedida aos 0,20 s, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
+                    vbat=14.2, chaves=dict(seta=[(0, None), (0.20, "esq")], freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.5,
                     esp=dict(FREIO_CTL="segue:ENT_FREIO_D",
                              FAN_CTL=1, BUZ_CTL="segue:ENT_BUZINA")),
     "tudo_ligado": dict(descricao="Pior caso de consumo: farol alto, freio, as duas setas acesas, buzina e ventoinha juntas, 14,4 V",

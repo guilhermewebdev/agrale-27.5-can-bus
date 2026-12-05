@@ -42,8 +42,16 @@ RDSON_QUENTE = {"BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW":
 PISCA = math.sqrt(0.5)
 
 
+# Tensão: as correntes da tabela são as nominais a 12 V (potência da lâmpada / 12 V). Com o motor ligado o
+# regulador-retificador segura a bateria em ~14,2–14,4 V, e lâmpada, ventoinha e buzina puxam mais (carga resistiva:
+# I ∝ V; o filamento esquenta e sobe um pouco a resistência, então isto fica do lado seguro). O dimensionamento usa
+# 14,4 V. Regulador em curto (17–18 V) é falha: o firmware corta as cargas não essenciais em segundos (PROTECOES.md, 5).
+TENSAO_NOMINAL = 12.0
+TENSAO_PROJETO = 14.4
+
+
 def carga(i, regime="continua", nome=""):
-    return {"i": i, "regime": regime, "nome": nome}
+    return {"i": i * TENSAO_PROJETO / TENSAO_NOMINAL, "regime": regime, "nome": nome}
 
 
 # rede -> (fonte, {pino ou peça da carga: carga(...) ou "REDE" (a corrente que essa rede puxa)})
