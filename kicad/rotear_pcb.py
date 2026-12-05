@@ -320,9 +320,11 @@ def reforco_cobre(board, P):
             ps = [p for p in fps_[ref].Pads() if p.GetNetCode() == nc and (not pino or p.GetNumber() == pino)] if ref in fps_ else []
             if not ps:
                 return None
-            grande = max(ps, key=lambda p: p.GetSize(pcbnew.F_Cu).x * p.GetSize(pcbnew.F_Cu).y)
-            return grande.GetPosition() if not ref.startswith("J") else \
-                pcbnew.VECTOR2I(sum(p.GetPosition().x for p in ps) // len(ps), sum(p.GetPosition().y for p in ps) // len(ps))
+            if not ref.startswith("J"):      # chave: o pad maior (pad exposto) ou o centro da fileira de pinos iguais
+                area = lambda p: p.GetSize(pcbnew.F_Cu).x * p.GetSize(pcbnew.F_Cu).y
+                amax = max(area(p) for p in ps)
+                ps = [p for p in ps if area(p) == amax]
+            return pcbnew.VECTOR2I(sum(p.GetPosition().x for p in ps) // len(ps), sum(p.GetPosition().y for p in ps) // len(ps))
         for rede_f, fonte, alvo, i_f in correntes.faixas("frente" in P.nome):
             if rede_f != rede:
                 continue
