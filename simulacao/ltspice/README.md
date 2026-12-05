@@ -12,7 +12,25 @@ cada peça, aba **Documents → Simulation Models**, a versão **LTspice**:
 
 e copia os `*_encrypted.lib` de dentro de `Model/` para `simulacao/ltspice/modelos-infineon/`.
 
-## Uso
+## Três jeitos de usar
+
+**No navegador (nada para instalar):** o LTspice roda no servidor e a tela aparece numa página.
+
+```sh
+simulacao/ltspice/navegador.sh        # http://localhost:6080/vnc.html?autoconnect=1&resize=remote
+```
+
+De outro computador, abra antes o túnel: `ssh -L 6080:localhost:6080 <servidor>`. O repositório aparece no LTspice como
+a unidade `Z:` (`Z:\r\simulacao\ltspice\exemplos\...`). Parar: `docker stop agrale-ltspice-web`.
+
+**No seu Linux (Wine):** `simulacao/ltspice/instalar-linux.sh` (uma vez, numa sessão gráfica), depois `ltspice-agrale`
+ou `ltspice-agrale simulacao/ltspice/exemplos/bancada_infineon_bts7008.net`. Ponha os modelos da Infineon em
+`simulacao/ltspice/modelos-infineon/` da sua cópia do repositório.
+
+**No Mac:** LTspice nativo (analog.com, versão 26 ou mais nova, lançada junto com a de Windows); mesmos modelos e
+netlists.
+
+## Uso automático (cenários)
 
 ```sh
 docker build -t agrale-ltspice simulacao/ltspice      # uma vez (Wine + LTspice extraído do instalador)

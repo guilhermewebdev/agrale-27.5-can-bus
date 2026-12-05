@@ -1,0 +1,20 @@
+* Bancada de teste da própria Infineon (SWITCHING RESISTIVE LOAD), reescrita em texto: BTS7008-1EPP ligando 2,1 ohm
+.lib ../modelos-infineon/BTS7008_1EPP_encrypted.lib
+* pinos: DEN GND IN IS OUT TAMB TJ VS TCASE
+XU1 den gndu in is out tamb tj vs tcase BTS7008_1EPP thermal={thermal_model}
+VVS vs 0 PWL(0 0 10u 0 20u {VBAT})
+VTAMB tamb 0 PWL(0 0 1u 0 6u {Tamb})
+VIN vin 0 PULSE(0 5 30u 1u 1u 5m 10m)
+RIN vin in 4.7k
+VDEN vden 0 PULSE(0 5 27m 1u 1u 400u 10m)
+RDEN vden den 4.7k
+RIS is 0 1.2k
+RGND gndu 0 47
+RL out 0 {RL}
+.param RL=2.1 VBAT=13.5 Tamb=25 thermal_model=4
+.tran 0 30m 10u 5u
+.option abstol=1n reltol=1m
+.meas tran iout_on AVG I(RL) FROM 2m TO 4m
+.meas tran vout_on AVG V(out) FROM 2m TO 4m
+.meas tran tj_max MAX V(tj)
+.end
