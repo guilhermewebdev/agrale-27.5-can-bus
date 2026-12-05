@@ -1,6 +1,6 @@
 #!/bin/sh
 # Roda uma netlist no LTspice (container agrale-ltspice, Wine sem janela). Os resultados de .meas saem no .log ao lado
-# da netlist; com -ascii o .raw sai em texto (lido por ler_raw.py).
+# da netlist; o .raw sai binário (abre no LTspice); LTSPICE_ASCII=1 grava em texto.
 #   simulacao/ltspice/ltspice.sh simulacao/ltspice/saida/teste.net
 set -e
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -8,9 +8,9 @@ net=$(realpath "$1")
 case "$net" in "$repo"/*) ;; *) echo "a netlist tem que estar dentro do repositório" >&2; exit 1 ;; esac
 rel=${net#"$repo"/}
 # roda como root (o Wine exige ser dono do prefixo /opt/wine) e devolve os arquivos gerados ao usuário
-docker run --rm -v "$repo:/r" -w "/r/$(dirname "$rel")" agrale-ltspice sh -c '
+docker run --rm -e A="${LTSPICE_ASCII:+-ascii}" -v "$repo:/r" -w "/r/$(dirname "$rel")" agrale-ltspice sh -c '
     b=$(basename "$1"); s=${b%.*}
-    xvfb-run -a timeout 1800 wine /opt/ltspice/LTspice.exe -b -ascii "$b" >/dev/null 2>&1 || true
+    xvfb-run -a timeout 1800 wine /opt/ltspice/LTspice.exe -b $A "$b" >/dev/null 2>&1 || true
     wineserver -k 2>/dev/null || true
     chown "$2" "$s".* 2>/dev/null || true' _ "$rel" "$(id -u):$(id -g)"
 log="${net%.*}.log"

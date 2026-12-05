@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agrale 27.5 — simulação do circuito (LTspice + KiCad)</title>
+<style>
+  :root { --fundo:#f6f7f9; --cartao:#fff; --borda:#d9dde3; --texto:#1d2330; --fraco:#667085; --ok:#1a7f37; --ruim:#c62828; --alerta:#b26a00; --azul:#1f5fbf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--fundo); color:var(--texto); }
+  header { padding:12px 20px; background:#1d2330; color:#fff; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; color:#c9d1dd; font-size:13px; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:16px; padding:16px; }
+  section { background:var(--cartao); border:1px solid var(--borda); border-radius:8px; padding:12px 14px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  label span.t { flex:1; }
+  select, input[type=number], input[type=text] { font:inherit; padding:3px 5px; border:1px solid var(--borda); border-radius:4px; }
+  input[type=number] { width:70px; }
+  button { font:inherit; padding:8px 14px; border:0; border-radius:6px; background:var(--azul); color:#fff; cursor:pointer; }
+  button:disabled { background:#9aa7bb; cursor:wait; }
+  button.leve { background:#e8edf5; color:var(--texto); padding:4px 8px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:4px 6px; border-bottom:1px solid #eef0f3; }
+  th { color:var(--fraco); font-weight:600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .ok { color:var(--ok); } .ruim { color:var(--ruim); font-weight:600; } .alerta { color:var(--alerta); }
+  .fraco { color:var(--fraco); font-size:12px; }
+  #grafico { width:100%; height:340px; border:1px solid var(--borda); border-radius:6px; background:#fff; }
+  .chips span { display:inline-block; margin:2px 4px 2px 0; padding:2px 8px; border-radius:10px; background:#eef2f8; cursor:pointer; font-size:12px; }
+  .chips span b { margin-left:6px; color:var(--fraco); }
+  details summary { cursor:pointer; color:var(--fraco); }
+  #status { margin-left:10px; color:var(--fraco); }
+  .grade2 { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .grade2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agrale 27.5 — simulação do circuito</h1>
+  <p>Cada rodada gera a netlist direto do esquema do KiCad e roda no LTspice com os modelos oficiais da Infineon.
+     Nada aqui é redesenhado à mão; o que não tem modelo está listado no fim da página.</p>
+</header>
+<main>
+<div>
+  <section>
+    <h2>Pronto para usar</h2>
+    <label><span class="t">Cenário</span><select id="preset"></select></label>
+    <p class="fraco" id="presetDesc"></p>
+  </section>
+  <section>
+    <h2>Bateria e ambiente</h2>
+    <label><span class="t">Bateria (V) <span class="fraco">motor ligado ≈ 14,2</span></span><input type="number" id="vbat" step="0.1" min="6" max="18"></label>
+    <label><span class="t">Temperatura ambiente (°C)</span><input type="number" id="tamb" step="5" min="-20" max="105"></label>
+    <label><span class="t">Tempo simulado (s) <span class="fraco">mais tempo = mais espera</span></span><input type="number" id="tfim" step="0.05" min="0.02" max="2"></label>
+  </section>
+  <section>
+    <h2>Chaves da moto</h2>
+    <div id="chaves"></div>
+    <p class="fraco">"a partir de": a chave muda nesse instante (0 = já começa assim).</p>
+  </section>
+  <section>
+    <h2>Firmware (saídas da ESP32 e dos 74HC595)</h2>
+    <p class="fraco">A ESP32 não tem modelo SPICE: aqui você faz o papel do firmware, ligando cada saída.</p>
+    <div id="esp"></div>
+  </section>
+  <section>
+    <h2>Curto-circuito</h2>
+    <label><span class="t">Rede em curto com o chassi</span><input type="text" id="curtoRede" list="redes" placeholder="nenhum" style="width:150px"></label>
+    <datalist id="redes"></datalist>
+    <label><span class="t">a partir de (s)</span><input type="number" id="curtoT" step="0.01" value="0.1"></label>
+    <label><span class="t">resistência do curto (Ω)</span><input type="number" id="curtoR" step="0.01" value="0.01"></label>
+  </section>
+  <button id="rodar">Simular</button><span id="status"></span>
+</div>
+<div>
+  <section>
+    <h2>Curvas</h2>
+    <div class="chips" id="sel"></div>
+    <label style="justify-content:flex-start"><input type="text" id="busca" list="sinais" placeholder="adicionar sinal: V(ACC), I(Vi_U4)…" style="width:320px">
+      <button class="leve" id="add">adicionar</button></label>
+    <datalist id="sinais"></datalist>
+    <svg id="grafico"></svg>
+    <p class="fraco">V(rede) = tensão; I(Vi_Uxx) = corrente que sai da chave Uxx; I(BExx) = corrente da lâmpada Exx; V(tj_Uxx) = temperatura da chave (1 V = 1 °C).
+      Passe o mouse no gráfico para ler os valores.</p>
+  </section>
+  <div class="grade2">
+    <section><h2>Alimentações</h2><table id="trilhos"></table></section>
+    <section><h2>Fusíveis, PTCs e reguladores</h2><table id="protecoes"></table></section>
+  </div>
+  <section><h2>Chaves inteligentes (Infineon)</h2><table id="profets"></table></section>
+  <section><h2>Entradas da ESP32 (limite −0,3…3,6 V)</h2><table id="entradas"></table></section>
+  <section>
+    <h2>Esta rodada</h2>
+    <div id="arquivos" class="fraco">Nenhuma rodada ainda.</div>
+    <details><summary>Origem de cada modelo e o que ficou de fora</summary><div id="origem" class="fraco"></div></details>
+  </section>
+</div>
+</main>
+<script>
+const CHAVES = [
+  ["ignicao", "Chave de ignição", "liga"], ["corta", "Corta-corrente (desliga o CDI)", "liga"],
+  ["freio_d", "Freio dianteiro", "liga"], ["freio_t", "Freio traseiro", "liga"], ["buzina", "Botão da buzina", "liga"],
+  ["oleo", "Sensor do óleo (sem pressão)", "liga"], ["farol", "Seletor de farol", ["baixo", "alto"]],
+  ["seta", "Comando de seta", ["", "esq", "dir"]],
+];
+const ESP = [["SETA_TE_CTL","Seta traseira esquerda"],["SETA_TD_CTL","Seta traseira direita"],["FREIO_CTL","Luz de freio"],
+  ["FAN_CTL","Ventoinha"],["BUZ_CTL","Buzina"],["RES_CTL","Indicador de reserva"],["ALERTA_G","Luz de alerta"],
+  ["NEUTRO_G","Indicador de neutro"],["OLEO_G","Indicador de óleo"],["LED_ST","LED de estado"],
+  ["ESC0","Mostrador (ESC0)"],["ESC1","ESC1"],["ESC2","ESC2"],["ESC3","ESC3"],["ESC4","ESC4"],["ESC5","ESC5"],["ESC6","ESC6"],["ESC7","ESC7"]];
+let INFO = null, ULTIMA = null, SEL = ["V(BATp)", "V(ACC)", "V(FRENTE_12V)"];
+const $ = id => document.getElementById(id);
+const f = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d).replace(".", ",");
+
+function montar() {
+  $("chaves").innerHTML = CHAVES.map(([k, nome, op]) => {
+    const sel = Array.isArray(op) ? op.map(o => `<option value="${o}">${o || "desligado"}</option>`).join("")
+                                  : `<option value="0">desligado</option><option value="1">acionado</option>`;
+    return `<label><span class="t">${nome}</span><select id="ch_${k}">${sel}</select>
+            <span class="fraco">a partir de</span><input type="number" id="cht_${k}" step="0.05" value="0"></label>`;
+  }).join("");
+  $("esp").innerHTML = ESP.map(([k, nome]) => `<label><span class="t">${nome} <span class="fraco">${k}</span></span>
+      <select id="fw_${k}"><option value="0">desligado</option><option value="1">ligado</option><option value="p">piscando 1,5 Hz</option></select>
+      <span class="fraco">a partir de</span><input type="number" id="fwt_${k}" step="0.05" value="0"></label>`).join("");
+}
+
+function aplicar(c) {
+  $("vbat").value = c.vbat; $("tamb").value = c.tamb; $("tfim").value = c.tfim;
+  for (const [k, , op] of CHAVES) {
+    let v = c.chaves[k], t = 0;
+    if (Array.isArray(v)) { t = v[v.length - 1][0]; v = v[v.length - 1][1]; }
+    $("ch_" + k).value = v == null ? "" : String(v); $("cht_" + k).value = t;
+  }
+  for (const [k] of ESP) {
+    let v = c.esp[k] ?? 0, t = 0;
+    if (Array.isArray(v) && v[0] === "pisca") { t = v[1]; v = "p"; }
+    else if (Array.isArray(v)) { t = v[v.length - 1][0]; v = v[v.length - 1][1]; }
+    $("fw_" + k).value = String(v); $("fwt_" + k).value = t;
+  }
+  $("curtoRede").value = c.curto ? c.curto[0] : ""; if (c.curto) { $("curtoT").value = c.curto[1]; $("curtoR").value = c.curto[2]; }
+}
+
+function pedido() {
+  const chaves = {}, esp = {};
+  for (const [k, , op] of CHAVES) {
+    let v = $("ch_" + k).value, t = +$("cht_" + k).value;
+    if (!Array.isArray(op)) v = +v; else if (v === "") v = null;
+    if (t > 0 && !Array.isArray(op)) v = [[0, 1 - v], [t, v]];
+    chaves[k] = v;
+  }
+  for (const [k] of ESP) {
+    const v = $("fw_" + k).value, t = +$("fwt_" + k).value;
+    esp[k] = v === "p" ? ["pisca", t] : (t > 0 ? [[0, 0], [t, +v]] : +v);
+  }
+  const rede = $("curtoRede").value.trim();
+  return { descricao: $("preset").value, vbat: +$("vbat").value, tamb: +$("tamb").value, tfim: +$("tfim").value, chaves, esp,
+           curto: rede ? [rede, +$("curtoT").value, +$("curtoR").value] : null };
+}
+
+async function simular() {
+  $("rodar").disabled = true; const t0 = Date.now();
+  const tick = setInterval(() => $("status").textContent = `rodando no LTspice… ${Math.round((Date.now() - t0) / 1000)} s`, 1000);
+  try {
+    const r = await fetch("/api/simular", { method: "POST", body: JSON.stringify(pedido()) }).then(r => r.json());
+    if (r.erro) throw new Error(r.erro);
+    ULTIMA = r; mostrar(r); await desenhar();
+    $("status").textContent = `pronto em ${f(r.duracao, 0)} s` + (r.erros.length ? ` — ${r.erros.length} aviso(s) do LTspice` : "");
+  } catch (e) { $("status").innerHTML = `<span class="ruim">${e.message}</span>`; }
+  clearInterval(tick); $("rodar").disabled = false;
+}
+
+function mostrar(r) {
+  const nomes = {BATp:"Bateria (após o fusível)", t_IGN:"IGN (pós-chave de ignição)", ACC:"ACC (traseira)", FRENTE_12V:"Tronco para a frente",
+                 f_p12F:"+12 V da frente (após D201)", t_p5V:"+5 V", t_p3V3:"+3,3 V (ESP32)"};
+  $("trilhos").innerHTML = "<tr><th>rede</th><th>mín</th><th>máx</th></tr>" + Object.entries(r.trilhos).map(([k, [a, b]]) =>
+    `<tr><td>${nomes[k] || k}</td><td class="n">${f(a)} V</td><td class="n">${f(b)} V</td></tr>`).join("");
+  const prot = r.sensores.filter(s => ["fusivel","polyfuse","regulador","bateria","curto"].includes(s.tipo));
+  $("protecoes").innerHTML = "<tr><th></th><th>I máx</th><th>I no fim</th><th></th></tr>" + prot.map(s => {
+    let nota = "";
+    if (s.tipo === "polyfuse") nota = s.imed > 2 * s.lim ? `<span class="ruim">dispararia (> 2× ${f(s.lim)} A)</span>` : s.imed > s.lim ? `<span class="alerta">acima de ${f(s.lim)} A</span>` : `<span class="ok">ok (${f(s.lim)} A)</span>`;
+    if (s.tipo === "fusivel") nota = s.imax > s.lim ? `<span class="ruim">acima de ${s.lim} A</span>` : `<span class="ok">ok (${s.lim} A)</span>`;
+    if (s.tipo === "regulador") nota = s.imax > s.lim ? `<span class="ruim">acima de ${f(s.lim)} A</span>` : `<span class="ok">ok</span>`;
+    const nome = {bateria:"Bateria", curto:"Curto em " + s.lim}[s.tipo] || s.ref;
+    return `<tr><td>${nome}</td><td class="n">${f(s.imax)} A</td><td class="n">${f(s.imed, 3)} A</td><td>${nota}</td></tr>`;
+  }).join("");
+  const pf = r.sensores.filter(s => s.tipo === "profet");
+  $("profets").innerHTML = "<tr><th>chave</th><th>peça</th><th>alimenta</th><th>I máx</th><th>I no fim</th><th>Tj máx</th><th></th></tr>" + pf.map(s =>
+    `<tr><td><a href="#" onclick="addSinal('I(Vi_${s.ref})');return false">${s.ref}</a></td><td>${s.valor}</td><td>${s.saida}</td>
+     <td class="n">${f(s.imax)} A</td><td class="n">${f(s.imed)} A</td>
+     <td class="n ${s.tj > 150 ? "ruim" : s.tj > 120 ? "alerta" : ""}">${f(s.tj, 1)} °C</td>
+     <td><a href="#" onclick="addSinal('V(tj_${s.ref})');return false" class="fraco">temperatura</a></td></tr>`).join("");
+  const en = r.sensores.filter(s => s.tipo === "entrada_esp");
+  $("entradas").innerHTML = "<tr><th>pino</th><th>rede</th><th>mín</th><th>máx</th><th></th></tr>" + en.map(s => {
+    const ruim = s.vmin < -0.3 || s.vmax > 3.6;
+    return `<tr><td>${s.ref}</td><td>${s.lim}</td><td class="n">${f(s.vmin)} V</td><td class="n">${f(s.vmax)} V</td><td class="${ruim ? "ruim" : "ok"}">${ruim ? "fora do limite" : "ok"}</td></tr>`;
+  }).join("");
+  const base = r.net.split("/").pop().replace(".net", "");
+  $("arquivos").innerHTML = `Rodada <b>${r.id}</b> em ${f(r.duracao, 0)} s. Arquivos: <a href="/arquivo/${base}.net" target="_blank">netlist (.net)</a>
+     · <a href="/arquivo/${base}.log" target="_blank">log do LTspice</a>. No LTspice do navegador (porta 6080): File → Open →
+     <code>Z:\\r\\${r.net.replaceAll("/", "\\")}</code>` + (r.erros.length ? `<br><span class="alerta">Avisos: ${r.erros.slice(0, 5).join(" | ")}</span>` : "");
+  $("origem").innerHTML = Object.entries(r.origem).map(([t, refs]) => `<p><b>${t}</b>: ${refs.join(" ")}</p>`).join("") +
+    `<p><b>Fora da simulação</b>: ${Object.entries(r.fora).map(([k, v]) => `${k} (${v})`).join("; ")}</p>`;
+}
+
+function addSinal(s) { if (!SEL.includes(s)) SEL.push(s); desenhar(); }
+async function desenhar() {
+  $("sel").innerHTML = SEL.map((s, i) => `<span style="border-left:4px solid ${cor(i)}" onclick="SEL.splice(${i},1);desenhar()">${s}<b>×</b></span>`).join("");
+  if (!ULTIMA) return;
+  const r = await fetch("/api/curvas", { method: "POST", body: JSON.stringify({ id: ULTIMA.id, sinais: SEL }) }).then(r => r.json());
+  if (r.erro) { $("status").textContent = r.erro; return; }
+  $("sinais").innerHTML = r.todos.filter(n => !n.includes(":")).map(n => `<option value="${n}">`).join("");
+  grafico(r.sinais);
+}
+const cor = i => ["#1f5fbf","#c62828","#1a7f37","#b26a00","#7b3fbf","#00838f","#5d4037","#ad1457"][i % 8];
+
+function grafico(sinais) {
+  const svg = $("grafico"), W = svg.clientWidth, H = svg.clientHeight, m = {e:56, d:56, c:12, b:28};
+  const series = SEL.map((n, i) => [n, sinais[Object.keys(sinais).find(k => k.toLowerCase() === n.toLowerCase())], cor(i)]).filter(s => s[1]);
+  if (!series.length) { svg.innerHTML = `<text x="20" y="30" fill="#667085">Sem curvas: rode uma simulação e escolha sinais.</text>`; return; }
+  const tmax = Math.max(...series.map(s => s[1].t[s[1].t.length - 1]));
+  const grupo = n => n.startsWith("I(") ? "A" : n.toLowerCase().startsWith("v(tj_") ? "°C" : "V";
+  const eixos = {};
+  for (const [n, s] of series) { const g = grupo(n); const e = eixos[g] ??= [Infinity, -Infinity]; e[0] = Math.min(e[0], ...s.y); e[1] = Math.max(e[1], ...s.y); }
+  for (const g in eixos) { let [a, b] = eixos[g]; if (b - a < 1e-6) { a -= 1; b += 1; } const p = (b - a) * 0.08; eixos[g] = [a - p, b + p]; }
+  const lados = Object.keys(eixos); // primeiro eixo à esquerda, segundo à direita
+  const X = t => m.e + (W - m.e - m.d) * t / tmax, Y = (g, v) => { const [a, b] = eixos[g]; return H - m.b - (H - m.b - m.c) * (v - a) / (b - a); };
+  let h = "";
+  for (let k = 0; k <= 5; k++) { const t = tmax * k / 5; h += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.c}" y2="${H - m.b}" stroke="#eef0f3"/><text x="${X(t)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#667085">${f(t * 1000, 0)} ms</text>`; }
+  lados.slice(0, 2).forEach((g, j) => { const [a, b] = eixos[g]; for (let k = 0; k <= 4; k++) { const v = a + (b - a) * k / 4, y = Y(g, v);
+    h += (j === 0 ? `<line x1="${m.e}" x2="${W - m.d}" y1="${y}" y2="${y}" stroke="#eef0f3"/>` : "") +
+         `<text x="${j === 0 ? m.e - 6 : W - m.d + 6}" y="${y + 4}" font-size="11" text-anchor="${j === 0 ? "end" : "start"}" fill="#667085">${f(v, Math.abs(b - a) < 2 ? 3 : 1)} ${g}</text>`; } });
+  for (const [n, s, c] of series) { const g = grupo(n); h += `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${s.t.map((t, i) => X(t).toFixed(1) + "," + Y(g, s.y[i]).toFixed(1)).join(" ")}"/>`; }
+  h += `<line id="cursor" y1="${m.c}" y2="${H - m.b}" stroke="#999" stroke-dasharray="3,3" visibility="hidden"/><text id="leitura" x="${m.e + 6}" y="${m.c + 14}" font-size="12"></text>`;
+  svg.innerHTML = h;
+  svg.onmousemove = ev => {
+    const bx = svg.getBoundingClientRect(), x = ev.clientX - bx.left; if (x < m.e || x > W - m.d) return;
+    const t = (x - m.e) / (W - m.e - m.d) * tmax; const cur = $("cursor"); cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+    $("leitura").innerHTML = `<tspan>${f(t * 1000, 1)} ms</tspan>` + series.map(([n, s, c]) => { let i = s.t.findIndex(tt => tt >= t); if (i < 0) i = s.t.length - 1;
+      return `<tspan fill="${c}" dx="12">${n} = ${f(s.y[i], 3)}</tspan>`; }).join("");
+  };
+}
+
+$("add").onclick = () => { const s = $("busca").value.trim(); if (s) { addSinal(s); $("busca").value = ""; } };
+$("rodar").onclick = simular;
+$("preset").onchange = () => { const c = INFO.cenarios[$("preset").value]; aplicar(c); $("presetDesc").textContent = c.descricao; };
+(async () => {
+  montar();
+  INFO = await fetch("/api/info").then(r => r.json());
+  $("preset").innerHTML = Object.keys(INFO.cenarios).map(k => `<option>${k}</option>`).join("");
+  $("redes").innerHTML = INFO.redes.map(n => `<option value="${n}">`).join("");
+  $("preset").onchange(); desenhar();
+})();
+</script>
+</body>
+</html>
