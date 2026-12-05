@@ -20,7 +20,7 @@ Simulação dos circuitos analógicos (ngspice, valores tirados das tabelas das 
 |---|---|---|
 | Dados do chicote: conectores, pinos, redes e cores dos fios | `dados/chicote.json` | usado pelas duas etapas abaixo |
 | **1. Projeto (KiCad)**: chicote completo + as duas caixas (PCB), com verificação elétrica (ERC) do conjunto | `kicad/gerar_kicad.py` (tabela da PCB) + `dados/chicote.json` | `kicad/agrale.kicad_sch` (folhas `chicote.kicad_sch`, `caixa-traseira.kicad_sch` e `caixa-frente.kicad_sch`, esta gerada por `kicad/gerar_frente.py`; peças da frente na série 200) |
-| **1b. PCBs (KiCad)**: dois andares por caixa, 2 camadas (4 só se alguma placa não fechar o roteamento), disposição por blocos, roteamento e DRC | `kicad/gerar_pcb.py` e `kicad/rotear_pcb.py` | `kicad/agrale-baixo.kicad_pcb`, `kicad/agrale-cima.kicad_pcb`, `kicad/frente/frente-baixo.kicad_pcb` e `kicad/frente/frente-cima.kicad_pcb` |
+| **1b. PCBs (KiCad)**: traseira com dois andares de 4 camadas (GND por plano interno), frente com uma placa de 2 camadas; disposição por blocos, roteamento e DRC | `kicad/gerar_pcb.py` e `kicad/rotear_pcb.py` | `kicad/agrale-baixo.kicad_pcb`, `kicad/agrale-cima.kicad_pcb`, `kicad/frente/frente-baixo.kicad_pcb` e `kicad/frente/frente-cima.kicad_pcb` |
 | **1c. Fabricação**: Gerbers, furação, BOM e posicionamento SMT | `kicad/gerar_fabricacao.py` | `gerbers-e-furacao.zip`, `bom-jlcpcb.csv` e `cpl-jlcpcb.csv` em `kicad/fabricacao/{baixo,cima}` e `kicad/frente/fabricacao/{baixo,cima}` |
 | **1d. Orçamento JLCPCB**: placa + montagem + peças, por andar e em painel (tabela de preços da tscircuit, 2026-11-12) | `kicad/orcamento.py` (códigos LCSC de `kicad/pecas_lcsc.json`, procurados por `python3 kicad/buscar_lcsc.py`, preferindo peças basic) | `kicad/fabricacao/orcamento.md` |
 | **1d. Painel**: as 4 placas num só arquivo (canal fresado, abas com picote, moldura), para pedir como um projeto único | `kicad/gerar_painel.py` (`./ferramentas.sh python3 kicad/gerar_painel.py`, depois do `gerar.py`) | `kicad/painel/painel.kicad_pcb`, `gerbers-e-furacao.zip` e imagens |
@@ -30,9 +30,23 @@ Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
 ## Dois andares
 
-As quatro placas são de **2 camadas** (mais baratas, feitas por mais fabricantes): o gerador tenta 2 camadas em cada
-placa e só passa para 4 se o roteamento não fechar (`CAMADAS_TENTATIVAS` em `kicad/gerar_pcb.py`). A placa nua precisa de
-fábrica; a montagem (peças SMD numa face só de cada placa) pode ser feita em casa.
+**Camadas e cobre.** A caixa da frente é uma placa só, de **2 camadas** e cobre de 1 oz. Os dois andares da traseira são
+de **4 camadas** (sinal / plano de GND / sinal / sinal) com **cobre externo de 2 oz**: com 1 oz as trilhas da bateria
+(25 A) e da ignição (14,4 A) passavam muito do aquecimento admitido. Tudo é dimensionado a **14,4 V** (motor ligado,
+regulador-retificador carregando), não aos 12 V nominais. A placa nua precisa de fábrica; a montagem (peças SMD numa face
+só de cada placa) pode ser feita em casa.
+
+**Roteamento** (`kicad/rotear_pcb.py`, Freerouting num contêiner):
+
+- Nas placas de 4 camadas o GND não é roteado: cada pad SMD de GND ganha uma via curta até o plano da primeira camada
+  interna, que nenhuma trilha usa. No andar de cima eram 85 dos 395 pads, e era o que deixava ligações sem rota.
+- As trilhas de potência ficam nas faces de fora, com a largura que a corrente pede (até 3 mm) e prioridade sobre os
+  sinais. O que faltar de largura vira área de cobre da própria rede; a bateria tem uma faixa larga do J3 até as chaves
+  U3/U6, que ficam viradas com a ponta sem pinos (pad exposto = VS) para o J3.
+- Disposição: entre as de área parecida, o gerador ordena pelo comprimento das ligações (pesado pela corrente) e faz uma
+  rota rápida (40 passadas, sem otimizador) das melhores; a rota completa fica só para a vencedora.
+- Conferência de corrente (`kicad/correntes.py`): trilhas, vias e áreas de cobre (malha de 0,5 mm) como rede de
+  resistores, aquecimento pelo IPC-2221, junção das chaves.
 
 Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100 × 100 mm):
 
