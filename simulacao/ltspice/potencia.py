@@ -58,6 +58,9 @@ LAMPADAS = [  # (trecho do nome, potência nominal em W): o esquema não guarda 
     ("Ind.", 1.7), ("Iluminação do painel", 1.7), ("Farol", 35), ("Seta", 10), ("Luz de freio", 21),
     ("Lanterna", 5), ("Luz de placa", 5), ("Luz de posição", 5),
 ]
+# comprimento estimado dos fios do chicote (m): caixa traseira sob o banco, caixa da frente atrás do farol
+FIO_M = {"_traseira": 0.8, "_frente": 0.5, "_tronco": 1.5, "COOLER": 1.3, "BUZINA": 1.5, "BAT+": 0.5, "BAT_DIR": 0.3}
+RHO_FIO = 1.72e-8   # Ω·m (cobre)
 IGNORADOS = {  # componentes do chicote/placa sem modelo: ficam de fora, com o motivo
     "Agrale:Caixa_Bobina_de_fa_sca": "ignição", "Agrale:Caixa_CDI": "ignição", "Agrale:Caixa_Estator": "ignição",
     "Agrale:Caixa_Vela": "ignição", "Agrale:Caixa_Regulador_retificador": "carga da bateria (motor ligado = VBAT maior)",
@@ -77,7 +80,8 @@ BASE = dict(vbat=12.8, tamb=25, tfim=0.6, chaves=dict(ignicao=1, corta=0, freio_
 CENARIOS = {
     "andando": dict(descricao="Moto ligada: farol baixo, seta esquerda piscando, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
                     chaves=dict(seta="esq", freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]),
-                    esp=dict(SETA_TE_CTL=("pisca", 0.02), FREIO_CTL=[(0, 0), (0.30, 1)], FAN_CTL=1, BUZ_CTL=[(0, 0), (0.45, 1)])),
+                    esp=dict(SETA_TE_CTL="segue:ENT_SETA_E", SETA_TD_CTL="segue:ENT_SETA_D", FREIO_CTL="segue:ENT_FREIO_D",
+                             FAN_CTL=1, BUZ_CTL="segue:ENT_BUZINA")),
     "tudo_ligado": dict(descricao="Pior caso de consumo: farol alto, freio, as duas setas acesas, buzina e ventoinha juntas, 14,4 V",
                         vbat=14.4, chaves=dict(farol="alto", freio_d=1, buzina=1, seta="esq"),
                         esp=dict(SETA_TE_CTL=1, SETA_TD_CTL=1, FREIO_CTL=1, FAN_CTL=1, BUZ_CTL=1)),
@@ -86,11 +90,14 @@ CENARIOS = {
     "desligada": dict(descricao="Chave desligada: consumo em repouso (fuga) puxado da bateria",
                       chaves=dict(ignicao=0), tfim=0.2),
 }
+# variante "seletiva": setas, freio, buzina e a fonte lógica no IGN (U3) em vez do ACC (U22); U23 vira BTS7004
+SELETIVA = dict(religar={**{u: {"ACC": "/Caixa traseira (PCB)/IGN"} for u in ("U4", "U5", "U7", "U14", "D1")}},
+                trocar={"U23": "BTS7004-1EPP"})
 for _rede, _ctl in [("SETA_TE", dict(SETA_TE_CTL=1)), ("LUZ_FREIO", dict(FREIO_CTL=1)), ("COOLER", dict(FAN_CTL=1)),
                     ("BUZINA", dict(BUZ_CTL=1)), ("ACC", {}), ("FRENTE_12V", {}), ("FAROL_BAIXO", {}), ("SETA_E", {}),
                     ("IGN", {})]:
     CENARIOS["curto_" + _rede] = dict(descricao=f"Curto de {_rede} com o chassi aos 0,10 s (10 mΩ): quem protege e em quanto tempo?",
-                                      esp=dict(_ctl, FAN_CTL=1), curto=(_rede, 0.10, 0.01), tfim=0.5,
+                                      esp=dict(_ctl, FAN_CTL=1), curto=(_rede, 0.10, 0.01), tfim=0.3,
                                       chaves=dict(seta="esq" if _rede == "SETA_E" else None))
 
 
@@ -166,7 +173,51 @@ class Gerador:
         self.nos, self.sensores, self.chaves_usadas = set(), [], set()
 
     def n(self, rede):
-        x = no(rede); self.nos.add(x); return x
+        # variante de projeto em teste: {"ref": {"rede antiga": "rede nova"}} (antes de mudar o KiCad)
+        rede = self.cen.get("religar", {}).get(self.ref_atual, {}).get(rede, rede)
+        x = self.fio_no.get((self.ref_atual, rede)) or no(rede)
+        self.nos.add(x); return x
+
+    def chicote(self):
+        """Fios do chicote: cada rede do chicote.json que liga grupos diferentes (placa traseira, placa da frente,
+        peças do chicote) vira R + L entre eles, pela bitola dos dados e um comprimento estimado (o chicote.json não
+        guarda comprimentos). O retorno pelo terra/chassi fica ideal."""
+        self.fio_no, self.ref_atual = {}, None
+        try:
+            dados = json.load(open(os.path.join(REPO, "dados", "chicote.json"), encoding="utf-8"))
+        except OSError:
+            return
+        def grupo(ref):
+            if ref.startswith("E"):
+                return "h"
+            if ref.startswith(("J", "P", "X_")):
+                return None
+            num = int(re.sub(r"\D", "", ref) or 0)
+            return "f" if num >= 200 else "r"
+        for rede, r in dados["redes"].items():
+            b = r.get("bitola")
+            if rede == "GND" or not isinstance(b, (int, float)):
+                continue
+            membros = {}
+            for ref, c in self.c.items():
+                for nome_rede in c["pinos"].values():
+                    if nome_rede == rede and grupo(ref):
+                        membros.setdefault(grupo(ref), set()).add(ref)
+            if len(membros) < 2:
+                continue
+            base = "r" if "r" in membros else "f"
+            for gr, refs in membros.items():
+                if gr == base:
+                    continue
+                comp = FIO_M.get(rede, FIO_M["_tronco"] if gr == "f" else FIO_M["_frente"] if base == "f" else FIO_M["_traseira"])
+                sec = r.get("bitola_tronco", b) if gr == "f" else b
+                novo = f"{no(rede)}_{'fr' if gr == 'f' else 'ch'}"
+                for ref in refs:
+                    self.fio_no[(ref, rede)] = novo
+                self.nos.update([novo, f"w_{novo}"])
+                self.L(f"Rfio_{novo} {no(rede)} w_{novo} {fmt(RHO_FIO * comp / (sec * 1e-6))}")
+                self.L(f"Lfio_{novo} w_{novo} {novo} {fmt(comp * 0.8e-6)} Rpar=20")   # perdas do fio (amortece)
+                self.fios.append((rede, gr, comp, sec))
 
     def L(self, s):
         self.linhas.append(s)
@@ -175,6 +226,7 @@ class Gerador:
         self.origem.setdefault(txt, []).append(chave)
 
     def por_nome(self, ref):
+        self.ref_atual = ref
         c = self.c[ref]
         return {c["nomes"].get(p, p): self.n(r) for p, r in c["pinos"].items()}
 
@@ -202,8 +254,11 @@ class Gerador:
     def gerar(self):
         cen, ch = self.cen, self.cen["chaves"]
         self.modelos.add(".model CHAVE SW(Ron=5m Roff=100Meg Vt=.5 Vh=-.1)")
+        self.fios = []
+        self.chicote()
         for ref in sorted(self.c, key=lambda r: (re.sub(r"\d", "", r), int(re.sub(r"\D", "", r) or 0))):
             c = self.c[ref]; lib, v = c["lib"], c["valor"]
+            self.ref_atual = ref
             P = c["pinos"]
             if not P:
                 continue
@@ -280,6 +335,7 @@ class Gerador:
                     self.L(f"M{ref} {nm['D']} {nm['G']} {nm['S']} {nm['S']} {mod}")
                 self.org(ref, "MOSFET genérico (VDMOS) com Vth, Rds(on) e capacitâncias do datasheet")
             elif lib.startswith("Agrale:BT"):
+                v = self.cen.get("trocar", {}).get(ref, v)
                 sub, arq, ordem, tem_term = PROFET[v]
                 self.libs.add(arq)
                 pinos = dict(nm)
@@ -368,11 +424,16 @@ class Gerador:
                 self.fora[ref] = f"sem tradução ({lib})"
         if cen.get("curto"):
             rede, t, r = cen["curto"]
-            todos = {no(x) for c in self.c.values() for x in c["pinos"].values()}
-            alvo = next((x for x in (rede, "t_" + rede, "f_" + rede) if x in todos), None)
+            # o curto fica na ponta do fio (na peça), se a rede for do chicote: é onde um fio costuma encostar no chassi;
+            # para curto no conector da caixa, peça a rede pelo nome exato com "!" no fim (ex.: "SETA_TE!")
+            todos = {no(x) for c in self.c.values() for x in c["pinos"].values()} | self.nos
+            if rede.endswith("!"):
+                alvo = rede[:-1] if rede[:-1] in todos else None
+            else:
+                alvo = next((x for x in (rede + "_ch", rede + "_fr", rede, "t_" + rede, "f_" + rede) if x in todos), None)
             assert alvo, rede
             # 1 µH ≈ 1 m de fio do chicote até o ponto do curto (sem isso a corrente sobe num passo só, o que não existe)
-            self.L(f"Scurto {alvo} k_curto ctl_curto 0 CURTO\nLcurto k_curto 0 1u\nVctl_curto ctl_curto 0 PWL(0 0 {fmt(t)} 0 {fmt(t + 1e-6)} 1)")
+            self.L(f"Scurto {alvo} k_curto ctl_curto 0 CURTO\nLcurto k_curto 0 1u Rpar=20\nVctl_curto ctl_curto 0 PWL(0 0 {fmt(t)} 0 {fmt(t + 1e-6)} 1)")
             self.modelos.add(f".model CURTO SW(Ron={fmt(r)} Roff=100Meg Vt=.5)")
             self.sensores.append(("curto", "curto", "I(Lcurto)", rede))
         return self
@@ -394,6 +455,12 @@ class Gerador:
     def saida_firmware(self, nome, rede, vcc):
         rede_nome = rede[2:] if rede[:2] in ("t_", "f_") else rede
         v = self.cen["esp"].get(rede_nome, 0)
+        if isinstance(v, str) and v.startswith("segue:"):
+            # regra do firmware (domain/signaling.rs): a saída copia uma entrada ativa em 0 (ex.: a seta traseira segue
+            # a dianteira, que pisca pelo NE555 da frente); o atraso do ciclo do firmware (~10 ms) fica de fora
+            ent = self.n("/Caixa traseira (PCB)/" + v.split(":", 1)[1])
+            self.L(f"Bfw_{nome} bw_{nome} 0 V=V({vcc})*0.5*(1-tanh((V({ent})-1.65)*20))\nRfw_{nome} bw_{nome} {rede} 50")
+            return
         self.L(f"Vfw_{nome} fw_{nome} 0 {self.onda(v)}")
         self.L(f"Bfw_{nome} bw_{nome} 0 V=V(fw_{nome})*V({vcc})\nRfw_{nome} bw_{nome} {rede} 50")
 
@@ -404,6 +471,9 @@ class Gerador:
                "* Origem dos modelos:"]
         for txt, refs in sorted(self.origem.items(), key=lambda kv: -len(kv[1])):
             cab.append(f"*   {txt}: " + " ".join(refs))
+        if self.fios:
+            cab.append("* Fios do chicote (R + 0,8 µH/m, comprimento estimado): " + "; ".join(
+                f"{r} {'tronco' if g == 'f' else 'até as peças'} {c} m {sec} mm²" for r, g, c, sec in self.fios))
         if self.fora:
             cab.append("* Fora da simulação: " + "; ".join(f"{r} ({m})" for r, m in sorted(self.fora.items())))
         corpo = [f".lib {('../modelos-infineon/' + a) if a.endswith('_encrypted.lib') else a}" for a in sorted(self.libs)]
@@ -503,6 +573,10 @@ def relatorio(nome, res, erros, g):
             if t == "entrada_esp"]
     ruins = [f for f in fora if f[2] is not None and (f[2] < -0.3 or f[3] > 3.6)]
     print(f"  entradas da ESP32: {len(fora)} medidas, {len(ruins)} fora de −0,3…3,6 V" + "".join(f"\n    {r[0]} {r[1]}: {r[2]:.2f}…{r[3]:.2f} V" for r in ruins))
+
+
+for _k in [k for k in CENARIOS if k.startswith("curto_")] + ["andando", "tudo_ligado"]:
+    CENARIOS[_k + "+sel"] = dict(CENARIOS[_k], **SELETIVA, descricao=CENARIOS[_k]["descricao"] + " [variante seletiva]")
 
 
 def main(args):

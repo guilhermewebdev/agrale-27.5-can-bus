@@ -108,6 +108,7 @@ const ESP = [["SETA_TE_CTL","Seta traseira esquerda"],["SETA_TD_CTL","Seta trase
   ["FAN_CTL","Ventoinha"],["BUZ_CTL","Buzina"],["RES_CTL","Indicador de reserva"],["ALERTA_G","Luz de alerta"],
   ["NEUTRO_G","Indicador de neutro"],["OLEO_G","Indicador de óleo"],["LED_ST","LED de estado"],
   ["ESC0","Mostrador (ESC0)"],["ESC1","ESC1"],["ESC2","ESC2"],["ESC3","ESC3"],["ESC4","ESC4"],["ESC5","ESC5"],["ESC6","ESC6"],["ESC7","ESC7"]];
+const SEGUE = {SETA_TE_CTL:"ENT_SETA_E", SETA_TD_CTL:"ENT_SETA_D", FREIO_CTL:"ENT_FREIO_D", BUZ_CTL:"ENT_BUZINA"};
 let INFO = null, ULTIMA = null, SEL = ["V(BATp)", "V(ACC)", "V(FRENTE_12V)"];
 const $ = id => document.getElementById(id);
 const f = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toFixed(d).replace(".", ",");
@@ -120,7 +121,7 @@ function montar() {
             <span class="fraco">a partir de</span><input type="number" id="cht_${k}" step="0.05" value="0"></label>`;
   }).join("");
   $("esp").innerHTML = ESP.map(([k, nome]) => `<label><span class="t">${nome} <span class="fraco">${k}</span></span>
-      <select id="fw_${k}"><option value="0">desligado</option><option value="1">ligado</option><option value="p">piscando 1,5 Hz</option></select>
+      <select id="fw_${k}"><option value="0">desligado</option><option value="1">ligado</option><option value="p">piscando 1,5 Hz</option>${SEGUE[k] ? `<option value="s">como o firmware (segue ${SEGUE[k]})</option>` : ""}</select>
       <span class="fraco">a partir de</span><input type="number" id="fwt_${k}" step="0.05" value="0"></label>`).join("");
 }
 
@@ -133,7 +134,8 @@ function aplicar(c) {
   }
   for (const [k] of ESP) {
     let v = c.esp[k] ?? 0, t = 0;
-    if (Array.isArray(v) && v[0] === "pisca") { t = v[1]; v = "p"; }
+    if (typeof v === "string" && v.startsWith("segue:")) v = "s";
+    else if (Array.isArray(v) && v[0] === "pisca") { t = v[1]; v = "p"; }
     else if (Array.isArray(v)) { t = v[v.length - 1][0]; v = v[v.length - 1][1]; }
     $("fw_" + k).value = String(v); $("fwt_" + k).value = t;
   }
@@ -150,7 +152,7 @@ function pedido() {
   }
   for (const [k] of ESP) {
     const v = $("fw_" + k).value, t = +$("fwt_" + k).value;
-    esp[k] = v === "p" ? ["pisca", t] : (t > 0 ? [[0, 0], [t, +v]] : +v);
+    esp[k] = v === "s" ? "segue:" + SEGUE[k] : v === "p" ? ["pisca", t] : (t > 0 ? [[0, 0], [t, +v]] : +v);
   }
   const rede = $("curtoRede").value.trim();
   return { descricao: $("preset").value, vbat: +$("vbat").value, tamb: +$("tamb").value, tfim: +$("tfim").value, chaves, esp,
@@ -161,7 +163,7 @@ async function simular() {
   $("rodar").disabled = true; const t0 = Date.now();
   const tick = setInterval(() => $("status").textContent = `rodando no LTspice… ${Math.round((Date.now() - t0) / 1000)} s`, 1000);
   try {
-    const r = await fetch("/api/simular", { method: "POST", body: JSON.stringify(pedido()) }).then(r => r.json());
+    const r = await fetch("api/simular", { method: "POST", body: JSON.stringify(pedido()) }).then(r => r.json());
     if (r.erro) throw new Error(r.erro);
     ULTIMA = r; mostrar(r); await desenhar();
     $("status").textContent = `pronto em ${f(r.duracao, 0)} s` + (r.erros.length ? ` — ${r.erros.length} aviso(s) do LTspice` : "");
@@ -195,8 +197,8 @@ function mostrar(r) {
     return `<tr><td>${s.ref}</td><td>${s.lim}</td><td class="n">${f(s.vmin)} V</td><td class="n">${f(s.vmax)} V</td><td class="${ruim ? "ruim" : "ok"}">${ruim ? "fora do limite" : "ok"}</td></tr>`;
   }).join("");
   const base = r.net.split("/").pop().replace(".net", "");
-  $("arquivos").innerHTML = `Rodada <b>${r.id}</b> em ${f(r.duracao, 0)} s. Arquivos: <a href="/arquivo/${base}.net" target="_blank">netlist (.net)</a>
-     · <a href="/arquivo/${base}.log" target="_blank">log do LTspice</a>. No LTspice do navegador (porta 6080): File → Open →
+  $("arquivos").innerHTML = `Rodada <b>${r.id}</b> em ${f(r.duracao, 0)} s. Arquivos: <a href="arquivo/${base}.net" target="_blank">netlist (.net)</a>
+     · <a href="arquivo/${base}.log" target="_blank">log do LTspice</a>. No LTspice do navegador (porta 6080): File → Open →
      <code>Z:\\r\\${r.net.replaceAll("/", "\\")}</code>` + (r.erros.length ? `<br><span class="alerta">Avisos: ${r.erros.slice(0, 5).join(" | ")}</span>` : "");
   $("origem").innerHTML = Object.entries(r.origem).map(([t, refs]) => `<p><b>${t}</b>: ${refs.join(" ")}</p>`).join("") +
     `<p><b>Fora da simulação</b>: ${Object.entries(r.fora).map(([k, v]) => `${k} (${v})`).join("; ")}</p>`;
@@ -206,7 +208,7 @@ function addSinal(s) { if (!SEL.includes(s)) SEL.push(s); desenhar(); }
 async function desenhar() {
   $("sel").innerHTML = SEL.map((s, i) => `<span style="border-left:4px solid ${cor(i)}" onclick="SEL.splice(${i},1);desenhar()">${s}<b>×</b></span>`).join("");
   if (!ULTIMA) return;
-  const r = await fetch("/api/curvas", { method: "POST", body: JSON.stringify({ id: ULTIMA.id, sinais: SEL }) }).then(r => r.json());
+  const r = await fetch("api/curvas", { method: "POST", body: JSON.stringify({ id: ULTIMA.id, sinais: SEL }) }).then(r => r.json());
   if (r.erro) { $("status").textContent = r.erro; return; }
   $("sinais").innerHTML = r.todos.filter(n => !n.includes(":")).map(n => `<option value="${n}">`).join("");
   grafico(r.sinais);
@@ -245,7 +247,7 @@ $("rodar").onclick = simular;
 $("preset").onchange = () => { const c = INFO.cenarios[$("preset").value]; aplicar(c); $("presetDesc").textContent = c.descricao; };
 (async () => {
   montar();
-  INFO = await fetch("/api/info").then(r => r.json());
+  INFO = await fetch("api/info").then(r => r.json());
   $("preset").innerHTML = Object.keys(INFO.cenarios).map(k => `<option>${k}</option>`).join("");
   $("redes").innerHTML = INFO.redes.map(n => `<option value="${n}">`).join("");
   $("preset").onchange(); desenhar();

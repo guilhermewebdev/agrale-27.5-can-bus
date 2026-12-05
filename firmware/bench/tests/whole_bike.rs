@@ -54,6 +54,17 @@ fn whole_network_is_modeled() {
 }
 
 #[test]
+fn every_gpio_the_firmware_uses_is_wired_on_the_board() {
+    // the ESP32 adapter talks to these pins; each must reach a net of the rear box table (which verificar.py checks
+    // against the KiCad netlist), otherwise the firmware would drive or read a pin that goes nowhere
+    let b = Bench::new();
+    for g in ["GPIO1", "GPIO2", "GPIO4", "GPIO5", "GPIO8", "GPIO9", "GPIO10", "GPIO13", "GPIO14",
+              "GPIO15", "GPIO16", "GPIO17", "GPIO18", "GPIO21", "GPIO39", "GPIO40"] {
+        assert!(b.topo.esp32.gpio.contains_key(g), "{g} is used by the firmware but not wired on the board");
+    }
+}
+
+#[test]
 fn key_off_nothing_lights_and_battery_barely_drains() {
     let mut b = Bench::new();
     b.run(1_000);
@@ -105,8 +116,8 @@ fn front_and_rear_turn_signals_flash_together() {
         assert!(!b.is_on("Seta dianteira direita") && !b.is_on("Seta traseira direita"));
     });
     assert!((13..=17).contains(&front_rises), "{front_rises} flashes in 10 s (expected ~15, 90 per minute)");
-    // the rear follows the front with up to one firmware cycle of delay
-    assert!(together as f64 / steps as f64 > 0.9, "sync {together}/{steps}");
+    // the rear is driven in hardware by the front turn signal output: same instant, every step
+    assert_eq!(together, steps, "front and rear must flash simultaneously ({together}/{steps})");
     assert!(flashes(&mut b, "Ind. seta esquerda", 4_000) >= 5, "dashboard indicator flashes too");
 }
 

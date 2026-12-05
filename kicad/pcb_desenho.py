@@ -119,6 +119,8 @@ def chave(D, u, xc, yc, rin, rpd, rden, rg, cv):
     D.por(rden, "2", xc - 12.7, yc, rot=90)
     D.fio(f"{rden}.2", f"{u}.3")
     E(f"{rden}.1")
+    if D.c[rden]["pinos"]["1"] == D.c[u]["pinos"]["2"]:   # DEN ligado ao IN (setas): nomeia o fio do IN também
+        E((xc - 11.43, yc - 2.54), 2.54, rede=D.c[u]["pinos"]["2"], direcao=(0, -1))
     if D.c[u]["pinos"]["4"]:
         E(f"{u}.4", 5.08)
     else:
@@ -202,7 +204,7 @@ def desenhar(pcb, globais):
     for f in ("F7",):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
     # ======================= Alimentação
-    D.por("D1", "2", 213.36, 50.8, my=True)        # ACC -> D1 -> +12F
+    D.por("D1", "2", 213.36, 50.8, my=True)        # IGN -> D1 -> +12F
     E("D1.2")
     ci(D, "U1", "5", 254.0, 50.8)
     em_linha(D, ("R66", "C65", "L1", "D21"), 139.7, 309.88)   # peças da fonte (U1) no espaço livre do bloco da ESP32
@@ -311,10 +313,10 @@ def desenhar(pcb, globais):
     # ======================= Chaves automotivas PROFET+2 (uma por linha)
     xc = 497.84
     for k, args in enumerate((("U3", "R105", "R106", "R110", "R100", "C80"),
-                              ("U4", "R107", None, "R111", "R101", "C81"),
+                              ("U4", "R107", "R108", "R111", "R101", "C81"),
                               ("U5", "R109", None, "R112", "R102", "C82"),
                               ("U6", "R113", None, "R114", "R103", "C83"),
-                              ("U7", "R115", None, "R116", "R104", "C84"))):
+                              ("U7", "R115", "R119", "R116", "R104", "C84"))):
         chave(D, args[0], xc, 55.88 + 50.8 * k, *args[1:])
     E("U6.5", 5.08); D.nc("U6.6"); D.nc("U6.7")          # U6 é Wire Guard: curva I²t (R88), OCT e IDL abertos
     E("U6.1", 2.54, direcao=(1, 0))

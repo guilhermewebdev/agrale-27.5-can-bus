@@ -58,11 +58,12 @@ TRASEIRA = {
     "SETA_TD":    ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W")}),
     "LUZ_FREIO":  ("U5", {"J1.5": carga(1.75, nome="luz de freio 21 W")}),
     "BUZINA":     ("U14", {"J2.3": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
-    "ACC":        ("U22", {"U4": "SETA_TE", "U7": "SETA_TD", "U5": "LUZ_FREIO", "U14": "BUZINA",
-                           "J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
+    "ACC":        ("U22", {"J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
     "FRENTE_12V": ("U23", {"J2.1": "@FRENTE"}),
-    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V"}),
-    "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX"), "D1": carga(0.2, nome="fonte de 5 V e lógica")}),
+    # setas, freio, buzina e a lógica no IGN (seletividade: um curto nelas não trava a Wire Guard do ACC)
+    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V", "U4": "SETA_TE", "U7": "SETA_TD", "U5": "LUZ_FREIO",
+                          "U14": "BUZINA", "D1": carga(0.2, nome="fonte de 5 V e lógica")}),
+    "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX")}),
 }
 CHAVES = {"U3": "BTS7004-1EPP", "U4": "BTS7008-1EPP", "U5": "BTS7008-1EPP", "U7": "BTS7008-1EPP", "U14": "BTS7008-1EPP",
           "U6": "BTG7007A-1EPW", "U22": "BTG7007A-1EPW", "U23": "BTG7007A-1EPW",

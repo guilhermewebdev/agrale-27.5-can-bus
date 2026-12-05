@@ -338,7 +338,7 @@ comp("R87", "Device:R", "10k", 0, 0, {"1": "WG_IN", "2": "GND"})        # e baix
 comp("R89", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U22_IN"})
 comp("R79", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U23_IN"})
 comp("F7", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})   # AUX (presença, botão de ignição)
-comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "ACC"})
+comp("D1", "Device:D", "1N4007", 218.44, 50.8, {"1": "+12F", "2": "IGN"})   # lógica no IGN: um curto no ACC não derruba o ESP32
 comp("D3", "Device:D_TVS", "SMBJ18A", 218.44, 76.2, {"1": "+12F", "2": "GND"})
 comp("C1", "Device:C_Polarized", "220µF 50V SMD automotivo", 248.92, 76.2, {"1": "+12F", "2": "GND"})
 comp("C2", "Device:C_Polarized", "220µF 50V SMD automotivo", 0, 0, {"1": "+12F", "2": "GND"})   # 2 × 220 µF em paralelo (SMD 10 mm, menos massa por peça)
@@ -353,19 +353,25 @@ profet("U3", "BTS7004-1EPP", "BAT+", "IGN", "U3_IN", "U3_DEN", None, "R100", "C8
 comp("R105", "Device:R", "10k", 0, 0, {"1": "CHAVE", "2": "U3_IN"})
 comp("R106", "Device:R", "4.7k", 0, 0, {"1": "U3_IN", "2": "GND"})
 comp("R110", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U3_DEN"})
-# setas traseiras: o ESP32 de trás pisca junto com a frente (mensagem da rede a cada troca).
-# DEN ligado com o IN: só a seta acesa responde no IS, então as duas dividem o mesmo resistor de leitura
-profet("U4", "BTS7008-1EPP", "ACC", "SETA_TE", "U4_IN", "U4_DEN", "SETA_IS", "R101", "C81")
-comp("R107", "Device:R", "4.7k", 0, 0, {"1": "SETA_TE_CTL", "2": "U4_IN"})
-comp("R111", "Device:R", "4.7k", 0, 0, {"1": "SETA_TE_CTL", "2": "U4_DEN"})
-profet("U7", "BTS7008-1EPP", "ACC", "SETA_TD", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
-comp("R115", "Device:R", "4.7k", 0, 0, {"1": "SETA_TD_CTL", "2": "U7_IN"})
-comp("R116", "Device:R", "4.7k", 0, 0, {"1": "SETA_TD_CTL", "2": "U7_DEN"})
+# setas traseiras: piscam pelo mesmo sinal da seta dianteira (a saída da frente, que o NE555 de lá pisca, chega pelo
+# J15): divisor 22k/10k direto no IN, sem passar pelo firmware. As quatro setas acendem juntas (atraso de µs) e a
+# traseira funciona mesmo com o ESP32 desligado. O ESP32 só lê (painel, lâmpada queimada pelo IS).
+# DEN ligado com o IN: só a seta acesa responde no IS, então as duas dividem o mesmo resistor de leitura.
+# Alimentadas pelo IGN (U3), não pelo ACC: o pico de curto de uma BTS7008 (~90 A) passa do limite da Wire Guard do
+# ACC (61–84 A) e a travaria, apagando luz de freio, lanterna e o ESP32 (simulacao/ltspice, cenário curto_SETA_TE).
+profet("U4", "BTS7008-1EPP", "IGN", "SETA_TE", "U4_IN", "U4_DEN", "SETA_IS", "R101", "C81")
+comp("R107", "Device:R", "22k", 0, 0, {"1": "SETA_E", "2": "U4_IN"})
+comp("R108", "Device:R", "10k", 0, 0, {"1": "U4_IN", "2": "GND"})        # 12–14,4 V -> 3,8–4,5 V no IN
+comp("R111", "Device:R", "1k", 0, 0, {"1": "U4_IN", "2": "U4_DEN"})
+profet("U7", "BTS7008-1EPP", "IGN", "SETA_TD", "U7_IN", "U7_DEN", "SETA_IS", "R104", "C84")
+comp("R115", "Device:R", "22k", 0, 0, {"1": "SETA_D", "2": "U7_IN"})
+comp("R119", "Device:R", "10k", 0, 0, {"1": "U7_IN", "2": "GND"})
+comp("R116", "Device:R", "1k", 0, 0, {"1": "U7_IN", "2": "U7_DEN"})
 comp("R117", "Device:R", "10k", 0, 0, {"1": "SETA_IS", "2": "GND"})               # RSENSE
 comp("R118", "Device:R", "4.7k", 0, 0, {"1": "SETA_IS", "2": "SETA_SENSE"})       # RIS_PROT
 comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+3V3", "2": "SETA_SENSE"})  # grampo do ADC
 # luz de freio pelo manete (entrada Q54, pelo J15); o pedal traseiro liga a lâmpada direto, sem eletrônica
-profet("U5", "BTS7008-1EPP", "ACC", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102", "C82")
+profet("U5", "BTS7008-1EPP", "IGN", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102", "C82")
 comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
 comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
 # ventoinha (PWM do ESP32)
@@ -433,7 +439,7 @@ PCB.entrada(("R156", "R157", "R158", "R159", "Q54"), "FREIO_D", "ENT_FREIO_D", "
 PCB.entrada(("R160", "R161", "R162", "R163", "Q55"), "SW_BUZINA", "ENT_BUZINA", "ACC", False)
 ENTRADAS, ENTRADAS_EQUIVALENTES = PCB.agrupar_entradas((140, 144, 148, 152, 156, 160))
 # buzina (no quadro, junto do mostrador): o botão do punho chega pelo J15 (Q55); chave automotiva no ACC
-profet("U14", "BTS7008-1EPP", "ACC", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
+profet("U14", "BTS7008-1EPP", "IGN", "BUZINA", "U14_IN", "U14_DEN", None, "R190", "C190")
 comp("R191", "Device:R", "4.7k", 0, 0, {"1": "BUZ_CTL", "2": "U14_IN"})
 comp("R192", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U14_DEN"})
 # mostrador de combustível (na aba do tanque): sensor virtual 0–190 Ω, escada de 8 degraus; dois 74HC595 em cadeia (3 pinos):
@@ -473,10 +479,11 @@ for f_, net in (("F31", "IND_OLEO"), ("F32", "IND_NEUTRO"), ("F33", "IND_ALERTA"
 comp("R48", "Device:R", "100k", 0, 0, {"1": "OLEO_G", "2": "GND"})
 comp("R49", "Device:R", "100k", 0, 0, {"1": "NEUTRO_G", "2": "GND"})
 comp("R50", "Device:R", "100k", 0, 0, {"1": "ALERTA_G", "2": "GND"})
-# ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres
+# ESP32-S3: leituras analógicas no ADC1 (GPIO1–10); GPIO3/45/46 (configuração da partida) e 19/20 (USB) livres;
+# GPIO11/12 livres desde que as setas traseiras piscam pelo sinal da frente, por hardware
 _ESP = {"GPIO1": "ADC_NTC", "GPIO2": "ADC_COMB", "GPIO4": "NTC_RAW", "GPIO5": "ADC_VBAT", "GPIO6": "SETA_SENSE",
-        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO", "GPIO11": "SETA_TE_CTL",
-        "GPIO12": "SETA_TD_CTL", "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
+        "GPIO7": "TEMP_CAIXA", "GPIO8": "ENT_ESTATOR", "GPIO9": "ENT_NEUTRO", "GPIO10": "ENT_OLEO",
+        "GPIO13": "FREIO_CTL", "GPIO14": "FAN_CTL", "GPIO15": "ENT_SETA_E", "GPIO16": "ENT_SETA_D",
         "GPIO17": "SR_DADOS", "GPIO18": "SR_CLK", "GPIO21": "SR_LATCH", "GPIO39": "ENT_FREIO_D", "GPIO40": "ENT_BUZINA"}
 PCB.esp32(_ESP)
 NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 alimentado pela ignição (ACC) para não descarregar a bateria com a moto desligada. "
@@ -488,7 +495,8 @@ NOTA_PCB = ("Caixa traseira (com a caixa da frente simples, sem rede). ESP32 ali
             "Carga da bateria: pulsos da fase do estator (Q56, GPIO8: motor girando e rotação) + tensão da bateria (GPIO5): sem carga, sobrecarga e motor girando "
             "acendem a luz de alerta do painel (Q33). A temperatura de ligar a ventoinha é parâmetro do firmware (sem trimpot). "
             "Mostrador: escada de 8 degraus (sensor virtual 0–190 Ω) por dois 74HC595 em cadeia (U12 escada, U13 buzina); buzina por U14, com o botão do punho chegando pelo J15. "
-            "Setas traseiras: o ESP32 pisca U4/U7 junto com a frente (mensagem a cada troca); DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
+            "Setas traseiras: U4/U7 ligadas pelo próprio sinal da seta dianteira (divisor 22k/10k no IN), sem firmware: as quatro piscam juntas; DEN ligado ao IN, então o IS das duas divide R117 (lâmpada queimada). "
+            "Setas, freio e buzina (U4/U7/U5/U14) e a lógica (D1) saem do IGN, não do ACC: um curto numa delas não trava a Wire Guard do ACC. "
             "Luz de freio: o pedal traseiro liga a lâmpada direto; o manete dianteiro chega pelo J15 e acende pelo U5. "
             "Sensores de neutro e óleo: entradas do ESP32 (Q50 duplo), que acendem as luzes do painel (Q31/Q32). "
             "Ventoinha: U6 por PWM (FAN_CTL). Reserva sem ESP32: U8 (LMV331) compara a saída do amplificador do NTC (ADC_NTC) com R120/R121 e força U6 ligado acima de ~99 °C (desliga ~96 °C). Firmware liga a ventoinha se o NTC sair da faixa (NTC_RAW perto de 3,3 V = sensor aberto). "

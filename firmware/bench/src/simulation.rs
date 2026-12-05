@@ -88,8 +88,8 @@ fn ntc_ohms(t_c: f64) -> f64 {
 }
 
 /// Outputs driven by the ESP32 (GPIO -> level).
-fn gpio_outputs(o: &BoardOutputs) -> [(&'static str, bool); 4] {
-    [("GPIO11", o.gpio_rear_left), ("GPIO12", o.gpio_rear_right), ("GPIO13", o.gpio_brake), ("GPIO14", o.gpio_fan)]
+fn gpio_outputs(o: &BoardOutputs) -> [(&'static str, bool); 2] {
+    [("GPIO13", o.gpio_brake), ("GPIO14", o.gpio_fan)]
 }
 
 struct Context<'a> {
