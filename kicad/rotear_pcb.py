@@ -142,6 +142,19 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
             ol.Append(px, py)
         board.Add(z); faixas.append(z)
     pontes_usb(board)
+    plano_interno = None
+    if camadas >= 4:
+        # 4 camadas: a primeira interna vira plano de GND inteiro (camada de alimentação no DSN, sem trilhas); o
+        # Freerouting liga cada pad de GND a ele por via em vez de rotear o GND como trilha, que era a rede que mais
+        # sobrava sem rota no andar de cima (2026-12-05). Sem trilhas nessa camada, o plano não vira ilhas.
+        board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
+        plano_interno = pcbnew.ZONE(board)
+        plano_interno.SetLayer(pcbnew.In1_Cu); plano_interno.SetNet(gnd)
+        ol = plano_interno.Outline(); ol.NewOutline()
+        m = pcbnew.FromMM(0.5)
+        for px, py in ((L + m, T + m), (Rr - m, T + m), (Rr - m, B - m), (L + m, B - m)):
+            ol.Append(px, py)
+        board.Add(plano_interno)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
     restringir_camadas(board, P, dsn)
@@ -174,6 +187,8 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None):
     remover_pontas_soltas(board)
     for z in faixas:
         board.Remove(z)
+    if plano_interno is not None:
+        board.Remove(plano_interno)        # o plano_gnd abaixo recria o da camada interna
     reforco_cobre(board, P)
     gotas(board)
     gerar_pcb.plano_gnd(board, gnd)
