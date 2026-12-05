@@ -514,6 +514,8 @@ MALHA_MM = 0.5           # mm: célula da malha que representa as áreas de cobr
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
 LARGURA_MAX_ROTA = 2.0   # mm: 1,5 deixava a saída do U3 com 14 A numa trilha só (+92 °C); 3,0 travou o roteamento
                          # (19 ligações sem rota embaixo, 30 na frente); o resto vai para o cobre de reforço e as faixas
+LARGURA_MAX_FRENTE = 1.5  # mm: a frente (2 camadas, GND roteado por trilha) não fecha com a FRENTE_12V a 2 mm (~29 sem
+                          # rota); fecha com 1,5. A corrente a mais vai pela faixa de cobre J5 -> U203/U204
 VIA_POTENCIA = (1.2, 0.6)  # diâmetro e furo das vias das redes de potência (mm)
 
 
@@ -555,7 +557,7 @@ def larguras(frente):
         if rede == "GND":
             continue                          # o terra segue a classe própria (trilhas finas + plano)
         i = corrente_max(tabela, rede, outras)
-        w = min(LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i, oz=oz_de(frente)) * 4) / 4))   # 0,5 mm no mínimo: robustez
+        w = min(LARGURA_MAX_FRENTE if frente else LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i, oz=oz_de(frente)) * 4) / 4))   # 0,5 mm no mínimo: robustez
         # numa face só quando uma via não leva a corrente: o roteador põe as trocas de face em lugares apertados, onde
         # não cabem vias em paralelo. Com 3 mm de largura e o J3 longe das chaves a traseira não fechava; com 1,5 mm e
         # o J3 junto de U3/U6 os caminhos ficaram curtos
