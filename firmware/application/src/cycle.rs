@@ -38,6 +38,8 @@ pub struct Diagnostics {
     pub temperature: Option<Temperature>,
     pub battery: Voltage,
     pub engine_running: bool,
+    /// The shell may persist settings to flash only while this is true (battery steady, see `PowerRules::write_safe`).
+    pub write_safe: bool,
 }
 
 /// State of every context between cycles (an immutable value; each cycle returns a new one).
@@ -81,7 +83,7 @@ pub fn cycle(s: State, r: &Reading, now: Instant, p: &Params) -> (State, Command
         ThermometerReading::Value(t) => Some(t),
         ThermometerReading::Open => None,
     };
-    let diag = Diagnostics { warnings, temperature, battery: r.battery, engine_running: running };
+    let diag = Diagnostics { warnings, temperature, battery: r.battery, engine_running: running, write_safe: power.write_safe };
     let next = State { powered_at: Some(powered_at), engine, cooling, battery, tank, oil };
     (next, commands, diag)
 }

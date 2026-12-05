@@ -28,6 +28,10 @@ pub struct PowerRules {
     /// Above this for `cutoff_after`: cut non-essential loads. Released below `overvoltage`.
     pub cutoff: Voltage,
     pub cutoff_after: Duration,
+    /// Settings may be written to flash only after the battery has stayed at or above this for `write_safe_after`:
+    /// a write cut short by a sagging supply (cranking, flat battery) can leave the flash corrupted.
+    pub write_safe: Voltage,
+    pub write_safe_after: Duration,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -71,6 +75,8 @@ impl Default for Params {
                 overvoltage_after: Duration::secs(5),
                 cutoff: Voltage(16_500),
                 cutoff_after: Duration::secs(3),
+                write_safe: Voltage(11_000),
+                write_safe_after: Duration::secs(2),
             },
             fuel: FuelRules {
                 empty: Resistance(10),

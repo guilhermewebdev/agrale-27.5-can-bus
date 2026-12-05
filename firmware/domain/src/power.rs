@@ -10,6 +10,8 @@ pub struct PowerState {
     pub overvoltage: bool,
     /// Strong, lasting overvoltage: cut non-essential loads.
     pub cutoff: bool,
+    /// Battery steady enough to write settings to flash.
+    pub write_safe: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -18,6 +20,7 @@ pub struct Battery {
     overvoltage: Debounce,
     cutoff_debounce: Debounce,
     cutoff: bool,
+    write_safe: Debounce,
 }
 
 impl Battery {
@@ -28,8 +31,9 @@ impl Battery {
         let (cd, cut_now) = self.cutoff_debounce.with(v > r.cutoff, now, r.cutoff_after);
         // latches and only releases when the voltage is back to normal
         let cutoff = cut_now || (self.cutoff && v >= r.overvoltage);
-        let b = Battery { not_charging: nc, overvoltage: ov, cutoff_debounce: cd, cutoff };
-        (b, PowerState { not_charging, overvoltage, cutoff })
+        let (ws, write_safe) = self.write_safe.with(v >= r.write_safe, now, r.write_safe_after);
+        let b = Battery { not_charging: nc, overvoltage: ov, cutoff_debounce: cd, cutoff, write_safe: ws };
+        (b, PowerState { not_charging, overvoltage, cutoff, write_safe })
     }
 }
 
@@ -65,6 +69,14 @@ mod tests {
                       (14_400, true, 5_000)]);
         let flags: std::vec::Vec<bool> = s.iter().map(|s| s.cutoff).collect();
         assert_eq!(flags, [false, false, true, true, false]);
+    }
+
+    #[test]
+    fn flash_writes_wait_for_a_steady_battery_and_stop_on_a_sag() {
+        let s = run(&[(12_600, false, 0), (12_600, false, 1_999), (12_600, false, 2_000), (9_500, false, 2_100),
+                      (12_600, false, 2_200), (12_600, false, 4_200)]);
+        let flags: std::vec::Vec<bool> = s.iter().map(|s| s.write_safe).collect();
+        assert_eq!(flags, [false, false, true, false, false, true]);
     }
 
     #[test]

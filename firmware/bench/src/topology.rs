@@ -61,6 +61,8 @@ pub enum Kind {
     Regulator { input: Node, output: Node, v: f64, min_input: f64 },
     Ne555 { vcc: Node, out: Node, high_ms: f64, low_ms: f64 },
     Comparator { plus: Node, minus: Node, out: Node, vcc: Node },
+    /// Voltage supervisor with an open-drain, active-low reset (MCP120): pulls `reset` low while `vdd` < `threshold`.
+    Supervisor { vdd: Node, reset: Node, threshold: f64 },
     OpAmp { plus: Node, minus: Node, out: Node, vdd: Node },
     ShiftRegister { vcc: Node, outputs: [Node; 8], byte: usize },
     Switch { a: Node, b: Node, command: Command },
@@ -85,6 +87,8 @@ pub struct Device {
 #[derive(Clone, Debug, Default)]
 pub struct Esp32 {
     pub vcc: Node,
+    /// Chip enable: the chip runs only while EN is high.
+    pub en: Node,
     pub gpio: HashMap<&'static str, Node>,
 }
 
@@ -169,6 +173,7 @@ impl Topology {
             }
         }
         t.esp32.vcc = t.node("rear.+3V3");
+        t.esp32.en = t.node("rear.ESP_EN");
         t.esp32.gpio = ESP32_GPIO.iter().map(|(g, r)| (*g, t.node(r))).collect();
         t
     }
@@ -262,6 +267,13 @@ impl Topology {
             "Comparator:LMV331" => {
                 if let (Some(plus), Some(minus), Some(out), Some(vcc)) = (p("1"), p("3"), p("4"), p("5")) {
                     self.add(c, c.reference, Kind::Comparator { plus, minus, out, vcc });
+                }
+            }
+            "Power_Supervisor:MCP120-xxxxTT" => {
+                if let (Some(reset), Some(vdd)) = (p("1"), p("2")) {
+                    // trip voltage from the part number suffix: MCP120-315 -> 3.15 V nominal (3.08 V typical)
+                    let threshold = if c.value.ends_with("315") { 3.08 } else { 2.93 };
+                    self.add(c, c.reference, Kind::Supervisor { vdd, reset, threshold });
                 }
             }
             "Amplifier_Operational:MCP6001-OT" => {

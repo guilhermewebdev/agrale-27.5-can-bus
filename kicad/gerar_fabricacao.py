@@ -21,11 +21,11 @@ import gerar_pcb as gp
 AQUI = os.path.dirname(os.path.abspath(__file__))
 LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuse_1206_3216Metric": "C22461384", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
-        "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
+        "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "MCP120-xxxxTT": "C461581", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
 MPN = {"YC164": "YC164-FR-0710KL", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
-       "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1U-N8", "AP2112K-3.3": "AP2112K-3.3",
+       "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1U-N8", "AP2112K-3.3": "AP2112K-3.3", "MCP120-xxxxTT": "MCP120T-315I/TT",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
        "USB_C_Receptacle_USB2.0_16P": "U262-161N-4BVC11"}
@@ -80,6 +80,7 @@ def especificacao(c, fp):
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",
         "ESP32-S3-WROOM-1": "Módulo Espressif ESP32-S3-WROOM-1U-N8 (8 MB, sem PSRAM, antena externa por conector U.FL), soldado na placa",
         "AP2112K-3.3": "Regulador linear de baixa queda AP2112K-3.3 (600 mA), SOT-23-5",
+        "MCP120-xxxxTT": "Supervisor de tensão Microchip MCP120T-315I/TT (reset em 3,08 V, dreno aberto), SOT-23",
         "LMR16006YQ5": "Regulador chaveado TI LMR16006YQ5DDCRQ1 (4–40 V, 0,6 A, 5 V fixo), SOT-23-6",
         "L": "Indutor 10 µH ≥ 1 A, 4 × 4 mm (Sunlord SWPA4020S100MT ou equivalente)", "USBLC6-2SC6": "Protetor contra ESD do USB USBLC6-2SC6, SOT-23-6",
         "AMS1117-3.3": "Regulador linear AMS1117-3.3, SOT-223", "CH340C": "Conversor USB-serial WCH CH340C, SOIC-16",

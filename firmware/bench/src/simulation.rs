@@ -125,6 +125,7 @@ fn stamp(x: &Context, devs: &[DeviceState], v: &[f64]) -> Matrix {
                 m.source(out, None, if s.high { (tv(vcc) - 1.7).max(0.0) } else { 0.1 }, 10.0)
             }
             Kind::Comparator { out, .. } if s.on => m.conductance(out, None, 1.0 / 20.0),
+            Kind::Supervisor { reset, .. } if s.on => m.conductance(reset, None, 1.0 / 20.0),
             Kind::OpAmp { plus, minus, out, vdd } => match s.saturated {
                 1 => m.source(out, None, tv(vdd) - 0.02, 20.0),
                 -1 => m.source(out, None, 0.0, 20.0),
@@ -185,6 +186,7 @@ fn conduction(d: &Device, s: DeviceState, v: &[f64]) -> DeviceState {
         Kind::Regulator { input, min_input, .. } => n.on = tv(input) > min_input,
         Kind::Ne555 { vcc, .. } => n.on = tv(vcc) > 4.5,
         Kind::Comparator { plus, minus, vcc, .. } => n.on = tv(vcc) > 2.0 && tv(plus) < tv(minus),
+        Kind::Supervisor { vdd, threshold, .. } => n.on = tv(vdd) < threshold,
         Kind::OpAmp { plus, minus, out, vdd } => {
             let target = 2e4 * (tv(plus) - tv(minus));
             n.saturated = match s.saturated {
@@ -324,7 +326,7 @@ pub fn step(topo: &Topology, s: &State, c: &Controls, dt_ms: u32, p: &Params) ->
     });
     let engine = c.engine && kill_ok.unwrap_or(true) && (s.engine_running || s.t_ms > 0);
     let stator_phase = engine && !s.stator_phase;
-    let esp_powered = voltage(&s.v, topo.esp32.vcc) > 3.0;
+    let esp_powered = voltage(&s.v, topo.esp32.vcc) > 3.0 && (topo.esp32.en.is_none() || voltage(&s.v, topo.esp32.en) > 2.0);
     let x = Context { topo, c, engine, stator_phase, esp_powered, outputs: &s.esp.outputs };
 
     // iterate until the conduction states settle
@@ -350,7 +352,7 @@ pub fn step(topo: &Topology, s: &State, c: &Controls, dt_ms: u32, p: &Params) ->
 
     // ESP32: powered by the board +3V3; when off it loses all state
     let t_ms = s.t_ms + dt_ms as u64;
-    let esp = if voltage(&v, topo.esp32.vcc) > 3.0 {
+    let esp = if voltage(&v, topo.esp32.vcc) > 3.0 && (topo.esp32.en.is_none() || voltage(&v, topo.esp32.en) > 2.0) {
         let since = s.esp.powered_at.unwrap_or(t_ms);
         let mut raw = read_pins(topo, &v);
         let stator = topo.esp32.gpio.get("GPIO8").is_some_and(|&n| voltage(&v, n) > 1.65);

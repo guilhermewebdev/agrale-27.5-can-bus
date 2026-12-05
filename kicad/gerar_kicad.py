@@ -203,7 +203,7 @@ class Tabela(list):
     def esp32(self, mapa):
         """Módulo ESP32-S3-WROOM-1 (U2) com USB-C de gravação (J20, vertical): um cabo USB-C comum alimenta a placa
         (por D20, com o +5V) e grava; o próprio chip entra em modo de gravação pelo USB, sem botão. 3,3 V por U20
-        (AP2112K-3.3, baixa queda: funciona só com o USB). U21 protege as linhas do USB contra descarga eletrostática."""
+        (AP2112K-3.3, baixa queda: funciona só com o USB); U24 (MCP120-315) segura o EN com o 3,3 V baixo. U21 protege as linhas do USB contra descarga eletrostática."""
         fixos = {"GND": "GND", "3V3": "+3V3", "EN": "ESP_EN", "USB_D-": "USB_DM", "USB_D+": "USB_DP", "GPIO38": "LED_ST"}
         self.comp("R78", "Device:R", "1k", 0, 0, {"1": "LED_ST", "2": "LED_A"})          # LED de status (no lugar do botão:
         self.comp("D22", "Device:LED", "LED verde", 0, 0, {"1": "GND", "2": "LED_A"})    # a gravação entra sozinha pelo USB)
@@ -212,6 +212,10 @@ class Tabela(list):
         self.comp("C62", "Device:C", "100nF", 0, 0, {"1": "+3V3", "2": "GND"})        # desacoplamento junto do módulo
         self.comp("R60", "Device:R", "10k", 0, 0, {"1": "+3V3", "2": "ESP_EN"})       # EN: liga com atraso RC
         self.comp("C63", "Device:C", "1µF", 0, 0, {"1": "ESP_EN", "2": "GND"})
+        # supervisor de tensão: segura o EN em zero com o 3,3 V abaixo de ~3,08 V (a ESP32-S3 pede ≥ 3,0 V), na partida do
+        # motor ou com a bateria arriando devagar; evita a ESP32 rodar fora da faixa e gravar lixo na flash. Saída em dreno
+        # aberto, então convive com o atraso RC de R60/C63; solta de novo só depois de ~120 ms com a tensão boa
+        self.comp("U24", "Power_Supervisor:MCP120-xxxxTT", "MCP120-315", 0, 0, {"1": "ESP_EN", "2": "+3V3", "3": "GND"})
         self.comp("U20", "Regulator_Linear:AP2112K-3.3", "AP2112K-3.3", 0, 0, {"1": "+5V", "2": "GND", "3": "+5V", "4": None, "5": "+3V3"})
         self.comp("C60", "Device:C", "10µF", 0, 0, {"1": "+5V", "2": "GND"})
         self.comp("C61", "Device:C", "10µF", 0, 0, {"1": "+3V3", "2": "GND"})
