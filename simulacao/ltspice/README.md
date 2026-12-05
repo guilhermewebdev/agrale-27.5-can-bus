@@ -47,8 +47,8 @@ Os resultados de `.meas` saem no `.log` ao lado da netlist. A pasta `saida/` nã
 | sincronia das setas | traseira acende 0,1 ms depois da dianteira e apaga 0,05 ms depois (mesmo sinal, por hardware) |
 | curto_SETA_TE (seta acesa) | U4 limita (pico 93 A, Tj 115 °C) e desliga; U3/U22/U23 seguem; ESP32 segue ligado |
 | curto_BUZINA | U14 desliga (Tj 135 °C); o resto segue |
-| curto_COOLER | U6 (Wire Guard) desarma; o resto segue |
-| curto_ACC | U22 desarma; o ESP32 segue (lógica no IGN desde 2026-12-05) |
+| curto_COOLER | U6 (Wire Guard) desarma; o resto segue (simulado antes da mudança) |
+| curto_ACC | U22 desarma (simulado antes da mudança, quando derrubava o ESP32; com a lógica no IGN o ESP32 deve seguir: rodar de novo) |
 | curto_FAROL_BAIXO | U203 limita a 88 A, mas o pico passa do limite da Wire Guard U23 (OCT aberto = 61–84 A): U23 trava e a frente inteira apaga até desligar a chave |
 | curto_FAROL_BAIXO+sel (U23 = BTS7004) | só o farol baixo apaga; mas o +12F da frente pula a 27,5 V por 1,5 ms (o TVS SMBJ18A segura; NE555 é de 18 V máx.) |
 
