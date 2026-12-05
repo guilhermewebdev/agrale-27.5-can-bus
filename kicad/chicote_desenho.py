@@ -484,6 +484,13 @@ def desenhar(dados, globais):
     for rede in ordem:
         ts = terms[rede]
         if len(ts) < 2:
+            if ts and rede in globais:
+                # único ponto da rede nesta folha (o resto está na placa, por um conector cujo plugue não é desenhado
+                # aqui, como o J7 do farol): sem o rótulo global o pino ficaria solto
+                ponta, d = ts[0][0], ts[0][1]
+                cam = [(ponta[0] + k * d[0], ponta[1] + k * d[1]) for k in range(4)]
+                guardar(rede, cam)
+                F.rotulos.append((rede, cam[-1][0] * G, cam[-1][1] * G, True, 0 if d[0] > 0 else 180))
             continue
         ok = {None} | {t[2] for t in ts if t[2] is not None}
         ts = sorted(ts, key=lambda t: not t[3])

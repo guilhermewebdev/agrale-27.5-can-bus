@@ -78,6 +78,11 @@ def verificar():
         outros = {(a, b) for a, b in redes[k] if a in refs_con and (a, b) not in pinos}
         if outros:
             erros.append(f"chicote: {nome} em curto com {sorted(outros)}")
+        # conectores das caixas cujo plugue não aparece na folha do chicote (J7, J8, J13, J14): o pino da placa tem que
+        # estar na mesma rede que os pinos do chicote (2026-12-05: FAROL_BAIXO ficou solto do farol e isto não pegava)
+        placa = {(c, str(p)) for c, p in r["pinos"] if d["conectores"].get(c, {}).get("caixa") and c not in conns}
+        if not placa <= redes[k]:
+            erros.append(f"chicote: {nome} não chega à placa em {sorted(placa - redes[k])}")
     por_valor = {}
     for rf, v in valores.items():
         if rf.startswith("E"):
