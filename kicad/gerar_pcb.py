@@ -40,7 +40,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
     **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
-    "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
+    "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
@@ -243,7 +243,7 @@ def preparar_biblioteca():
             f.write(_microfit(n, CARCACA_MIN.get(ref, 0)) if nome.startswith("MicroFit") else _minifit(n))
     # a biblioteca 3D oficial não tem modelo destes (os footprints apontam para arquivos que não existem): modelo
     # simplificado, uma caixa no pátio (courtyard) do footprint com a altura da peça, para as imagens e as alturas
-    for nome in sorted(set(FIOS[r] for r in FIOS_N)) + ["USB_C_Receptacle_XKB_U262-16XN-4BVC11", ESP_MOD]:
+    for nome in sorted(set(FIOS[r] for r in FIOS_N)) + [ESP_MOD]:
         _com_modelo_caixa(nome, ALTURA_MODELO["MicroFit" if nome.startswith("MicroFit") else
                                               "MiniFit" if nome.startswith("MiniFit") else
                                               "ESP" if nome == ESP_MOD else "USB"])
@@ -251,7 +251,7 @@ def preparar_biblioteca():
 
 
 # alturas (mm, acima da placa) dos modelos simplificados: Micro-Fit 3.0 de ângulo reto ~9,9 (10,1 com o plugue),
-# Mini-Fit Jr. de ângulo reto e USB-C vertical: conferir no desenho do fabricante
+# Mini-Fit Jr. de ângulo reto: conferir no desenho do fabricante
 ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "USB": 10.0, "ESP": 3.2}
 MODELOS_3D = os.path.join(AQUI, ".rota", "3d", "Agrale.3dshapes")
 
@@ -347,7 +347,7 @@ def footprint_de(c):
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Supervisor:MCP120-xxxxTT": "SOT-23", "Regulator_Switching:LMR16006YQ5": "SOT-23-6", "Device:L": "L_Sunlord_SWPA4020S", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Connector:USB_C_Receptacle_USB2.0_16P": "USB_C_Receptacle_XKB_U262-16XN-4BVC11", "Transistor_BJT:MMBT3904": "SOT-23"}
+              "Connector_Generic:Conn_01x04": "PinHeader_1x04_P2.54mm_Vertical", "Transistor_BJT:MMBT3904": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
         return "R_0603_1608Metric"
     if lib == "Device:FerriteBead":
@@ -382,7 +382,7 @@ def blocos():
         [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U24", "U20", "C60", "C61", "J20", "R61", "R62", "D20", "U21", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
+        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U24", "U20", "C60", "C61", "J20", "D20", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
                                    "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "R127", "C86"])],
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94", "F30"])],
         [("ENTRADAS", 30, g.ENTRADAS + ["R200", "R201", "D12", "C200", "Q56", "R202"]),
@@ -471,7 +471,7 @@ def ordenar_footprints(caminho):
 # Cada caixa tem duas placas do mesmo tamanho, empilhadas:
 #   andar de baixo: conectores do chicote na borda, chaves de potência, proteção e fonte, com as peças NA FACE DE BAIXO
 #                   (a placa de cima nunca atrapalha os plugues; as peças altas ficam viradas para o fundo da caixa)
-#   andar de cima:  ESP32 (WROOM-1U, conector da antena na borda), USB-C vertical, rede CAN, entradas e painel, com as peças na face de cima
+#   andar de cima:  ESP32 (WROOM-1U, conector da antena na borda), conector de gravação de 4 pinos, rede CAN, entradas e painel, com as peças na face de cima
 # Entre os dois: só a interligação (barra de pinos 2,54 mm na face de cima do andar de baixo e soquete fêmea na face
 # de baixo do andar de cima) e quatro espaçadores M3 de 11 mm nos furos de fixação, que são os mesmos nas duas placas.
 LADO_MAX = 100.0        # lado máximo de cada placa (mm), com a margem da borda
@@ -483,7 +483,7 @@ CONECTORES_EM_CIMA = False   # True: conector só de sinal sobe para o andar do 
 ESPACO_ANDARES = 6.0
 # alturas para a montagem (mm, a partir da face da placa): peças mais altas de cada face externa. Medidas nos modelos 3D
 # do KiCad, menos os conectores (sem modelo): Mini-Fit Jr. de ângulo reto ~13 mm (conferir no desenho Molex da peça),
-# Micro-Fit 3.0 de ângulo reto ~10,3 mm com o plugue, USB-C vertical ~10 mm (conferir)
+# Micro-Fit 3.0 de ângulo reto ~10,3 mm com o plugue, barra de 4 pinos 2,54 mm ~8,5 mm
 ALTURA_PECAS = {"baixo": 13.0, "cima": 10.0}
 FOLGA_CAIXA = 2.0       # entre as peças mais altas e o fundo/tampa da caixa
 ESPESSURA = 1.6

@@ -94,13 +94,12 @@ def interligacao(D, xy_baixo, xy_cima):
 
 
 def gravacao(D, x0, y0):
-    """Módulo ESP32-S3: 3,3 V (U20), supervisor do EN (U24) e USB-C de gravação (J20 vertical, D20, U21 contra ESD). Ocupa ~85 × 95 mm."""
+    """Módulo ESP32-S3: 3,3 V (U20), supervisor do EN (U24) e conector de gravação J20 (4 pinos) com D20. Ocupa ~85 × 95 mm."""
     em_linha(D, ("C60", "C61", "C62", "C63", "R60"), x0 + 5.08, y0 + 5.08)
     ci(D, "U20", "1", x0 + 60.96, y0 + 10.16)
-    ci(D, "J20", "A4", x0 + 30.48, y0 + 33.02)
-    ci(D, "U21", "1", x0 + 63.5, y0 + 45.72)
+    ci(D, "J20", "1", x0 + 30.48, y0 + 33.02)
     ci(D, "U24", "1", x0 + 86.36, y0 + 10.16)        # supervisor de tensão no EN
-    em_linha(D, ("R61", "R62", "D20"), x0 + 5.08, y0 + 81.28)
+    em_linha(D, ("D20",), x0 + 5.08, y0 + 81.28)
 
 OUTP = ("8", "9", "10", "11", "12", "13", "14")
 
@@ -367,7 +366,7 @@ PENDENCIAS = [
     "Setas: as quatro piscam pelo TLC555 da caixa traseira (por hardware). Firmware: lê o comando das setas (ENT_SETA_E/D), liga o pisca-alerta (GPIO11) e o pisca rápido quando o IS mostra lâmpada queimada (GPIO12); luz de freio pelo manete, buzina pelo botão, luzes do painel.",
     "Firmware: corte por sobretensão (regulador da moto com defeito): bateria (ADC_VBAT) acima de ~16,5 V por alguns segundos desliga ventoinha, buzina e frente e acende a luz de alerta (PROTECOES.md, cenário 5).",
     "Caixa: prensa-cabos com inserto de vários furos para o chicote (J1, J2, J15) e o cabo da bateria (J3) na parede.",
-    "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação por um cabo USB-C comum no J20 (vertical), que também alimenta a placa, sem botão; depois pelo Bluetooth.",
+    "U2: módulo ESP32-S3-WROOM-1 soldado pela JLCPCB; gravação pelo J20 (4 pinos: 5 V, D−, D+, GND) com um cabo adaptador USB-A, que também alimenta a placa, sem botão; depois pelo Bluetooth.",
 ]
 
 BLOCOS = [(83.82, 30.48, 190.5, 78.74, "Compartimento de fusíveis (borda da placa, tampa vedada)"), (198.12, 30.48, 266.7, 251.46, "Alimentação e entradas"),

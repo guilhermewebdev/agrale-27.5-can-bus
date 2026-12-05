@@ -39,8 +39,8 @@ Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100
 - **Andar de baixo** (potência): chaves PROFET/Wire Guard, proteção, fonte de 5 V e **todos os conectores do chicote**.
   As peças ficam **na face de baixo**, viradas para o fundo da caixa; os conectores pendem da borda com a boca para fora,
   todos do mesmo lado da pilha (nenhum plugue fica entre as placas nem do outro lado).
-- **Andar de cima** (lógica): ESP32-S3-WROOM-1U (antena externa) na borda, USB-C vertical (só para gravar; acessível com a tampa
-  aberta), rede CAN, entradas e painel/mostrador. As peças ficam **na face de cima**. Pode ser menor que o de baixo.
+- **Andar de cima** (lógica): ESP32-S3-WROOM-1U (antena externa) na borda, conector de gravação de 4 pinos (5 V, D−, D+, GND;
+  cabo adaptador USB-A, só com a tampa aberta), rede CAN, entradas e painel/mostrador. As peças ficam **na face de cima**. Pode ser menor que o de baixo.
 - **Interligação de perfil baixo**: barra de pinos **torneada** (pinos redondos) 2,54 mm, 2 fileiras, na face de cima do
   andar de baixo e barra torneada fêmea na face de baixo do andar de cima: **~6 mm entre as placas** (conferir a soma das
   duas peças compradas e usar espaçadores dessa medida). Desencaixa para manutenção. Só passam sinais de comando, sensores,
@@ -69,11 +69,10 @@ Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100
 - **Caixa**: alumínio fundido **1590BB2** (cópias baratas no AliExpress; ~120 × 94 mm por fora, 33,5 mm de altura
   interna). Paredes planas, fáceis de furar para os conectores. O andar de baixo da frente (96 × 78) tem os **cantos
   chanfrados em 3 mm**, para não bater nos pinos de rosca da tampa (`chanfro` em `kicad/gerar_frente.py`). Atenção: a
-  pilha ainda pede ~36 mm por dentro; para caber na 1590BB2, o USB-C vertical (~10 mm) precisa virar um deitado na borda.
+  pilha ainda pede ~36 mm por dentro; a barra de gravação (~8,5 mm) pode virar uma de ângulo reto na borda para baixar.
 - **Alturas** (desenho em `kicad/renders/montagem.svg` e `kicad/frente/renders/montagem.svg`): fundo → 15 mm (peças e
   conectores da face de baixo, até ~13 mm, e 2 mm de folga) → andar de baixo 1,6 → 6 → andar de cima 1,6 → ~12 mm
-  (USB-C vertical ~10 e folga) → tampa: **altura interna da caixa ~36 mm**. As alturas do Mini-Fit Jr. e do USB-C
-  vertical ainda precisam ser conferidas no desenho do fabricante (não há modelo 3D deles na biblioteca).
+  (barra de gravação ~8,5 e folga) → tampa: **altura interna da caixa ~36 mm**. As alturas do Mini-Fit Jr. ainda precisam ser conferidas no desenho do fabricante (não há modelo 3D deles na biblioteca).
 - **Cabo da bateria (J3)**: dois fios de 2,5 mm² soldados direto na placa, entrando pela face de baixo; **a ancoragem fica no
   prensa-cabo da caixa**, não na placa.
 - **Antena externa**: a caixa de alumínio bloqueia o Bluetooth, então o módulo é o **ESP32-S3-WROOM-1U** (mesma pinagem

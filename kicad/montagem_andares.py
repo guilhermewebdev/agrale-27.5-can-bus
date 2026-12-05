@@ -61,7 +61,7 @@ def svg(m):
     placa(zb, cb, "#2a5", "andar de baixo (potência), peças viradas para baixo")
     zona(zb + e, zc, cc, "#888", f"só a interligação e pontas de pinos ({g:.0f})")
     placa(zc, cc, "#25b", "andar de cima (lógica), peças para cima")
-    zona(zc + e, zc + e + t["cima"], cc, "#36c", f"ESP32 (antena externa) e USB-C vertical (até ~{t['cima']:.0f})")
+    zona(zc + e, zc + e + t["cima"], cc, "#36c", f"ESP32 (antena externa) e conector de gravação (até ~{t['cima']:.0f})")
     # colunas: parafuso M3 longo preso no fundo; espaçador rígido até a ilhós de silicone do andar de baixo; tubo entre as
     # cabeças das duas ilhós; ilhós do andar de cima com o corpo para cima e porca. As placas só encostam no silicone.
     IB, IC, CAB = ILHOS_BAIXO - 2.6, ILHOS_CIMA - 2.6, 1.0     # corpo de cada ilhós fora da placa e cabeça (mm)
