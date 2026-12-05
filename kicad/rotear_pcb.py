@@ -76,7 +76,7 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
-    folgas = folgas or gerar_pcb.FOLGAS or (1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)
+    folgas = folgas or getattr(P, "folgas", None) or gerar_pcb.FOLGAS or (1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
     fases = ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)
     fases = getattr(P, "fases_camadas", None) or fases

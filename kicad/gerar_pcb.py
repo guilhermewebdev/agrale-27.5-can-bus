@@ -626,6 +626,9 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
 # com as trilhas de potência na largura certa (sem o afinamento a 0,15 mm do Freerouting), os dois andares da traseira
 # não fecharam em 2 camadas em nenhum dos 7 espaçamentos (rodada de 2026-12-04/05): vão direto para 4, sem gastar ~3 h
 TRASEIRA.fases_camadas = ((4,),)
+# espaçamentos maiores que o padrão: com 1,2–2,0 mm o andar de cima não fechava (82 × 92 mm, 13–18 ligações sem rota);
+# 2,4–2,6 mm dá 91 × 97 a 94 × 98 mm, ainda abaixo de 100 × 100
+TRASEIRA.folgas = (2.6, 2.4, 2.5)
 # a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
 # que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
 g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
