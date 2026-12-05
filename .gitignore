@@ -28,3 +28,6 @@ mecanica/*/saida/
 firmware/target/
 firmware/.cargo-cache/
 firmware/web/dist/
+# modelos SPICE da Infineon: confidenciais pela licença, baixados por cada um em infineon.com (ver simulacao/ltspice/README.md)
+simulacao/ltspice/modelos-infineon/
+simulacao/ltspice/saida/
