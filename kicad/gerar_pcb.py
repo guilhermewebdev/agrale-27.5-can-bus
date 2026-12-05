@@ -380,13 +380,10 @@ def blocos():
         [("BATERIA", 60, [("U3", 270), "J3", ("U6", 90), "R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9",
                           "R103", "C83", "R88", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])],
         [("PROTEÇÃO", 40, ["U22", "R80", "R81", "R82", "C66", "R89", "U23", "R83", "R84", "R85", "C67", "R79", "R86", "R87", "F7"])],
-        [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8"]),
+        [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8",
+                    "Q58", "Q59"]),
          ("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"]))],
-        # pisca (só sinais) na última coluna: na coluna das setas ele caía entre o J3 e as chaves U3/U6 e tomava o
-        # espaço do cobre da bateria
-        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"])),
-         ("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
-                        "R169", "D6", "D7", "D11", "Q57", "R170", "Q58", "Q59"])],
+        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
     ]
     logica = [
         [("ESP32", 60, ["U2", "C62", "R60", "C63", "U24", "U20", "C60", "C61", "J20", "D20", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
@@ -394,6 +391,10 @@ def blocos():
         [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94", "F30"])],
         [("ENTRADAS", 40, g.ENTRADAS + ["R200", "R201", "D12", "C200", "Q56", "R202"]),
          ("PAINEL", 30, ["Q31", "Q32", "Q33", "Q41", "Q42", "R41", "R42", "R44", "R45", "R48", "R49", "R50", "F31", "F32", "F33", "F34"])],
+        # pisca (TLC555, só sinais) no andar de cima desde 2026-12-05: embaixo ocupava ~20 peças no andar das trilhas
+        # grossas, o que não fechava a rota. Q58/Q59 ficam embaixo, junto das entradas de U4/U7: sobe só o PISCA_N
+        [("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
+                        "R169", "D6", "D7", "D11", "Q57", "R170"])],
         [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
     ]
     return [(4, bornes), (22, potencia), (88, logica)]
@@ -482,7 +483,7 @@ def ordenar_footprints(caminho):
 # Entre os dois: só a interligação (barra de pinos 2,54 mm na face de cima do andar de baixo e soquete fêmea na face
 # de baixo do andar de cima) e quatro espaçadores M3 de 11 mm nos furos de fixação, que são os mesmos nas duas placas.
 LADO_MAX = 100.0        # lado máximo de cada placa (mm), com a margem da borda
-ANDAR_DE_CIMA = {"ESP32", "CAN", "ENTRADAS", "COMANDOS", "MOSTRADOR", "PAINEL"}
+ANDAR_DE_CIMA = {"ESP32", "CAN", "ENTRADAS", "COMANDOS", "MOSTRADOR", "PAINEL", "PISCA"}
 CONECTORES_EM_CIMA = False   # True: conector só de sinal sobe para o andar do seu circuito (testado; ficou um para cada lado)
 # interligação de perfil baixo: barra de pinos torneada (pinos redondos, plástico ~2,5 mm) no andar de baixo e barra
 # torneada fêmea (~3 mm) no de cima: ~6 mm entre as placas (conferir a soma das peças compradas e usar espaçador
