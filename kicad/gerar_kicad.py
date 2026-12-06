@@ -664,7 +664,11 @@ def gerar():
                                                "Montagem: chicote-montagem/chicote.html (WireViz, mesmos dados)."]), 1.524, False))
     gravar("chicote.kicad_sch", cd.emitir(Fch, raiz, f_ch, larg, alt, extras))
     import pcb_desenho as pd
-    Dp, blocos_folha, altura = pd.desenhar_blocos(PCB, globais, GRUPOS_FOLHA, largura=815.0, colunas=3)
+    grupos = GRUPOS_FOLHA
+    inter = [c["ref"] for c in PCB if c["ref"] in ("J90", "J91")]
+    if inter:                             # dois andares: a barra de interligação (gerar_pcb.interligar) entra na folha
+        grupos = [(t, rs + inter) if t == "Conectores" else (t, rs) for t, rs in GRUPOS_FOLHA]
+    Dp, blocos_folha, altura = pd.desenhar_blocos(PCB, globais, grupos, largura=815.0, colunas=3)
     erros = cd.validar(Dp.F)
     assert not erros, f"curto no desenho da PCB: {erros[:5]}"
     gravar("caixa-traseira.kicad_sch", pd.emitir(Dp, raiz, f_pcb, NOTA_PCB, titulo="Caixa — PCB", blocos=blocos_folha,

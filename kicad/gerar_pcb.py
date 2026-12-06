@@ -511,7 +511,8 @@ def ordenar_footprints(caminho):
 # Entre os dois: só a interligação (barra de pinos 2,54 mm na face de cima do andar de baixo e soquete fêmea na face
 # de baixo do andar de cima) e quatro espaçadores M3 de 11 mm nos furos de fixação, que são os mesmos nas duas placas.
 LADO_MAX = 100.0        # lado máximo de cada placa (mm), com a margem da borda
-ANDAR_DE_CIMA = {"ESP32", "CAN", "ENTRADAS", "COMANDOS", "MOSTRADOR", "PAINEL", "PISCA"}
+ANDAR_DE_CIMA = {"ESP32", "CAN", "ENTRADAS", "COMANDOS", "MOSTRADOR", "PAINEL", "PISCA",
+                 "SETAS", "FONTE", "TEMPERATURA", "ALERTA", "COMBUSTIVEL"}   # placa simples: a lógica sobe
 CONECTORES_EM_CIMA = False   # True: conector só de sinal sobe para o andar do seu circuito (testado; ficou um para cada lado)
 # interligação de perfil baixo: barra de pinos torneada (pinos redondos, plástico ~2,5 mm) no andar de baixo e barra
 # torneada fêmea (~3 mm) no de cima: ~6 mm entre as placas (conferir a soma das peças compradas e usar espaçador
@@ -774,14 +775,19 @@ class Andar:
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa",
                  principal=["BAT+"],
                  potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "BUZINA", "FAROL_BAIXO", "FAROL_ALTO"],
-                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch", um_andar=True)
+                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch", um_andar=False)
+# 2026-12-06: dois andares. A placa única de 1 oz não fechou (com toda a potência pré-roteada: 5 sem rota, 3 violações,
+# BAT+ a +41 °C); embaixo conectores, chaves e BAT+ (trilhas largas), em cima a lógica, pela barra de interligação
 # placa simples (uma placa, sem microcontrolador): tenta 2 camadas e só passa a 4 se não fechar
-TRASEIRA.fases_camadas = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo com a potência pré-roteada: no melhor caso
+TRASEIRA.fases_camadas = ((2,), (4,))  # dois andares: cada placa tem mais espaço; 2 camadas pode fechar
+_fases_placa_unica = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo com a potência pré-roteada: no melhor caso
                                        # 3 sem rota e 4 violações); a fase de 2 custava ~1 h por rodada
 TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e deixou 1 sem rota na outra (aleatoriedade do roteador)
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
+if ANDARES == 2 and not TRASEIRA.um_andar:
+    interligar(g.PCB, blocos)      # barra de pinos J90/J91 entre os andares
 
 
 def _flip(item, eixo_x):
