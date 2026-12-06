@@ -1,4 +1,4 @@
-"""Painel de fabricação: as quatro placas já roteadas (dois andares de cada caixa) num arquivo só, para pedir à fábrica
+"""Painel de fabricação: as placas já roteadas (dois andares da traseira e a da frente) num arquivo só, para pedir à fábrica
 como um projeto único (a taxa de preparação de protótipo é cobrada por projeto). Não altera as placas: só lê os
 arquivos gerados por gerar.py e grava kicad/painel/.
 
@@ -63,7 +63,8 @@ def arranjo(med):
 
 
 def gerar():
-    fontes = [(tag, nome, pcbnew.LoadBoard(arq)) for tag, nome, arq in PLACAS]
+    # só as placas que existem (a frente simples, desde 2026-12-04, é uma placa só: não tem frente-cima)
+    fontes = [(tag, nome, pcbnew.LoadBoard(arq)) for tag, nome, arq in PLACAS if os.path.exists(arq)]
     caixas = [contorno(b) for _, _, b in fontes]
     med = [(c[2] - c[0], c[3] - c[1]) for c in caixas]
     W, H, pos = arranjo(med)
