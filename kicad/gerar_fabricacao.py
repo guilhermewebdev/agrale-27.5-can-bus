@@ -77,7 +77,7 @@ def especificacao(c, fp):
         "BTG7007A-1EPW": "Fusível eletrônico Infineon PROFET Wire Guard BTG7007A-1EPW (XUMA2 de preferência; conferir estoque), PG-TSDSO-14",
         "Polyfuse": "Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
-        "R_Potentiometer_Trim": f"Trimpot {val.split()[0]}Ω multivoltas, Bourns 3296W (ou equivalente), soldado à mão",
+        "R_Potentiometer_Trim": f"Trimpot {val.split()[0]}Ω multivoltas, Bourns 3296W (ou equivalente, selado), soldado à mão; travar o parafuso com trava-rosca fraca ou esmalte depois do ajuste",
         "BTS7008-2EPA": "Chave automotiva Infineon PROFET+2 de dois canais BTS7008-2EPA, PG-TSDSO-14",
         "LM393": "Comparador duplo LM393DR (coletor aberto), SOIC-8", "L78L05_SOT89": "Regulador linear 78L05 (5 V, 100 mA), SOT-89",
         "AO3401A": "MOSFET P AO3401A, SOT-23", "SW_Push": "Botão táctil 6 × 6 mm THT",

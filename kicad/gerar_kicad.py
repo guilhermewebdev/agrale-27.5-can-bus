@@ -515,7 +515,8 @@ GRUPOS_FOLHA = [
 ]
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
-    "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README).",
+    "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README). "
+    "Depois, travar o parafuso do RV1 com uma gota de trava-rosca fraca ou esmalte (vibração; 3296W: até ~1 % sob 20 G, < 1 °C).",
     "Pisca-alerta: o punho atual não tem; a entrada J2.13 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
     "Mostrador: com o tanque cheio a escada dá 176 Ω (~93 % do ponteiro). Se incomodar, trocar R80–R87 por 24 Ω 1206 (extended, +US$ 3 por pedido).",
 ]

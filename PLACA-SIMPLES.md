@@ -71,7 +71,7 @@ saída de coletor aberto puxa o IN da ventoinha. A outra metade do LM393 detecta
 
 | Ajuste | Custo (2 placas) | Observação |
 |---|---|---|
-| **Trimpot multivoltas 3296W, soldado à mão junto com os conectores** (recomendado) | ~R$ 3 | ajusta medindo a tensão num ponto de teste contra uma tabela (temperatura × tensão) no README; selado, segura vibração |
+| **Trimpot multivoltas 3296W, soldado à mão junto com os conectores** (escolhido) | ~R$ 3 | ajusta medindo a tensão num ponto de teste contra uma tabela (temperatura × tensão) no README; selado, até ~1 % sob 20 G (< 1 °C). Depois do ajuste, uma gota de trava-rosca fraca ou esmalte no parafuso (decisão 2026-12-06) |
 | Fixo por resistor | ~R$ 0 | trocar a temperatura = trocar um resistor 0603 |
 | Trimpot SMD montado pela JLCPCB (TC33X) | +US$ 3,30 (taxa) | sem vantagem sobre o soldado à mão |
 
