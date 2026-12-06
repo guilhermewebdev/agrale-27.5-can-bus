@@ -375,7 +375,7 @@ comp("J2", "Connector_Generic:Conn_01x14", "Mini-Fit Jr. 14 vias: tronco para a 
     "8": "SW_SETA_D", "9": "SW_BUZINA", "10": "FREIO_D", "11": "SW_ALERTA", "12": "IND_ALERTA", "13": "RESERVA", "14": None})
 comp("J3", "Connector_Generic:Conn_01x02", "Bornes M4 (cabo da bateria: terminal olhal, arruela de pressão, porca autotravante)", 0, 0, {"1": "BAT+", "2": "GND"})
 # ---------------------------------------------------------------- proteção
-comp("D1", "Device:D_TVS", "SMBJ33A", 0, 0, {"1": "BAT+", "2": "GND"})              # DZ2 (datasheet): transientes da bateria
+comp("D1", "Device:D_TVS", "SMBJ36A", 0, 0, {"1": "BAT+", "2": "GND"})              # transientes; unidirecional: bateria invertida queima o fusível principal
 comp("F1", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})       # AUX: botão de ignição e sensor de presença
 # ---------------------------------------------------------------- chaves (4 × BTS7008-2EPA, todas na BAT+)
 # Sem chave geral: com todos os IN em zero (chave desligada) cada chip dorme (µA). Cada IN aceita o fio de 12 V direto por
@@ -407,6 +407,7 @@ comp("D2", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "CHAVE"})
 comp("D3", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "SW_ALERTA"})
 r("R28", "330", "VLOG", "VLOG_F")           # divide a dissipação com o regulador (~10 mA) e segura picos com C5
 comp("C5", "Device:C", "1µF 50V", 0, 0, {"1": "VLOG_F", "2": "GND"})
+comp("D4", "Device:D_Zener", "MMSZ5254B", 0, 0, {"1": "VLOG_F", "2": "GND"})   # 27 V: o 78L05 aguenta 30 V; picos acima vão para R28
 comp("U5", "Regulator_Linear:L78L05_SOT89", "78L05", 0, 0, {"3": "VLOG_F", "2": "GND", "1": "+5V"})
 comp("C6", "Device:C", "1µF", 0, 0, {"1": "+5V", "2": "GND"})
 comp("#FLG01", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "GND"})
@@ -434,8 +435,8 @@ comp("Q4", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND",
 # ---------------------------------------------------------------- ventoinha, sensor solto e superaquecimento
 # termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000), alimentado da CHAVE por 1,1 kΩ
 # (~13 mA). Os limites saem de divisores da mesma CHAVE: a medição é proporcional, a tensão da bateria não importa.
-r("R40", "2.2k", "CHAVE", "NTC", pacote="1206")
-r("R41", "2.2k", "CHAVE", "NTC", pacote="1206")
+r("R40", "2.2k", "CHAVE", "NTC", pacote="0805")       # ~94 mW cada a 14,4 V (0805: 125 mW, basic)
+r("R41", "2.2k", "CHAVE", "NTC", pacote="0805")
 r("R42", "0Ω", "NTC_RET", "GND")             # retorno próprio do sensor, ligado ao GND só aqui
 r("R43", "10k", "NTC", "NTC_F")
 comp("C10", "Device:C", "100nF", 0, 0, {"1": "NTC_F", "2": "GND"})
@@ -473,8 +474,8 @@ comp("F2", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "ALERTA_Q", "2": "IND_
 # ---------------------------------------------------------------- mostrador de combustível (escada de 8 degraus)
 # Sensor: 0 Ω cheio / 190 Ω vazio (montado invertido). Mostrador: 0 Ω vazio / 190 Ω cheio. Oito comparadores leem o
 # sensor (alimentado da CHAVE por 2,2 kΩ) contra uma escada de limites da mesma CHAVE e montam a resistência que o
-# mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê 24 Ω × (degraus atingidos).
-r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="1206")
+# mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê 22 Ω × (degraus atingidos).
+r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="0805")
 r("R61", "0Ω", "COMB_RET", "GND")
 r("R62", "220k", "COMB_SENS", "COMB_F")     # média de ~2 s (combustível balançando)
 comp("C15", "Device:C", "10µF", 0, 0, {"1": "COMB_F", "2": "GND"})
@@ -488,7 +489,7 @@ for i, u in enumerate(("U10", "U11", "U12", "U13")):
 for j in range(8):
     r(f"R{72 + j}", "100k", "+5V", f"ESC{j}")
     topo = "MOST_Q" if j == 0 else f"T{j}"
-    r(f"R{80 + j}", "24", topo, "GND" if j == 7 else f"T{j + 1}", pacote="1206")
+    r(f"R{80 + j}", "22", topo, "GND" if j == 7 else f"T{j + 1}", pacote="1206")   # 24 Ω não é basic: 8 × 22 = 176 Ω (~93 % do cheio)
     comp(f"Q{10 + j}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{j}", "2": "GND", "3": topo})
 comp("F3", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "MOST_Q", "2": "MOST_SIG"})   # fio do mostrador no 12 V
 # luz de reserva (lâmpada do painel ligada à massa): abaixo de ~19 % (mesmo comparador do 2º degrau, ESC1)
@@ -500,7 +501,7 @@ comp("F4", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "RES_Q", "2": "RESERVA
 ENTRADAS, ENTRADAS_EQUIVALENTES = [], {}
 GRUPOS_FOLHA = [
     ("Conectores", ["J1", "J2", "J3"]),
-    ("Proteção e 5 V da lógica", ["D1", "F1", "D2", "D3", "R28", "C5", "U5", "C6", "#FLG01", "#FLG02"]),
+    ("Proteção e 5 V da lógica", ["D1", "F1", "D2", "D3", "R28", "C5", "D4", "U5", "C6", "#FLG01", "#FLG02"]),
     ("Chaves PROFET+2 (BTS7008-2EPA)", ["U1", "U2", "U3", "U4", "R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4", "R5", "R6", "R7", "R8"]),
     ("Entradas dos comandos (15 kΩ direto no IN) e limpeza dos contatos",
      ["R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "Q1"]),
@@ -512,9 +513,10 @@ GRUPOS_FOLHA = [
      + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"]),
 ]
 PENDENCIAS_PCB = [
-    "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (picos da linha da chave; R28 e C5 seguram os curtos).",
+    "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
     "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README).",
     "Pisca-alerta: o punho atual não tem; a entrada J2.11 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
+    "Mostrador: com o tanque cheio a escada dá 176 Ω (~93 % do ponteiro). Se incomodar, trocar R80–R87 por 24 Ω 1206 (extended, +US$ 3 por pedido).",
 ]
 NOTA_PCB = (
     "Caixa única (atrás, sem microcontrolador; branch placa-simples). Quatro chaves Infineon PROFET+2 de dois canais BTS7008-2EPA na BAT+: "
@@ -529,7 +531,7 @@ NOTA_PCB = (
     "Ventoinha: U7A compara o termômetro (13 mA da CHAVE por R40/R41) com o limite do trimpot RV1 (~57–104 °C), histerese R46; U7B liga a "
     "ventoinha com o sensor solto. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
     "de ~100 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
-    "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 24 Ω (R80–R87, Q10–Q17); luz de reserva (Q7/Q8) abaixo de ~19 %. "
+    "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 22 Ω (R80–R87, Q10–Q17; cheio = 176 Ω, ~93 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
     "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2), mostrador (F3) e reserva (F4). "
     "Conectores: Mini-Fit Jr. de ângulo reto com trava na borda (J1 traseira/centro, J2 tronco da frente, 14 vias cada) e bornes M4 para "
     "o cabo da bateria (J3).")

@@ -19,12 +19,12 @@ import gerar_kicad as g
 import gerar_pcb as gp
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-LCSC = {"2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuse_1206_3216Metric": "C22461384", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
+LCSC = {"BTS7008-2EPA": "C534830", "2N7002BKS": "C68181", "BTS7008-1EPP": "C534828", "BTS7004-1EPP": "C534825", "BTG7007A-1EPW": "C22401264", "Fuse_1812_4532Metric": "C151168", "Fuse_1206_3216Metric": "C22461384", "Fuseholder_Blade_Mini_Keystone_3568": "C5249699",
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "MCP120-xxxxTT": "C461581", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
         "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
-MPN = {"YC164": "YC164-FR-0710KL", "TLC555xD": "TLC555IDR", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
+MPN = {"BTS7008-2EPA": "BTS7008-2EPA", "YC164": "YC164-FR-0710KL", "TLC555xD": "TLC555IDR", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
        "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1U-N8", "AP2112K-3.3": "AP2112K-3.3", "MCP120-xxxxTT": "MCP120T-315I/TT",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
        "NUP2105L": "NUP2105LT1G", "LMV331": "LMV331IDBVR", "MCP6001-OT": "MCP6001T-I/OT",
@@ -35,7 +35,7 @@ PECAS = json.load(open(os.path.join(AQUI, "pecas_lcsc.json"), encoding="utf-8"))
 
 FIACAO = {v for v in gp.FIOS.values() if v.startswith(("Fios_", "Borne_"))} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 13)), *(f"MicroFit_{n}v" for n in range(2, 13))}
+          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 15)), *(f"MicroFit_{n}v" for n in range(2, 13))}
 
 
 def manual(fp):
@@ -61,7 +61,7 @@ def especificacao(c, fp):
             return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
         return f"Resistor {tam} {val} 1 %; conferir potência pelo circuito e pelo tamanho"
     if lib == "C":
-        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 25 V X5R", "10µF 50V": "10 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R", "470nF": "470 nF 25 V X7R (tempo do pisca; ±10 %)"}[val]
+        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 25 V X5R", "10µF 50V": "10 µF 50 V X7R", "1µF 50V": "1 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R", "470nF": "470 nF 25 V X7R (tempo do pisca; ±10 %)"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "YC164": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 1206 (4 × 0603, passo 0,8 mm: dá para soldar à mão)",
@@ -69,12 +69,15 @@ def especificacao(c, fp):
         "C_Polarized": "Eletrolítico SMD 220 µF 50 V 105 °C, 10 × 10,2 mm, grau automotivo AEC-Q200 (ex.: Panasonic série FK EEE-FK1H221P; preferir a versão resistente a vibração se houver)",
         "D": "Diodo 1N4007 (M7), SMA", "D_Schottky": "Schottky SS14 (1 A, 40 V), SMA" if val.startswith("SS") else "Schottky BAT54WS, SOD-323", "FerriteBead": "Ferrite 1206 600 Ω @ 100 MHz, ≥ 2 A", "LED": "LED verde 0603",
         "2N7002": "MOSFET N 2N7002, SOT-23", "AO3400A": "MOSFET N AO3400A, SOT-23", "DMP3099L": "MOSFET P DMP3099L-7, SOT-23",
-        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "TLC555xD": "Temporizador CMOS TLC555IDR (−40 a 85 °C; versão automotiva TLC555QDRQ1), SOIC-8", "Conn_01x04": "Barra de pinos 1 × 4, 2,54 mm, vertical (gravação: cabo adaptador USB-A → 5 V, D−, D+, GND)", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0603", "D_Zener": "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
+        "LMV331": "Comparador LMV331IDBVR, SOT-23-5", "NE555D": "Temporizador NE555DR, SOIC-8", "TLC555xD": "Temporizador CMOS TLC555IDR (−40 a 85 °C; versão automotiva TLC555QDRQ1), SOIC-8", "Conn_01x04": "Barra de pinos 1 × 4, 2,54 mm, vertical (gravação: cabo adaptador USB-A → 5 V, D−, D+, GND)", "Thermistor_NTC": "Termistor NTC 10 kΩ B3950 1 %, 0603", "D_Zener": "Zener MMSZ5254B (27 V, 500 mW), SOD-123" if "5254" in val else "Zener BZT52C12 (12 V, 500 mW), SOD-323", "MCP6001-OT": "Amp. op. MCP6001T-I/OT, SOT-23-5",
         "BTS7004-1EPP": "Chave automotiva Infineon BTS7004-1EPP, PG-TSDSO-14",
         "BTG7007A-1EPW": "Fusível eletrônico Infineon PROFET Wire Guard BTG7007A-1EPW (XUMA2 de preferência; conferir estoque), PG-TSDSO-14",
         "Polyfuse": "Fusível rearmável PTC 1812 0,5 A hold / 1 A trip / 30 V (Littelfuse 1812L050/30PR)", "BTS7008-1EPP": "Chave automotiva Infineon BTS7008-1EPP, PG-TSDSO-14",
         "Fuse": "Porta-fusível mini (ATM) Keystone 3568 + fusível " + val.replace(" ATM", ""),
-        "R_Potentiometer_Trim": "Trimpot 10 kΩ multivoltas, Bourns 3296W (ou equivalente)", "SW_Push": "Botão táctil 6 × 6 mm THT",
+        "R_Potentiometer_Trim": f"Trimpot {val.split()[0]}Ω multivoltas, Bourns 3296W (ou equivalente), soldado à mão",
+        "BTS7008-2EPA": "Chave automotiva Infineon PROFET+2 de dois canais BTS7008-2EPA, PG-TSDSO-14",
+        "LM393": "Comparador duplo LM393DR (coletor aberto), SOIC-8", "L78L05_SOT89": "Regulador linear 78L05 (5 V, 100 mA), SOT-89",
+        "AO3401A": "MOSFET P AO3401A, SOT-23", "SW_Push": "Botão táctil 6 × 6 mm THT",
         "TJA1051T-3": "Transceptor CAN TJA1051T/3 (NXP), SOIC-8", "74HC595": "Registrador 74HC595D, SOIC-16",
         "NUP2105L": "Protetor de barramento CAN NUP2105LT1G, SOT-23",
         "Buck_5V": "Módulo buck 5 V, entrada ≥ 40 V (provisório; trocar pelo MP2459 na placa)",

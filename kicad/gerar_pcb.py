@@ -43,7 +43,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "R_1206_3216Metric": "Resistor_SMD", "SOT-89-3": "Package_TO_SOT_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "R_1206_3216Metric": "Resistor_SMD", "R_0805_2012Metric": "Resistor_SMD", "SOT-89-3": "Package_TO_SOT_SMD", "D_SOD-123": "Diode_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -359,6 +359,8 @@ def footprint_de(c):
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
         return "D_SMA"
+    if lib == "Device:D_Zener" and "5254" in val:
+        return "D_SOD-123"          # MMSZ5254B (preferred na JLCPCB, sem taxa) só existe em SOD-123
     if lib == "Agrale:BTS7008-2EPA":
         return "Infineon_PG-TSDSO-14-22_DuasSaidas"
     if lib == "Agrale:LM393":
@@ -383,8 +385,8 @@ def footprint_de(c):
     if lib == "Device:C" and "µF" in val and (val.split("µF")[0].strip() not in ("1",) or "50V" in val):
         return "C_1206_3216Metric"
     if lib == "Device:R":
-        if c.get("pacote") == "1206":
-            return "R_1206_3216Metric"
+        if c.get("pacote") in ("1206", "0805"):
+            return {"1206": "R_1206_3216Metric", "0805": "R_0805_2012Metric"}[c["pacote"]]
         return "R_2010_5025Metric" if "0.5W" in val else "R_0603_1608Metric"   # 0603: ~45 % menos área que 0805
     if lib.startswith("Transistor_FET:"):
         return "SOT-23"
@@ -404,13 +406,13 @@ def blocos():
                          "U3", "R3", "C3", "R7", "R16", "R17"])],
     ]
     logica = [
-        [("PISCA", 30, ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34",
+        [("SETAS", 30, ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34",
                         "R20", "R21", "R22", "R23", "R24", "R25"]),
-         ("FONTE", 25, ["D2", "D3", "R28", "C5", "U5", "C6"])],
+         ("FONTE", 25, ["D2", "D3", "R28", "C5", "D4", "U5", "C6"])],
         [("TEMPERATURA", 30, ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49",
                               "R50", "R51", "R52"]),
          ("ALERTA", 30, ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"])],
-        [("MOSTRADOR", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"]
+        [("COMBUSTIVEL", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"]
           + [f"R{64 + k}" for k in range(7)] + ["R71"] + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)]
           + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"])],
     ]
@@ -599,6 +601,10 @@ def footprint_interligacao(c):
     return f"{'PinHeader' if c['andar'] == 'baixo' else 'PinSocket'}_2x{colunas:02d}_P2.54mm_Vertical"
 
 
+class SemDisposicao(Exception):
+    """Nenhuma disposição das peças cabe no lado máximo com esta folga."""
+
+
 class Placa:
     """Uma caixa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivos de saída.
     A caixa tem dois andares (andares()), cada um com a sua placa."""
@@ -649,7 +655,9 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "BUZINA", "FAROL_BAIXO", "FAROL_ALTO"],
                  folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch", um_andar=True)
 # placa simples (uma placa, sem microcontrolador): tenta 2 camadas e só passa a 4 se não fechar
-TRASEIRA.fases_camadas = ((2,), (4,))
+TRASEIRA.fases_camadas = ((2,),)      # 4 camadas só se a rota completa de 2 não fechar (decisão manual: custo)
+TRASEIRA.folgas = (1.2, 1.35, 1.5, 1.65)
+TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
 g.PCB.sobem = set()
 
 
@@ -1155,6 +1163,8 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
     for t in boas:                         # disposições repetidas (mesmo custo) contam uma vez
         if not unicas or abs(t[0] - unicas[-1][0]) > 1e-6:
             unicas.append(t)
+    if not unicas:
+        raise SemDisposicao(f"{P.titulo}: nenhuma disposição cabe em {LADO_MAX:.0f} mm com a folga {folga}")
     _, _, Wt, Ltot, disp_b, disp_c = unicas[min(escolha, len(unicas) - 1)]
     print(f"  ({P.titulo}: disposição {min(escolha, len(unicas) - 1) + 1} de {len(unicas)}, comprimento ponderado "
           f"{unicas[min(escolha, len(unicas) - 1)][0]:.0f}; a de menor área teria {custo_fios(*melhor[1:2], *melhor[3:5]):.0f})")

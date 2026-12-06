@@ -95,8 +95,12 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
         notas = []
         for folga in folgas:
             for escolha in range(gerar_pcb.ESCOLHAS):
-                with contextlib.redirect_stdout(io.StringIO()):
-                    nota = _rotear_caixa(P, PASSES_TESTE, (), folga, camadas, escolha, teste=True)
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        nota = _rotear_caixa(P, PASSES_TESTE, (), folga, camadas, escolha, teste=True)
+                except gerar_pcb.SemDisposicao as e:
+                    print(f"  tentativa ({P.titulo}): {e}", flush=True)
+                    break
                 notas.append((nota, len(notas), folga, escolha))
                 print(f"  tentativa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas -> "
                       f"violações {nota[0]}, sem rota {nota[1]}", flush=True)
@@ -160,12 +164,14 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         board.Add(z); faixas.append(z)
     pontes_usb(board)
     plano = camadas >= 4
-    if plano:
-        # potência primeiro, travada (kicad/potencia_pre.py); depois as vias de GND, que desviam dela
+    if plano or getattr(P, "pre_potencia", False):
+        # potência primeiro, travada (kicad/potencia_pre.py); depois as vias de GND, que desviam dela. Só usa as faces
+        # de fora: serve também à placa simples de 2 camadas (P.pre_potencia)
         import potencia_pre
         rel = potencia_pre.pre_rotear(board, P)
         if not teste:
             print(f"  potência pré-roteada ({P.titulo}): " + "; ".join(rel))
+    if plano:
         vias_terra(board, gnd)
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"

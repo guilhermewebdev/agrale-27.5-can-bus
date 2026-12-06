@@ -34,6 +34,7 @@ BUSCA = {
 # códigos escolhidos à mão quando a busca por texto não acha a peça certa (ela devolve no máximo 40 resultados e às vezes
 # só cópias de outros fabricantes): chave = "Footprint|Comment" da lista
 FIXOS = {
+    "D_SMB|SMBJ36A": "C5331118",        # SMBJ36A unidirecional (a busca por texto não acha o SMBJ33A)
     "SOT-23|AO3400": "C20917",          # AO3400A (Alpha & Omega), basic
     "SOT-23|2N7002": "C8545",           # 2N7002, basic
     "SOT-23-5|LMV331": "C34731",        # LMV331IDBVR (TI)
@@ -47,7 +48,7 @@ PACOTE = {
     "SOT-23": r"^SOT-23(-3)?$|^SOT-23\(TO-236\)$", "SOT-23-5": r"SOT-23-5|SOT-25|SOT-753", "SOT-23-6": r"SOT-23-6|SOT-26",
     "SOT-363": r"SOT-363|SC-70-6|SC-88", "SOIC-8": r"SOIC-8|SOP-8", "SOIC-16": r"SOIC-16|SOP-16", "D_SMA": r"SMA|DO-214AC",
     "D_SMB": r"SMB|DO-214AA", "D_SOD-323": r"SOD-323", "LED_0603": r"0603", "L_1206": r"1206", "L_Sunlord_SWPA4020": r"4020|4x4",
-    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "Fuse_1812": r"1812",
+    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "R_0805": r"0805", "R_1206": r"1206", "Fuse_1812": r"1812",
 }
 
 

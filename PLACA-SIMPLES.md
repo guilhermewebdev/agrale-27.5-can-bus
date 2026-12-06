@@ -37,9 +37,11 @@ e "Absolute maximum"): o fio de 12 V do interruptor do punho liga direto no IN p
 - **Sem chave geral de ignição (BTS7004 sai):** todas as chaves ficam na BAT+ e "dormem" (µA) com os IN em zero. A
   chave de ignição só alimenta os comandos (fio fino, mA). O comutador baixo/alto do punho liga direto nos dois IN do
   chip 1: o farol baixo acende com a chave e troca pelo alto sem lógica nenhuma.
-- **Freio:** os dois interruptores (manete e pedal) em paralelo no IN do freio.
-- **Pisca-alerta:** interruptor próprio (atende o "comando distinto" do CONTRAN, pendência da versão anterior),
-  alimentado direto da BAT+ com fusível: funciona com a chave desligada.
+- **Freio:** a manete entra no IN do freio; o pedal traseiro continua ligando a lâmpada direto, como no original.
+- **Pisca-alerta (decisão 2026-12-06: fica só a entrada):** o punho atual não tem o botão. A placa já traz a entrada
+  J2.11 (liga as duas setas pelo mesmo pisca e alimenta a lógica, então funciona com a chave desligada se o botão for
+  alimentado pelo AUX). Trocar pelo punho da Crosser mais nova (alerta + lampejador) acrescenta só 1 fio de comando
+  (alerta; o lampejador usa o mesmo fio do farol alto). Custo na placa: 3 resistores e 2 diodos.
 
 ## Fonte: não precisa de nenhuma
 
@@ -48,9 +50,9 @@ Sem microcontrolador não sobra nada que peça 5 V ou 3,3 V:
 | Parte | Alimentação |
 |---|---|
 | Entradas das PROFET | o próprio fio de 12 V do comando, por resistor (grampo interno) |
-| Comparadores LM393 | direto do 12 V (2–36 V) |
-| NE555 do pisca | resistor + zener de 12 V (BZT52C12, "preferred", sem taxa) + capacitor; **alimentado pelas próprias setas** (OU de seta E, seta D e alerta): consumo zero parado e primeira piscada imediata ao ligar |
-| Referências dos comparadores | divisores do mesmo trilho do zener (medição proporcional: a tensão exata não importa) |
+| Comparadores LM393, NE555 do pisca, portas | 5 V de um 78L05 (basic, centavos) alimentado pela chave (ou pelo alerta), com 330 Ω + zener de 27 V na frente para os picos |
+| Referências da ventoinha e do combustível | divisores da própria linha da chave (medição proporcional: a tensão exata não importa) |
+| Referência da luz de bateria | o próprio 78L05 (±4 %: a janela fica ~12,9 V / ~15,9 V com folga) |
 
 Alternativas estudadas e descartadas:
 
@@ -60,7 +62,7 @@ Alternativas estudadas e descartadas:
 | Módulo pronto MP1584 / Mini-360 | R$ 11–24 | entrada máxima de 23–28 V: não aguenta o pico de carga da moto sem TVS; módulo solto vibra |
 | Módulo XL7015 (até 80 V) | R$ 14–27 | aguenta, mas ocupa ~50×20 mm para alimentar nada |
 | Conversor "à prova d'água" de carro | R$ 40–150 | só 22–32 V, sem especificação de pico |
-| 78L05 / LDO automotivo | centavos | só se um dia voltar um microcontrolador |
+| 78L05 (escolhido) | centavos, basic | serve de trilho e de referência da luz de bateria; a alternativa zener + resistor variava demais com a temperatura |
 
 ## Ventoinha
 
@@ -91,8 +93,8 @@ saída de coletor aberto puxa o IN da ventoinha. A outra metade do LM393 detecta
 |---|---|---|---|
 | Proteção contra curto em cada saída | já está nas PROFET | 0 | sim |
 | Pisca com primeira piscada imediata | NE555 (já projetado e simulado) | US$ 0,15 | sim |
-| **Pisca rápido com lâmpada queimada** | corrente da saída (pino IS da PROFET) → detector de pico → ¼ LM393 → MOSFET que encurta o tempo do 555 | US$ 0,05 | sim |
-| **Luz de bateria** (acende abaixo de 13,0 V ou acima de 15,5 V: não carrega / regulador em curto) | ½ LM393 + MOSFET da lâmpada; com a chave ligada e o motor parado ela acende (teste da lâmpada, como nos carros) | US$ 0,06 | sim |
+| ~~Pisca rápido com lâmpada queimada~~ | — | — | **não** (decisão 2026-12-06: é defeito do relé antigo, não recurso). O pisca tem ritmo fixo |
+| **Luz de alerta** (uma lâmpada no painel, fio IND_ALERTA): bateria abaixo de ~12,9 V (não carrega) ou acima de ~15,9 V (regulador em curto), média de ~8 s; motor acima de ~100 °C; sensor de temperatura solto | 1½ LM393 + 2 MOSFET; com a chave ligada e o motor parado ela acende (teste da lâmpada, como nos carros) | US$ 0,10 | sim |
 | Sensor de temperatura aberto liga a ventoinha | ½ LM393 | US$ 0,03 | sim |
 | Pisca-alerta com a chave desligada | fio da BAT+ com fusível + 2 diodos | US$ 0,02 | sim |
 | Neutro, óleo | **direto, como no original** (o sensor de marcha nem passa pela caixa) | 0 | — |
@@ -120,10 +122,11 @@ caixa de relés.
 - Exige soprador de ar quente ou chapa para soldar o pad exposto das PROFET.
 - Fica como alternativa: a montagem da JLCPCB custa ~US$ 20 a mais.
 
-## Próximo passo
+## Estado
 
-Refazer `kicad/gerar_kicad.py` com essa placa única (o gerador, o roteamento, a conferência de corrente e a fabricação
-servem), apagar a caixa da frente e o andar de cima, ajustar a bancada de testes e as simulações de curto.
+O gerador já produz essa placa (folha "Caixa", 147 peças, ERC sem erro, ligações conferidas contra `dados/chicote.json`):
+`./ferramentas.sh python3 gerar.py`. Detalhes do circuito na nota da folha e nos comentários de `kicad/gerar_kicad.py`.
+A firmware e as simulações de `simulacao/` são da versão com ESP32 (`frente-simples`) e não valem para esta placa.
 
 Fontes: folha de dados BTS7008-2EPA, rev. 1.20 (2020-12-14); jlcsearch (tscircuit) para códigos e estoque da JLCPCB,
 2026-12-06; pesquisa de preços de módulos, mostradores e caixas (eBay, Amazon, Mercado Livre, AliExpress), 2026-12-06.
