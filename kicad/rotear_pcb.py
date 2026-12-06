@@ -18,8 +18,8 @@ ROTA = os.path.join(AQUI, ".rota")
 MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória do Java de cada roteamento
 # 2: as duas caixas e os dois andares de cada uma ao mesmo tempo (até 4 Freerouting, ~8 GB, 16 núcleos); 1 poupa a RAM
 PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "2"))
-# rotas rápidas das candidatas ao mesmo tempo (cada uma usa ~1 núcleo e até MEMORIA_GB): 8 × 2 GB num PC de 32 GB
-PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "8"))
+# rotas ao mesmo tempo (rápidas das candidatas e sementes da completa; ~1 núcleo, teto MEMORIA_GB cada)
+PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "12"))   # medido: ~0,6 GB cada
 _FILA = None        # durante a preparação: rotas rápidas que faltam [(chave, passes, args)]
 _CHAVES = None      # chaves (e se tem plano) das rotas de cada candidata
 IMAGEM = "eclipse-temurin:25-jre"
@@ -236,6 +236,16 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         + (["--router.autorouter.ignore_net_classes=Terra"] if plano else [])
     melhor = None
     rodadas = [(passes, None)] if teste else [(passes, s) for s in SEMENTES]
+    if not teste:                         # rota completa: as ordens das redes (sementes) rodam juntas
+        jobs = []
+        for np, semente in rodadas:
+            args = extra + ([f"--router.autorouter.item_order_seed={semente}"] if semente is not None else [])
+            chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES + args).encode()).hexdigest()[:16]
+            if not os.path.exists(os.path.join(ROTA, chave + ".ses")):
+                shutil.copy(dsn, os.path.join(ROTA, chave + ".dsn"))
+                jobs.append((chave, np, args))
+        if jobs:
+            _executar_fila(jobs)
     for np, semente in rodadas:           # se sobrar ligação sem rota, tenta outra ordem das redes
         args = extra + ([f"--router.autorouter.item_order_seed={semente}"] if semente is not None else [])
         chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES + args).encode()).hexdigest()[:16]   # mesma disposição e ajustes = mesma rota
