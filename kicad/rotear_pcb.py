@@ -18,8 +18,8 @@ ROTA = os.path.join(AQUI, ".rota")
 MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória do Java de cada roteamento
 # 2: as duas caixas e os dois andares de cada uma ao mesmo tempo (até 4 Freerouting, ~8 GB, 16 núcleos); 1 poupa a RAM
 PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "2"))
-# rotas rápidas das candidatas ao mesmo tempo (cada uma usa ~1 núcleo e até MEMORIA_GB): 5 × 2 GB cabem com folga
-PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "5"))
+# rotas rápidas das candidatas ao mesmo tempo (cada uma usa ~1 núcleo e até MEMORIA_GB): 8 × 2 GB num PC de 32 GB
+PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "8"))
 _FILA = None        # durante a preparação: rotas rápidas que faltam [(chave, passes, args)]
 _CHAVES = None      # chaves (e se tem plano) das rotas de cada candidata
 IMAGEM = "eclipse-temurin:25-jre"
