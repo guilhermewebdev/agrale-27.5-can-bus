@@ -18,6 +18,10 @@ ROTA = os.path.join(AQUI, ".rota")
 MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória do Java de cada roteamento
 # 2: as duas caixas e os dois andares de cada uma ao mesmo tempo (até 4 Freerouting, ~8 GB, 16 núcleos); 1 poupa a RAM
 PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "2"))
+# rotas rápidas das candidatas ao mesmo tempo (cada uma usa ~1 núcleo e até MEMORIA_GB): 5 × 2 GB cabem com folga
+PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "5"))
+_FILA = None        # durante a preparação: rotas rápidas que faltam [(chave, passes, args)]
+_CHAVES = None      # chaves (e se tem plano) das rotas de cada candidata
 IMAGEM = "eclipse-temurin:25-jre"
 # ajustes do Freerouting medidos no andar de baixo da frente (2026-12-04): custo de via 150 tira ~14 % das vias (80 → 69)
 # com trilhas ~13 % mais longas; 300 já deixa ligação sem rota. O limite do otimizador é fração (0.005 = 0,5 %) e não
@@ -94,24 +98,30 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     fases = ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)
     fases = getattr(P, "fases_camadas", None) or fases
     # 1) rota rápida de cada candidata (espaçamento × disposição); 2) rota completa só da melhor
+    global _FILA, _CHAVES
     for camadas in fases:
-        notas = []
+        # preparação: disposição e DSN de cada candidata; as rotas rápidas que faltam rodam juntas (PARALELO_TESTE)
+        _FILA, chaves_de = [], {}
         for folga in folgas:
             for escolha in range(gerar_pcb.ESCOLHAS):
+                _CHAVES = []
                 try:
                     with contextlib.redirect_stdout(io.StringIO()):
-                        nota = _rotear_caixa(P, PASSES_TESTE, (), folga, camadas, escolha, teste=True)
-                except gerar_pcb.SemDisposicao as e:
-                    print(f"  tentativa ({P.titulo}): {e}", flush=True)
+                        _rotear_caixa(P, PASSES_TESTE, (), folga, camadas, escolha, teste=True)
+                except gerar_pcb.SemDisposicao:
                     break
-                notas.append((nota, len(notas), folga, escolha))
-                print(f"  tentativa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas -> "
-                      f"violações {nota[0]}, sem rota {nota[1]}", flush=True)
-                if nota == (0, 0):
-                    break
-            if min(notas)[0] == (0, 0):
-                break
-        if min(notas)[0] == (0, 0):
+                chaves_de[(folga, escolha)] = _CHAVES
+        fila, _FILA, _CHAVES = _FILA, None, None
+        if fila:
+            print(f"  rota rápida ({P.titulo}, {camadas} camadas): {len(fila)} candidatas, {PARALELO_TESTE} ao mesmo tempo", flush=True)
+            _executar_fila(fila)
+        notas = []
+        for (folga, escolha), chs in chaves_de.items():
+            nota = tuple(map(sum, zip(*[_nota_log(ch, plano) for ch, plano in chs]))) if chs else (0, 0)
+            notas.append((nota, len(notas), folga, escolha))
+            print(f"  tentativa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas -> "
+                  f"violações {nota[0]}, sem rota {nota[1]}", flush=True)
+        if notas and min(notas)[0] == (0, 0):
             break
     # rota completa da melhor candidata; se sobrar ligação (o Freerouting tem sorte: a mesma disposição fecha numa rodada
     # e deixa uma sem rota na outra), tenta as próximas até MAIS_CANDIDATAS e fica com a melhor
@@ -125,6 +135,34 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
         print(f"  rota completa ({P.titulo}): folga {folga}, disposição {escolha + 1} -> {nota}; tentando a próxima", flush=True)
     nota, folga, escolha = melhor
     return _rotear_caixa(P, passes, tentativas, folga, camadas, escolha)
+
+
+def _nota_log(chave, plano):
+    import re
+    arq = os.path.join(ROTA, chave + ".log")
+    log = open(arq).read() if os.path.exists(arq) else ""
+    fim = re.findall(r"\((\d+) unrouted and (\d+) violations?\)", log)
+    return (int(fim[-1][1]), _sem_rota(log, plano)) if fim else (0, 0)
+
+
+def _executar_fila(fila):
+    """Rotas rápidas pendentes, várias ao mesmo tempo, cada uma no seu DSN (ROTA/<chave>.dsn)."""
+    from concurrent.futures import ThreadPoolExecutor
+    freerouting()
+
+    def uma(job):
+        chave, np, args = job
+        cmd = ["docker", "run", "--rm", "-v", f"{ROTA}:/w", "-w", "/w", IMAGEM, "java", f"-Xmx{MEMORIA_GB}g", "-jar",
+               "freerouting.jar", "-de", chave + ".dsn", "-do", chave + "-saida.ses",
+               "--router.autorouter.max_passes=" + str(np), "--gui.enabled=false", *AJUSTES, *args]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        open(os.path.join(ROTA, chave + ".log"), "w").write(r.stdout + r.stderr)
+        saida = os.path.join(ROTA, chave + "-saida.ses")
+        assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
+        shutil.move(saida, os.path.join(ROTA, chave + ".ses"))
+        os.remove(os.path.join(ROTA, chave + ".dsn"))
+    with ThreadPoolExecutor(PARALELO_TESTE) as ex:
+        list(ex.map(uma, fila))
 
 
 def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None, escolha=0, teste=False):
@@ -202,6 +240,13 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         args = extra + ([f"--router.autorouter.item_order_seed={semente}"] if semente is not None else [])
         chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES + args).encode()).hexdigest()[:16]   # mesma disposição e ajustes = mesma rota
         ses = os.path.join(ROTA, chave + ".ses")
+        if teste and _CHAVES is not None:
+            _CHAVES.append((chave, plano))
+        if teste and _FILA is not None:          # preparação: só anota a rota que falta (roda depois, em paralelo)
+            if not os.path.exists(ses) and all(j[0] != chave for j in _FILA):
+                shutil.copy(dsn, os.path.join(ROTA, chave + ".dsn"))
+                _FILA.append((chave, np, args))
+            return (0, 0)
         if not os.path.exists(ses):
             freerouting()
             # memória limitada: o Freerouting sem limite pega 1/4 da RAM e vários juntos travaram o PC
