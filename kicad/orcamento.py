@@ -84,10 +84,17 @@ def orcar_andar(bom, contas, pecas, fab, mont):
         itens.append((f'Cobre externo de {contas["cobre_oz"]:g} oz (estimativa)', COBRE_2OZ[contas.get("camadas", 2)]))
     e = ECONOMICA
     duas = len(contas.get("faces", [contas.get("face")])) > 1
-    if duas:                                   # peças nas duas faces: só a montagem padrão faz
+    # montagem padrão: peças nas duas faces, ou placa fora das opções da econômica. No site em 2026-12-06 o cobre de 2 oz
+    # (empilhamento especial) tirou a opção da montagem econômica; a página de capacidades só aceita "standard stack-up"
+    padrao = duas or contas.get("cobre_oz", 1) > 1
+    if padrao:
         p = PADRAO
-        itens += [("Montagem padrão, duas faces: preparação", p["preparo_2"]), ("Estênceis (duas faces)", p["estencil_2"]),
-                  ("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO)]
+        if duas:
+            itens += [("Montagem padrão, duas faces: preparação", p["preparo_2"]), ("Estênceis (duas faces)", p["estencil_2"])]
+        else:
+            itens += [("Montagem padrão (o cobre de 2 oz não entra na econômica): preparação", p["preparo_1"]),
+                      ("Estêncil", p["estencil_1"])]
+        itens.append(("Conferência do posicionamento pela JLCPCB", CONFERIR_POSICAO))
         if min(contas["largura_mm"], contas["altura_mm"]) < 70:
             avisos.append("montagem padrão pede placa de pelo menos 70 × 70 mm (ou bordas de manuseio)")
     else:
@@ -105,7 +112,7 @@ def orcar_andar(bom, contas, pecas, fab, mont):
         custo_pecas += q * (p["preco_usd"] or 0)
         if p.get("estoque") is not None and p["estoque"] < q:
             avisos.append(f'{l["Comment"]} ({p["lcsc"]}): estoque {p["estoque"]} < {q}')
-    if duas:
+    if padrao:
         ntipos = len({(p["lcsc"] if p else l["Comment"]) for l, n, p in linhas_smt(bom, pecas)})
         itens.append((f"Carregar peças: {ntipos} tipos × US$ {PADRAO['por_tipo']} (basic também paga)", ntipos * PADRAO["por_tipo"]))
         itens.append((f'Pontos de solda SMT: {contas["pontos_smt"]} × {mont} placas', contas["pontos_smt"] * mont * PADRAO["por_ponto"]))
