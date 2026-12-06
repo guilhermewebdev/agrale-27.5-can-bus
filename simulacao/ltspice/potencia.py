@@ -45,6 +45,10 @@ DIODOS = {  # valor do KiCad -> (modelo, origem)
                 "genérico ajustado ao datasheet (VBR 20–22 V, VC 29,2 V @ 20,5 A)"),
     "SMBJ33A": (".model SMBJ33A D(Ron=1.47 Roff=50Meg Vfwd=.8 epsilon=.5 Vrev=36.7 revepsilon=.5 Vpk=33 type=TVS)",
                 "genérico ajustado ao datasheet (VBR 36,7 V, VC 53,3 V @ 11,3 A)"),
+    "SMBJ36A": (".model SMBJ36A D(Ron=1.76 Roff=50Meg Vfwd=.8 epsilon=.5 Vrev=40 revepsilon=.5 Vpk=36 type=TVS)",
+                "genérico ajustado ao datasheet (VBR 40 V, VC 58,1 V @ 10,3 A)"),
+    "MMSZ5254B": (".model MMSZ5254B D(Ron=35 Roff=1G Vfwd=.7 epsilon=.1 Vrev=27 revepsilon=.2 type=Zener)",
+                  "genérico ajustado ao datasheet (27 V, Zzt 35 Ω)"),
     "BZT52C12": (".model BZT52C12 D(Ron=20 Roff=1G Vfwd=.7 epsilon=.1 Vrev=12 revepsilon=.2 type=Zener)",
                  "genérico ajustado ao datasheet (12 V, Zzt 25 Ω)"),
     "LED": (".model LEDG D(Is=1e-20 N=1.7 Rs=8 Cjo=20p type=LED)", "LED genérico (Vf≈2 V a 10 mA)"),
@@ -52,6 +56,7 @@ DIODOS = {  # valor do KiCad -> (modelo, origem)
 MOSFETS = {
     "AO3400A": ".model AO3400A VDMOS(Vto=1.05 Kp=60 Rd=8m Rs=6m Rg=3 Rb=10m Cgdmax=400p Cgdmin=40p Cgs=500p Cjo=100p Is=1p Vds=30 Ron=30m)",
     "2N7002": ".model 2N7002 VDMOS(Vto=2.1 Kp=.5 Rd=.6 Rs=.4 Rg=3 Cgdmax=10p Cgdmin=2p Cgs=30p Cjo=20p Is=1p Vds=60 Ron=1.2)",
+    "AO3401A": ".model AO3401A VDMOS(pchan Vto=-.9 Kp=30 Rd=15m Rs=15m Rg=5 Cgdmax=300p Cgdmin=50p Cgs=600p Cjo=150p Is=1p Vds=-30 Ron=60m)",
     "DMP3099L": ".model DMP3099L VDMOS(pchan Vto=-1.6 Kp=8 Rd=20m Rs=20m Rg=5 Cgdmax=300p Cgdmin=50p Cgs=600p Cjo=200p Is=1p Vds=-30 Ron=65m)",
 }
 LAMPADAS = [  # (trecho do nome, potência nominal em W): o esquema não guarda a potência; valores da moto original
@@ -297,10 +302,16 @@ class Gerador:
                     self.L(f"R{ref}_{k + 1} {self.n(P[a])} {self.n(P[b])} {fmt(r)}")
                 self.org(ref, "resistor (valor do esquema)")
             elif lib in ("Device:Thermistor_NTC",):
-                t = cen["tamb"] if ref.startswith("R") else 90
-                r = 10e3 * math.exp(3950 * (1 / (t + 273.15) - 1 / 298.15)) if ref.startswith("R") else 200
+                if ref.startswith("R"):
+                    r = 10e3 * math.exp(3950 * (1 / (cen["tamb"] + 273.15) - 1 / 298.15))
+                    txt = "NTC da placa na temperatura ambiente do cenário"
+                else:
+                    # sensor do motor medido: ~127 Ω a 13 °C e ~2,2 Ω a 100 °C (B ≈ 5000); cenário "tmotor" (padrão 90 °C)
+                    tm = float(cen.get("tmotor", 90))
+                    r = 127 * math.exp(5000 * (1 / (tm + 273.15) - 1 / 286.15))
+                    txt = f"sensor do motor a {tm:g} °C pela curva medida ({r:.1f} Ω)"
                 self.L(f"R{ref} {self.n(P['1'])} {self.n(P['2'])} {fmt(r)}")
-                self.org(ref, "NTC na temperatura do cenário (placa: Tamb; motor: 90 °C ≈ 200 Ω, valor típico)")
+                self.org(ref, txt)
             elif lib == "Device:R_Variable":
                 self.L(f"R{ref} {self.n(P['1'])} {self.n(P['2'])} 95"); self.org(ref, "sensor de combustível a meio tanque (95 Ω)")
             elif lib in ("Device:C", "Device:C_Polarized"):
@@ -347,7 +358,7 @@ class Gerador:
                 self.org(ref, txt)
             elif lib.startswith("Transistor_FET:") or lib == "Agrale:2N7002BKS":
                 mod = "2N7002" if "2N7002" in lib else re.sub(r"A?$", "", v) if v.startswith("AO") else v
-                mod = {"AO3400": "AO3400A"}.get(mod, mod)
+                mod = {"AO3400": "AO3400A", "AO3401": "AO3401A"}.get(mod, mod)
                 self.modelos.add(MOSFETS[mod])
                 if lib == "Agrale:2N7002BKS":
                     for i in "12":
@@ -355,6 +366,20 @@ class Gerador:
                 else:
                     self.L(f"M{ref} {nm['D']} {nm['G']} {nm['S']} {nm['S']} {mod}")
                 self.org(ref, "MOSFET genérico (VDMOS) com Vth, Rds(on) e capacitâncias do datasheet")
+            elif lib == "Agrale:BTS7008-2EPA":
+                # sem modelo do chip de dois canais: cada canal é o da BTS7008-1EPP (mesmo transistor de 8 mΩ, mesma
+                # proteção), com VS, GND e DEN em comum. A junção é uma só no chip real: aqui cada canal aquece sozinho
+                sub, arq, ordem, tem_term = PROFET["BTS7008-1EPP"]
+                self.libs.add(arq)
+                for k in "01":
+                    pinos = dict(VS=nm["VS"], GND=nm["GND"], DEN=nm["DEN"], IN=nm["IN" + k], OUT=f"o_{ref}_{k}",
+                                 IS=f"nc_{ref}_IS{k}", TAMB="tamb", TJ=f"tj_{ref}_{k}", TCASE=f"tc_{ref}_{k}")
+                    self.nos.update([pinos["IS"], pinos["TJ"], pinos["TCASE"]])
+                    term = " thermal={TERM_T}" if tem_term else ""
+                    self.L(f"X{ref}_{k} " + " ".join(pinos[p] for p in ordem.split()) + f" {sub}{term}")
+                    self.L(f"Vi_{ref}_{k} o_{ref}_{k} {nm['OUT' + k]} 0")
+                    self.sensores.append(("profet", f"{ref}_{k}", f"I(Vi_{ref}_{k})", "BTS7008-1EPP"))
+                self.org(ref, "dois canais, cada um pelo modelo oficial Infineon da BTS7008-1EPP (criptografado)")
             elif lib.startswith("Agrale:BT"):
                 v = self.cen.get("trocar", {}).get(ref, v)
                 sub, arq, ordem, tem_term = PROFET[v]
@@ -426,6 +451,28 @@ class Gerador:
                 self.L(f"B{ref}_i {vin} 0 I=max(0,I(V{ref}_o))+55u")
                 self.sensores.append(("regulador", ref, f"I(V{ref}_o)", 0.6))
                 self.org(ref, "AP2112 comportamental: 3,3 V com queda de 250 mV, limite 600 mA conferido pela corrente")
+            elif lib == "Agrale:LM393":
+                self.modelos.add(".model COMP SW(Ron=50 Roff=1G Vt=0 Vh=1m)")
+                for u in "AB":
+                    out = nm.get("OUT" + u)
+                    if not out or out.startswith("nc_"):
+                        continue
+                    self.L(f"B{ref}{u}_c c_{ref}{u} 0 V=V({nm['IN' + u + '-']})-V({nm['IN' + u + '+']})")
+                    self.L(f"S{ref}{u} {out} 0 c_{ref}{u} 0 COMP")
+                self.L(f"R{ref}_cons {nm['VCC']} 0 7k")
+                self.org(ref, "LM393 comportamental: dois comparadores de coletor aberto ideais, ~0,7 mA de consumo")
+            elif lib == "Regulator_Linear:L78L05_SOT89":
+                vin, vo = nm["IN"], nm["OUT"]
+                self.L(f"B{ref}_o x_{ref} 0 V=min(5,max(0,V({vin})-1.7))*min(1,time/1m)")
+                self.L(f"R{ref}_o x_{ref} s_{ref} 1\nV{ref}_o s_{ref} {vo} 0")
+                self.L(f"B{ref}_i {vin} 0 I=max(0,I(V{ref}_o))+3m")
+                self.sensores.append(("regulador", ref, f"I(V{ref}_o)", 0.1))
+                self.org(ref, "78L05 comportamental: 5 V com queda de 1,7 V, 3 mA de consumo próprio, limite 100 mA")
+            elif lib == "Device:R_Potentiometer_Trim":
+                rt = valor(v) or 1e3
+                self.L(f"R{ref}_a {self.n(P['1'])} {self.n(P['2'])} {fmt(rt / 2)}")
+                self.L(f"R{ref}_b {self.n(P['2'])} {self.n(P['3'])} {fmt(rt / 2)}")
+                self.org(ref, "trimpot no meio do curso")
             elif lib == "Comparator:LMV331":
                 self.L(f"B{ref}_c c_{ref} 0 V=V({nm['-']})-V({nm['+']})")
                 self.L(f"S{ref} {self.n(P['4'])} 0 c_{ref} 0 COMP")
@@ -505,7 +552,9 @@ class Gerador:
                 f"{r} {'tronco' if g == 'f' else 'até as peças'} {c} m {sec} mm²" for r, g, c, sec in self.fios))
         if self.fora:
             cab.append("* Fora da simulação: " + "; ".join(f"{r} ({m})" for r, m in sorted(self.fora.items())))
-        corpo = [f".lib {('../modelos-infineon/' + a) if a.endswith('_encrypted.lib') else a}" for a in sorted(self.libs)]
+        # modelos da Infineon pelo caminho relativo à pasta do netlist (saida/ ou saida/painel/)
+        rel = os.path.relpath(MODELOS, getattr(self, "pasta", SAIDA)).replace(os.sep, "/")
+        corpo = [f".lib {(rel + '/' + a) if a.endswith('_encrypted.lib') else a}" for a in sorted(self.libs)]
         corpo += sorted(self.modelos)
         corpo += [f".param VBAT={cen['vbat']} TAMB={cen['tamb']} TERM_T=4 TERM_F=2 thermal_model=4",
                   "Vtamb tamb 0 PWL(0 0 1u 0 6u {TAMB})"]
@@ -567,6 +616,7 @@ def ler_log(caminho):
 def rodar(nome, comps, executar=True, cen=None, pasta=SAIDA):
     cen = cen or mesclar(nome)
     g = Gerador(comps, cen).gerar()
+    g.pasta = pasta
     os.makedirs(pasta, exist_ok=True)
     net = os.path.join(pasta, nome + ".net")
     open(net, "w", encoding="utf-8").write(g.texto(nome))
