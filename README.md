@@ -30,7 +30,8 @@ Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
 ## Dois andares
 
-**Camadas e cobre.** A caixa da frente é uma placa só, de **2 camadas** e cobre de 1 oz. Os dois andares da traseira são
+**Camadas e cobre.** A caixa da frente é uma placa só, de **2 camadas** e cobre de **2 oz** (a FRENTE_12V, 6,5 A, não
+cabe com 1 oz numa trilha que ainda deixe a placa fechar o roteamento). Os dois andares da traseira são
 de **4 camadas** (sinal / plano de GND / sinal / sinal) com **cobre externo de 2 oz**: com 1 oz as trilhas da bateria
 (25 A) e da ignição (14,4 A) passavam muito do aquecimento admitido. Tudo é dimensionado a **14,4 V** (motor ligado,
 regulador-retificador carregando), não aos 12 V nominais. A placa nua precisa de fábrica; a montagem (peças SMD numa face
@@ -40,9 +41,14 @@ só de cada placa) pode ser feita em casa.
 
 - Nas placas de 4 camadas o GND não é roteado: cada pad SMD de GND ganha uma via curta até o plano da primeira camada
   interna, que nenhuma trilha usa. No andar de cima eram 85 dos 395 pads, e era o que deixava ligações sem rota.
-- As trilhas de potência ficam nas faces de fora, com a largura que a corrente pede (até 3 mm) e prioridade sobre os
-  sinais. O que faltar de largura vira área de cobre da própria rede; a bateria tem uma faixa larga do J3 até as chaves
-  U3/U6, que ficam viradas com a ponta sem pinos (pad exposto = VS) para o J3.
+- **Potência primeiro** (`kicad/potencia_pre.py`): nas placas de 4 camadas os troncos que o roteador não consegue fazer
+  na largura certa (bateria J3 -> U3/U6/F7, ignição U3 -> U23) são traçados antes, por A* numa grade de 0,25 mm, com
+  até 3 mm, e entram travados. O Freerouting liga os sinais e os ramos menores em volta. Sem isso a IGN saía dando a
+  volta na placa e as faixas de cobre postas depois da rota eram picotadas pelos sinais.
+- As outras trilhas de potência ficam nas faces de fora, até 1,5 mm, com prioridade sobre os sinais; o que faltar de
+  largura vira área de cobre da própria rede. U3/U6 ficam com a ponta sem pinos (pad exposto = VS) para o J3, e as
+  saídas do U3 viradas para as cargas.
+- O pisca (TLC555) fica no andar de cima: é só sinal, e no andar de baixo tomava o espaço das trilhas grossas.
 - Disposição: entre as de área parecida, o gerador ordena pelo comprimento das ligações (pesado pela corrente) e faz uma
   rota rápida (40 passadas, sem otimizador) das melhores; a rota completa fica só para a vencedora.
 - Conferência de corrente (`kicad/correntes.py`): trilhas, vias e áreas de cobre (malha de 0,5 mm) como rede de
