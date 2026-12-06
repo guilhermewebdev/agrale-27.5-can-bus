@@ -20,7 +20,7 @@ import correntes
 GRADE = 0.25          # mm
 FOLGA = 0.25          # mm entre cobre de redes diferentes (a regra da placa é 0,2)
 BORDA = 1.0           # mm da borda até o cobre
-LARGURA_MAX = 2.0     # mm (3,0 deixou 6-14 ligações de sinal sem rota no andar de baixo; o reforço de cobre completa)
+LARGURA_MAX = 3.0     # mm (com o pisca ainda embaixo e todo ramo de >= 3 A pré-roteado, 3,0 deixava 6-14 ligações sem rota)
 LARGURAS_RESERVA = (2.0, 1.5, 1.0)
 CUSTO_VIA = 120       # em células (30 mm): só troca de face se for muito mais curto
 VIA_D, VIA_FURO, VIA_PASSO = 0.8, 0.4, 1.1
@@ -174,7 +174,7 @@ def pre_rotear(board, P):
         if nc not in arvore:
             i_ = max(i_, total.get(rede, 0.0))
         precisa = min(correntes.largura_para(i_, oz=oz), LARGURA_MAX)
-        if precisa <= correntes.LARGURA_MAX_ROTA:
+        if precisa <= correntes.LARGURA_MAX_ROTA or not pads_de(nc, fonte):   # a fonte nem está neste andar
             continue          # o Freerouting já dá essa largura (com vias onde precisar); pré-rotear só ocupa espaço
         n_vias = max(1, math.ceil(i_ / I_VIA))
         lado = math.ceil(math.sqrt(n_vias))
@@ -236,7 +236,7 @@ def pre_rotear(board, P):
                     novos.append(tr)
             L = sum(math.hypot(s1[1] - s0[1], s1[2] - s0[2]) for s0, s1 in zip(cam_, cam_[1:])) * GRADE
             reta = math.hypot(cam_[-1][1] - cam_[0][1], cam_[-1][2] - cam_[0][2]) * GRADE
-            if L > 2 * reta + 10:   # volta grande: fica com o Freerouting
+            if L > 3 * reta + 15:   # volta grande: fica com o Freerouting (2× + 10 descartou a IGN U3 -> U23, 50 mm para 19)
                 relatorio.append(f"{rede} {fonte}->{alvo}: caminho de {L:.0f} mm para {reta:.0f} em linha reta, fica com o Freerouting")
                 feito = True
                 break
