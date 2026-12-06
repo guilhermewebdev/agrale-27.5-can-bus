@@ -121,9 +121,16 @@ def orcar_painel(lista, pecas, fab, mont, painel):
     """Todas as placas num painel só: as de baixo têm peças na face de baixo e as de cima na de cima, então o painel
     exige montagem das duas faces, que só a montagem padrão faz."""
     larg, alt = painel["largura_mm"], painel["altura_mm"]
-    preco, como = placa_nua(larg, alt, fab)
+    # o painel é um pedido só: todas as placas saem com o maior número de camadas e o cobre mais grosso entre elas
+    cam = painel.get("camadas", max(c.get("camadas", 2) for _, _, c in lista))
+    oz = painel.get("cobre_oz", max(c.get("cobre_oz", 1) for _, _, c in lista))
+    preco, como = placa_nua(larg, alt, fab, cam)
     p = PADRAO
-    itens = [(f"Painel {larg:g} × {alt:g} mm ({painel['placas']} placas), {fab} unidades: {como}", preco),
+    itens = [(f"Painel {larg:g} × {alt:g} mm ({painel['placas']} placas), {fab} unidades: {como}", preco)]
+    if oz > 1:   # acréscimo proporcional à área (o de tabela é para placas de até 100 × 100 mm; estimativa)
+        itens.append((f"Cobre externo de {oz:g} oz (estimativa, proporcional à área)",
+                      COBRE_2OZ[cam] * max(1.0, larg * alt / 1e4)))
+    itens += [
              ("Montagem padrão, duas faces: preparação", p["preparo_2"]), ("Estênceis (duas faces)", p["estencil_2"]),
              ("Conferência do posicionamento", CONFERIR_POSICAO)]
     tipos, pontos, custo = {}, 0, 0.0
@@ -214,12 +221,12 @@ def gerar(fab=5, mont=2):
         md.append(f"| {rot} | {e['base']:.2f} | {ii:.2f} | {icms:.2f} | **{tot:.2f}** ({brl(tot)}) |")
     md.append("")
     painel_arq = os.path.join(AQUI, "painel", "medidas.json")
-    if os.path.exists(painel_arq) and len(lista) == 4 and all(len(c.get("faces", [1])) == 1 for _, _, c in lista):
+    if os.path.exists(painel_arq) and len(lista) >= 2 and all(len(c.get("faces", [1])) == 1 for _, _, c in lista):
         itens = orcar_painel(lista, pecas, fab, mont, json.load(open(painel_arq)))
         soma = sum(v for _, v in itens)
         resumo["total_painel"] = round(soma, 2)
         resumo["painel_itens"] = [[t, round(v, 2)] for t, v in itens]
-        md += ["## Comparação: as quatro placas num painel só (montagem padrão, duas faces)", "", "| Item | US$ |", "|---|---:|"]
+        md += ["## Comparação: todas as placas num painel só (montagem padrão, duas faces)", "", "| Item | US$ |", "|---|---:|"]
         md += [f"| {t} | {v:.2f} |" for t, v in itens] + [f"| **Total** | **{soma:.2f}** ({brl(soma)}) |", ""]
     os.makedirs(os.path.join(AQUI, "fabricacao"), exist_ok=True)
     open(os.path.join(AQUI, "fabricacao", "orcamento.md"), "w", encoding="utf-8").write("\n".join(md))

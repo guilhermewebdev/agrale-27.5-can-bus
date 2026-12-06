@@ -43,22 +43,32 @@ def retangulo(x0, y0, x1, y1):
 
 
 def arranjo(med):
-    """Duas placas por fileira; testa as ordens e fica com o painel de menor área."""
+    """Fileiras de placas: testa todas as ordens e todos os cortes em fileiras (uma fileira só, 2 + 1, 1 + 1 + 1...) e
+    fica com o painel de menor área. Antes eram sempre duas por fileira: com três placas sobrava o lugar de uma quarta
+    (189 × 199 mm em vez de ~287 × 107)."""
     melhor = None
-    for ordem in itertools.permutations(range(len(med))):
-        pos, y, larg = {}, MOLDURA + CANAL, 0.0
-        for fila in (ordem[:2], ordem[2:]):
-            x, alt = MOLDURA + CANAL, 0.0
-            for i in fila:
-                w, h = med[i]
-                pos[i] = (x, y)
-                x += w + CANAL
-                alt = max(alt, h)
-            larg = max(larg, x)
-            y += alt + CANAL
-        W, H = larg + MOLDURA, y + MOLDURA
-        if melhor is None or W * H < melhor[0]:
-            melhor = (W * H, W, H, pos)
+    n = len(med)
+    for ordem in itertools.permutations(range(n)):
+        for cortes in itertools.product((False, True), repeat=n - 1):
+            filas, atual = [], [ordem[0]]
+            for i, corta in zip(ordem[1:], cortes):
+                if corta:
+                    filas.append(atual); atual = []
+                atual.append(i)
+            filas.append(atual)
+            pos, y, larg = {}, MOLDURA + CANAL, 0.0
+            for fila in filas:
+                x, alt = MOLDURA + CANAL, 0.0
+                for i in fila:
+                    w, h = med[i]
+                    pos[i] = (x, y)
+                    x += w + CANAL
+                    alt = max(alt, h)
+                larg = max(larg, x)
+                y += alt + CANAL
+            W, H = larg + MOLDURA, y + MOLDURA
+            if melhor is None or W * H < melhor[0]:
+                melhor = (W * H, W, H, pos)
     return melhor[1:]
 
 
@@ -186,7 +196,10 @@ def gerar():
         subprocess.run(["kicad-cli", "pcb", "render", "--quality", "basic", "-w", "2400", "--height", "1800", "--side", lado,
                         "-o", os.path.join(SAIDA, nome), arq], capture_output=True)
     import json
-    json.dump({"largura_mm": round(W, 1), "altura_mm": round(H, 1), "placas": len(fontes), "picotes": len(picotes)},
+    import correntes
+    json.dump({"largura_mm": round(W, 1), "altura_mm": round(H, 1), "placas": len(fontes), "picotes": len(picotes),
+               "camadas": painel.GetCopperLayerCount(),
+               "cobre_oz": max(correntes.oz_de("frente" in nome.lower()) for _, nome, _ in fontes)},
               open(os.path.join(SAIDA, "medidas.json"), "w"))
     print(f"Painel: {W:.0f} × {H:.0f} mm com {len(fontes)} placas, {len(picotes)} furos de picote; "
           f"{os.path.join(SAIDA, 'gerbers-e-furacao.zip')}")
