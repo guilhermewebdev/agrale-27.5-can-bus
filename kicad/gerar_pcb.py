@@ -763,6 +763,13 @@ class Andar:
         self.pcb = os.path.join(caixa.pasta, self.nome + ".kicad_pcb")
         self.saida = os.path.join(caixa.pasta, "fabricacao", qual)
 
+    def __getattr__(self, nome):
+        """Ajustes da caixa (pre_potencia, pre_todas, folgas…) valem para cada andar: sem isto, getattr(andar, ...)
+        caía no padrão e a placa de 2 camadas nunca pré-roteava a potência."""
+        if nome == "caixa":
+            raise AttributeError(nome)
+        return getattr(self.caixa, nome)
+
 
 TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa",
                  principal=["BAT+"],
@@ -771,8 +778,8 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
 # placa simples (uma placa, sem microcontrolador): tenta 2 camadas e só passa a 4 se não fechar
 TRASEIRA.fases_camadas = ((2,), (4,))  # 4 camadas (+~US$ 12 por pedido) só se nenhuma candidata de 2 fechar
 TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e deixou 1 sem rota na outra (aleatoriedade do roteador)
-TRASEIRA.pre_potencia = True
-TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
+TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
+TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 
 
