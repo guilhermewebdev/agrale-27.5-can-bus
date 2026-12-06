@@ -267,7 +267,7 @@ def resolver(board, rede, fonte, cargas):
         for k in range(1, n_):
             q = pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * k / n_), int(a_.y + (b_.y - a_.y) * k / n_))
             kq = no(("seg", t.m_Uuid.AsString(), k))
-            meio_trilha.append((kq, q, cam))
+            meio_trilha.append((kq, q, cam, t.GetWidth(), (b_.x - a_.x) / max(1, t.GetLength()), (b_.y - a_.y) / max(1, t.GetLength())))
             nos_t.append(kq)
         nos_t.append(ponto(b_, cam))
         Rp = RHO * (L / n_ / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
@@ -319,21 +319,37 @@ def resolver(board, rede, fonte, cargas):
                         if max(abs(di), abs(dj)) == r_ and (gi + di, gj + dj) in celulas:
                             return celulas[(gi + di, gj + dj)]
             return None
+
+        def em_volta(pt, raio, direcao=None):
+            """Células até raio (nm) do ponto: a trilha/via encosta na área pela borda inteira, não por uma célula só
+            (ligada a uma célula, a corrente se espremia nela e aparecia um ponto quente falso). Com direcao (vetor da
+            trilha), só a faixa transversal de meia célula para cada lado: os pontos vizinhos da mesma trilha (1 mm)
+            não podem dividir células, senão o trecho entre eles fica em curto pela ligação de resistência zero."""
+            gi, gj = round(pt.x / h), round(pt.y / h)
+            n_ = int(raio / h) + 1
+            ux, uy = direcao if direcao else (0.0, 0.0)
+            ks = [celulas[(gi + di, gj + dj)] for di in range(-n_, n_ + 1) for dj in range(-n_, n_ + 1)
+                  if (gi + di, gj + dj) in celulas and math.hypot(di, dj) * h <= raio
+                  and (not direcao or abs(((gi + di) * h - pt.x) * ux + ((gj + dj) * h - pt.y) * uy) <= 0.5 * h)]
+            if not ks:
+                k = perto(pt, n_ + 2)
+                ks = [k] if k is not None else []
+            return ks
         for v in vias:
-            k = perto(v.GetPosition())
-            if k is not None:
+            for k in em_volta(v.GetPosition(), v.GetWidth(cam) / 2 + 1.5 * h):
                 elementos.append((no(("via", v.m_Uuid.AsString(), cam)), k, 1e-6, None, 0, False, 0, 1.0))
+        def dir_(t):
+            dx, dy = t.GetEnd().x - t.GetStart().x, t.GetEnd().y - t.GetStart().y
+            L_ = math.hypot(dx, dy)
+            return (dx / L_, dy / L_) if L_ else None
         for t in trilhas:
             if t.GetLayer() == cam:
-                alc = int(t.GetWidth() / 2 / h) + 2
                 for pt in (t.GetStart(), t.GetEnd()):
-                    k = perto(pt, alc)
-                    if k is not None:
+                    for k in em_volta(pt, t.GetWidth() / 2 + 1.5 * h, dir_(t)):
                         elementos.append((no(("pt", cam, round(pt.x / 1000), round(pt.y / 1000))), k, 1e-6, None, 0, False, 0, 1.0))
-        for kq, q, c_ in meio_trilha:
+        for kq, q, c_, w_, *d_ in meio_trilha:
             if c_ == cam:
-                k = perto(q, 5)
-                if k is not None:
+                for k in em_volta(q, w_ / 2 + 1.5 * h, d_):
                     elementos.append((kq, k, 1e-6, None, 0, False, 0, 1.0))
         for p_ in todos_pads:
             if not p_.IsOnLayer(cam):
