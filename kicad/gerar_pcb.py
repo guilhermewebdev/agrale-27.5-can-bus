@@ -229,6 +229,15 @@ def preparar_biblioteca():
     var, n_pads = re.subn(r'(\(pad "(?:[1-9]|1[0-4])" smd rect\s*\(at )(-?[\d.]+)( [^)]*\)\s*\(size )1\.31( [^)]*\))',
                           alongar_pad, var)
     assert n_pads == 14, "variante do TSDSO: pads dos terminais não encontrados"
+    # vias térmicas no pad exposto (VS), como no "2s2p com vias" da folha de dados: 2 × 3 vias de 0,3 mm ligando o pad
+    # da face das peças à outra face e ao cobre da BAT+/IGN em volta. Tiram calor da junção (o U3 chegava a ~120 °C de
+    # 125) e põem o cobre da outra face em paralelo com a faixa do J3 (BAT+ a +21 °C com 12,2 A numa trilha de 3 mm).
+    # Só cobre, sem máscara aberta: na outra face ficam cobertas (sem solda escorrendo para fora)
+    vias_ep = "".join(f'\t(pad "15" thru_hole circle\n\t\t(at {x:g} {y:g})\n\t\t(size 0.6 0.6)\n\t\t(drill 0.3)\n'
+                      f'\t\t(layers "*.Cu")\n\t\t(remove_unused_layers no)\n\t)\n'
+                      for x in (-0.85, 0, 0.85) for y in (-1.0, 1.0))
+    var = var.replace("\t(embedded_fonts no)", vias_ep + "\t(embedded_fonts no)", 1)
+    assert var.count('(pad "15" thru_hole') == 6, "variante do TSDSO: vias térmicas não entraram"
     with open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22_SaidaUnida.kicad_mod"), "w", encoding="utf-8") as f:
         f.write(var)
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:

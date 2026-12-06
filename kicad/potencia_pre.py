@@ -20,8 +20,8 @@ import correntes
 GRADE = 0.25          # mm
 FOLGA = 0.25          # mm entre cobre de redes diferentes (a regra da placa é 0,2)
 BORDA = 1.0           # mm da borda até o cobre
-LARGURA_MAX = 3.0     # mm (com o pisca ainda embaixo e todo ramo de >= 3 A pré-roteado, 3,0 deixava 6-14 ligações sem rota)
-LARGURAS_RESERVA = (2.0, 1.5, 1.0)
+LARGURA_MAX = 4.0     # mm (3,0 deixou o J3 -> U3 com 12,2 A a +21 °C; onde não cabe, as larguras de reserva)
+LARGURAS_RESERVA = (3.0, 2.0, 1.5, 1.0)
 CUSTO_VIA = 120       # em células (30 mm): só troca de face se for muito mais curto
 VIA_D, VIA_FURO, VIA_PASSO = 0.8, 0.4, 1.1
 I_VIA = 1.2           # A por via de 0,4 mm (estimativa conservadora, a conferência de corrente recalcula)
