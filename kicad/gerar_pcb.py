@@ -776,7 +776,8 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
                  potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "BUZINA", "FAROL_BAIXO", "FAROL_ALTO"],
                  folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch", um_andar=True)
 # placa simples (uma placa, sem microcontrolador): tenta 2 camadas e só passa a 4 se não fechar
-TRASEIRA.fases_camadas = ((2,), (4,))  # 4 camadas (+~US$ 12 por pedido) só se nenhuma candidata de 2 fechar
+TRASEIRA.fases_camadas = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo com a potência pré-roteada: no melhor caso
+                                       # 3 sem rota e 4 violações); a fase de 2 custava ~1 h por rodada
 TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e deixou 1 sem rota na outra (aleatoriedade do roteador)
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
