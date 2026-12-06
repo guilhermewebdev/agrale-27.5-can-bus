@@ -59,6 +59,35 @@ PECAS = [  # (prefixo do footprint, massa g, c)
 FURO = "Furo_Ilhos"
 
 
+def alvo_hz():
+    """1º modo mínimo: o dobro da maior excitação (ordem mais alta do motor no giro máximo, ou o fim do perfil)."""
+    return 2 * max(max(ORDENS) * RPM_MAX / 60, 200.0)
+
+
+def peca(nome_fp, ref, caixa):
+    """Peça para o modelo: massa e fator c pela tabela, caixa (x0, y0, x1, y1) em mm."""
+    tipo = next((t for t in PECAS if nome_fp.startswith(t[0])), (nome_fp, 0.05, 1.0))
+    a, b, c, d = caixa
+    return dict(ref=ref, fp=nome_fp, m=tipo[1], c=tipo[2], x0=a, y0=b, w=c - a, h=d - b, cx=(a + c) / 2, cy=(b + d) / 2)
+
+
+def primeiro_modo(contorno, furos, pecas, esp=1.6, ventre=False):
+    """1º frequência natural (Hz) de uma placa retangular com estes furos e peças (para escolher os furos); com
+    ventre=True devolve também o ponto (x, y) que mais se move nesse modo."""
+    x0, y0, x1, y1 = contorno
+    P = dict(x0=x0, y0=y0, W=x1 - x0, H=y1 - y0, esp=esp, dentro=lambda x, y: True, furos=list(furos),
+             pecas=[p for p in pecas if not p["fp"].startswith(FURO)])
+    nos, elems = malhar(P)
+    with tempfile.TemporaryDirectory() as pasta:
+        escrever_inp(P, nos, elems, pasta, n_modos=1)
+        subprocess.run(["ccx", "-i", "placa"], cwd=pasta, capture_output=True, text=True)
+        fn, _, phi = ler_dat(pasta, len(nos))
+    if ventre:
+        k = int(np.argmax(np.abs(phi[0])))
+        return float(fn[0]), list(nos.values())[k]
+    return float(fn[0])
+
+
 def espectro():
     """[(Hz, g²/Hz)] e a origem: o CSV medido na moto, se existir; senão o perfil de Hooper et al."""
     if os.path.exists(ESPECTRO_CSV):
@@ -129,7 +158,7 @@ def malhar(P):
     return nos, elems
 
 
-def escrever_inp(P, nos, elems, pasta):
+def escrever_inp(P, nos, elems, pasta, n_modos=N_MODOS):
     ids = {n: k + 1 for k, n in enumerate(nos)}
     xy = np.array([nos[n] for n in nos])
     rho = RHO_FR4 + COBRE_KG_M2 * 1e-9 / P["esp"]          # kg/m² -> t/mm² dividido pela espessura
@@ -155,7 +184,7 @@ def escrever_inp(P, nos, elems, pasta):
     L += ["*MATERIAL, NAME=FR4", "*ELASTIC", f"{E_MPA}, {NU}", "*DENSITY", f"{rho:.4e}",
           "*SHELL SECTION, ELSET=PLACA, MATERIAL=FR4", f"{P['esp']}",
           "*BOUNDARY", "APOIO, 1, 6",
-          "*STEP", "*FREQUENCY", f"{N_MODOS}", "*NODE PRINT, NSET=NALL", "U", "*END STEP"]
+          "*STEP", "*FREQUENCY", f"{n_modos}", "*NODE PRINT, NSET=NALL", "U", "*END STEP"]
     with open(os.path.join(pasta, "placa.inp"), "w") as f:
         f.write("\n".join(L) + "\n")
     return xy, len(apoio), sum(massas.values()) * 1e6
@@ -257,7 +286,7 @@ def transmissibilidade(f, fn):
 def relatorio(R, arq):
     P = R["P"]
     f_motor = max(ORDENS) * RPM_MAX / 60
-    lim = 2 * max(f_motor, 200.0)
+    lim = alvo_hz()
     ok_f = R["fn"][0] >= lim
     criticas = sorted(R["pecas"], key=lambda p: -p["z3"] / p["zadm"])
     ok_z = all(p["z3"] <= p["zadm"] for p in R["pecas"])

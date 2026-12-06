@@ -614,6 +614,111 @@ class SemDisposicao(Exception):
     """Nenhuma disposição das peças cabe no lado máximo com esta folga."""
 
 
+ALCANCE_FURO = 30.0     # mm: nenhum ponto da placa a mais disto do apoio mais próximo (canto em balanço vibra)
+FUROS_MIN, FUROS_MAX = 4, 7
+
+
+def escolher_furos(c, livre, R, limite=100.0, bloqueio=(), aceitar=None):
+    """Furos de fixação da placa de um andar: os pontos livres que deixam o ponto da placa mais longe de um apoio o mais
+    perto possível (problema dos k centros), sem canto em balanço nem placa manca. Começa com FUROS_MIN e acrescenta
+    furos enquanto algum ponto ficar a mais de ALCANCE_FURO (até FUROS_MAX). Onde não há lugar livre (canto cheio de
+    peças), a placa pode crescer uma faixa até `limite` mm de lado, fora das áreas de `bloqueio` (frente dos conectores,
+    onde entra o plugue); cada mm a mais pesa no custo. aceitar(furos, contorno) -> (ok, nota, ventre): critério de
+    parada (1º modo de vibração acima do alvo, pelo CalculiX) e o ponto que mais se move; com ele, cada furo a mais vai
+    para o lugar livre mais perto do ventre do modo (sobe mais a frequência que o critério geométrico). Fica o menor
+    número de furos aceito, senão o de maior nota. Devolve (furos, contorno)."""
+    import numpy as np
+    x0, y0, x1, y1 = c
+    folga_x, folga_y = max(0.0, limite - (x1 - x0)), max(0.0, limite - (y1 - y0))
+    m = R + 0.3
+    fora = lambda x, y: any(a_ <= x <= c_ and b_ <= y <= d_ for a_, b_, c_, d_ in bloqueio)
+    cand = []
+    for x in np.arange(x0 - folga_x + m, x1 + folga_x - m + 1e-6, 1.0):
+        for y in np.arange(y0 + m, y1 + folga_y - m + 1e-6, 1.0):     # a borda de cima (y0) fica fixa
+            dentro = x0 + m <= x <= x1 - m and y0 + m <= y <= y1 - m
+            if (dentro and livre(x, y)) or (not dentro and not fora(x, y) and livre(x, y)):
+                cand.append((x, y))
+    cand = np.array(cand)
+    if len(cand) == 0:
+        return [], list(c)
+    amostra = np.array([(x, y) for x in np.linspace(x0, x1, 40) for y in np.linspace(y0, y1, 40)])
+    dist = np.hypot(amostra[:, None, 0] - cand[None, :, 0], amostra[:, None, 1] - cand[None, :, 1])   # amostra × cand
+    afast = np.hypot(cand[:, None, 0] - cand[None, :, 0], cand[:, None, 1] - cand[None, :, 1])
+    cresce = np.maximum.reduce([np.maximum(0, x0 - (cand[:, 0] - m)), np.maximum(0, cand[:, 0] + m - x1),
+                                np.maximum(0, cand[:, 1] + m - y1)])
+
+    def contorno(sel):
+        xs, ys = cand[sel, 0], cand[sel, 1]
+        return [float(min(x0, xs.min() - m)), float(y0), float(max(x1, xs.max() + m)), float(max(y1, ys.max() + m))]
+
+    def custo(sel):
+        d = dist[:, sel].min(axis=1)
+        k = contorno(sel)
+        area = (k[2] - k[0]) * (k[3] - k[1]) - (x1 - x0) * (y1 - y0)
+        if k[2] - k[0] > limite + 1e-6 or k[3] - k[1] > limite + 1e-6:
+            return 1e9
+        return d.max() + 0.01 * d.mean() + 0.02 * area
+
+    melhor, ventre = None, None
+    for n in range(FUROS_MIN, FUROS_MAX + 1):
+        if ventre is not None and melhor is not None:  # furo a mais no ventre do 1º modo, mantendo os anteriores
+            ant = list(melhor[1])
+            ok_ = [k for k in range(len(cand)) if all(afast[k, s] >= 12 for s in ant) and custo(ant + [k]) < 1e8]
+            if not ok_:
+                break
+            sel = ant + [min(ok_, key=lambda k: math.hypot(cand[k, 0] - ventre[0], cand[k, 1] - ventre[1]) + 2 * cresce[k])]
+            alcance = dist[:, sel].min(axis=1).max()
+            ok, nota, ventre = aceitar([(float(cand[i, 0]), float(cand[i, 1])) for i in sel], contorno(sel))
+            print(f"    {len(sel)} furos: alcance {alcance:.0f} mm, {nota:.0f}")
+            if nota > melhor[2]:
+                melhor = (alcance, sel, nota)
+            if ok:
+                break
+            continue
+        # início: o mais perto do canto de baixo à esquerda, depois sempre o ponto mais desamparado
+        sel = [int(np.argmin(np.hypot(cand[:, 0] - x0, cand[:, 1] - y1) + 5 * cresce))]
+        while len(sel) < n:
+            d = dist[:, sel].min(axis=1)
+            alvo = amostra[int(np.argmax(d))]
+            ok = [k for k in range(len(cand)) if all(afast[k, s] >= 15 for s in sel)]
+            if not ok:
+                break
+            sel.append(min(ok, key=lambda k: math.hypot(cand[k, 0] - alvo[0], cand[k, 1] - alvo[1]) + 2 * cresce[k]))
+        # melhoria local: troca cada furo pelo candidato que mais baixa o custo (furos a 15 mm ou mais entre si)
+        atual = custo(sel)
+        for _ in range(6):
+            mudou = False
+            for i in range(len(sel)):
+                outros = sel[:i] + sel[i + 1:]
+                for k in range(len(cand)):
+                    if all(afast[k, s] >= 15 for s in outros):
+                        c_ = custo(outros + [k])
+                        if c_ < atual - 1e-3:
+                            sel, atual, mudou = outros + [k], c_, True
+                            outros = sel[:i] + sel[i + 1:]
+            if not mudou:
+                break
+        alcance = dist[:, sel].min(axis=1).max()
+        if aceitar is not None:
+            ok, nota, ventre = aceitar([(float(cand[i, 0]), float(cand[i, 1])) for i in sel], contorno(sel))
+            print(f"    {len(sel)} furos: alcance {alcance:.0f} mm, {nota:.0f}")
+            if melhor is None or nota > melhor[2]:
+                melhor = (alcance, sel, nota)
+            if ok:
+                melhor = (alcance, sel, nota)
+                break
+            continue
+        if melhor is None or alcance < melhor[0] - 2.0:
+            melhor = (alcance, sel, 0.0)
+        if alcance <= ALCANCE_FURO:
+            break
+    alcance, sel, _ = melhor
+    k = contorno(sel)
+    print(f"  furos de fixação: {len(sel)}, nenhum ponto a mais de {alcance:.0f} mm de um apoio; placa "
+          f"{k[2] - k[0]:.1f} × {k[3] - k[1]:.1f} mm")
+    return [(float(cand[i, 0]), float(cand[i, 1])) for i in sel], k
+
+
 class Placa:
     """Uma caixa do projeto: tabela de componentes, esquema (para os nomes das redes), blocos e arquivos de saída.
     A caixa tem dois andares (andares()), cada um com a sua placa."""
@@ -1400,6 +1505,26 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                     break
             if achou:
                 so_de[qual].append(achou)
+    if so_baixo:                          # placa de um andar só: apoio distribuído (sem ponto manco nem canto em balanço)
+        bloqueio = []                     # frente de cada conector de borda: o plugue entra por ali
+        cb0 = contornos["baixo"]
+        for fp in fps.values():
+            if not str(fp.GetFPID().GetLibItemName()).startswith(("MiniFit", "MicroFit", "MegaFit")):
+                continue
+            a_, b_, c_, d_ = bb_mm(fp)
+            bordas = {"e": a_ - cb0[0], "d": cb0[2] - c_, "c": b_ - cb0[1], "b": cb0[3] - d_}
+            lado = min(bordas, key=bordas.get)
+            bloqueio.append({"e": (a_ - 40, b_ - R, c_, d_ + R), "d": (a_, b_ - R, c_ + 40, d_ + R),
+                             "c": (a_ - R, b_ - 40, c_ + R, d_), "b": (a_ - R, b_, c_ + R, d_ + 40)}[lado])
+        import vibracao
+        pecas_v = [vibracao.peca(str(fp.GetFPID().GetLibItemName()), fp.GetReference(), bb_mm(fp)) for fp in fps.values()]
+
+        def aceitar(fs, k):               # 1º modo de vibração (CalculiX) acima de 2× a maior frequência do motor
+            fn, v = vibracao.primeiro_modo(k, fs, pecas_v, ventre=True)
+            return fn >= vibracao.alvo_hz(), fn, v
+        furos[:], novo_c = escolher_furos(cb0, livre, R, bloqueio=bloqueio, aceitar=aceitar)
+        contornos = {"baixo": list(novo_c), "cima": list(novo_c)}
+        so_de = {"baixo": [], "cima": []}
     # conferência final: nenhum furo (com o espaçador, raio livre R) em cima de peça do andar dele
     for lista, quais in ((furos, ("baixo", "cima")),) + tuple((so_de[q], (q,)) for q in so_de):
         for fx, fy in list(lista):
