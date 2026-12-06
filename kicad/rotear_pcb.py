@@ -52,7 +52,7 @@ def classes(board, P):
     # numa camada (ver restringir_camadas)
     import correntes
     grupos = {}
-    for rede, (larg, _, _) in correntes.larguras("frente" in P.nome).items():
+    for rede, (larg, _, _) in correntes.larguras("frente" in P.nome, pre=board.GetCopperLayerCount() >= 4).items():
         grupos.setdefault(larg, []).append(rede)
     via_p = correntes.VIA_POTENCIA
     for nome, larg, (via, furo), redes in ([(f"Potencia_{int(w * 100)}", w, via_p, r) for w, r in sorted(grupos.items())]
@@ -505,7 +505,7 @@ def restringir_camadas(board, P, dsn):
     camada, sem via no caminho. Escreve (use_layer ...) na classe de cada uma no DSN do Freerouting."""
     import re
     import correntes
-    unicas = {r for r, (_, so_uma, _) in correntes.larguras("frente" in P.nome).items() if so_uma}
+    unicas = {r for r, (_, so_uma, _) in correntes.larguras("frente" in P.nome, pre=board.GetCopperLayerCount() >= 4).items() if so_uma}
     if not unicas:
         open(dsn, "w").write(_potencia_por_fora(open(dsn).read()))
         return

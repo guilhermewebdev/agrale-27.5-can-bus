@@ -548,16 +548,23 @@ def faixas(frente, i_min=3.0):
     return saida
 
 
-def larguras(frente):
-    """Rede -> (largura da trilha em mm, só numa camada?) para o roteamento. Só numa camada quando uma via sozinha
-    não leva a corrente (o roteador põe uma via por troca de camada)."""
+def larguras(frente, pre=False):
+    """Rede -> (largura da trilha em mm, só numa camada?, corrente) para o roteamento. Só numa camada quando uma via
+    sozinha não leva a corrente (o roteador põe uma via por troca de camada).
+    pre=True (placa de 4 camadas, kicad/potencia_pre.py): o tronco e o ramo da maior carga já vão traçados e travados;
+    o Freerouting só liga os outros ramos, então a classe segue o segundo maior ramo. Com a classe pela corrente da rede
+    toda, os 21 pads da IGN (até capacitores) pediam 1,5 mm numa face só e sempre sobrava uma ligação sem rota."""
     tabela, outras = (FRENTE, None) if frente else (TRASEIRA, FRENTE)
     via = i_ipc2221(DT_MAX, math.pi * VIA_POTENCIA[1] * METALIZACAO_MM / MIL ** 2)
     saida = {}
+    pre_ = {f[0] for f in faixas(frente)} if pre else set()
     for rede in tabela:
         if rede == "GND":
             continue                          # o terra segue a classe própria (trilhas finas + plano)
         i = corrente_max(tabela, rede, outras)
+        if rede in pre_:
+            ramos = sorted(i_proprio(tabela, c, outras) for c in tabela[rede][1].values())
+            i = (ramos[-2] if len(ramos) > 1 else ramos[-1]) * MARGEM
         w = min(LARGURA_MAX_FRENTE if frente else LARGURA_MAX_ROTA, max(0.5, math.ceil(largura_para(i, oz=oz_de(frente)) * 4) / 4))   # 0,5 mm no mínimo: robustez
         # numa face só quando uma via não leva a corrente: o roteador põe as trocas de face em lugares apertados, onde
         # não cabem vias em paralelo. Com 3 mm de largura e o J3 longe das chaves a traseira não fechava; com 1,5 mm e
