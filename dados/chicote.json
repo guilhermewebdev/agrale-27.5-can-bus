@@ -15,22 +15,22 @@
  ],
  "conectores": {
   "J1": {
-   "descricao": "Caixa (PCB) — traseira e centro: sensores, luzes da rabeta, ventoinha, buzina, mostrador, ignição e AUX",
-   "pinos": 14,
+   "descricao": "Caixa (PCB) — potência: faróis, setas dianteiras e traseiras, ACC (frente e traseira), luz de freio, buzina e ventoinha",
+   "pinos": 12,
    "livres": [
-    14
+    12
    ],
    "caixa": "traseira",
-   "modelo": "Molex Mini-Fit Jr. de 14 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2140 com terminais HCS (16–24 AWG) — a ventoinha e a buzina em fio de 16 AWG; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+   "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava, 5569-12A2); no chicote, plugue 39-01-2120 com terminais HCS (16–24 AWG); faróis, buzina e ventoinha em fio de 1–1,5 mm². O chicote se divide em frente e traseira logo depois do plugue; entra na caixa por prensa-cabo com inserto de vários furos"
   },
   "J2": {
-   "descricao": "Caixa (PCB) — tronco para a frente: faróis, setas dianteiras, ACC (posição, painel e punhos), comandos dos punhos e luzes do painel",
-   "pinos": 14,
+   "descricao": "Caixa (PCB) — sinais: chave, AUX, sensores de temperatura e de combustível, mostrador, comandos dos punhos e luzes do painel",
+   "pinos": 16,
    "livres": [
-    14
+    16
    ],
    "caixa": "traseira",
-   "modelo": "Molex Mini-Fit Jr. de 14 vias na placa (ângulo reto, com trava); no chicote, plugue 39-01-2140 com terminais HCS (16–24 AWG) — faróis em fio de 1 mm²; o ramal entra na caixa por prensa-cabo com inserto de vários furos (um por fio)"
+   "modelo": "Molex Micro-Fit 3.0 de 16 vias na placa (ângulo reto, com trava, 43045-1600); no chicote, plugue 43025-1600 com terminais 43030 (20–24 AWG, fio até 0,5 mm²)"
   },
   "X_MOSTRADOR": {
    "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; entrada 0–190 Ω: 0 Ω = vazio)",
@@ -179,7 +179,7 @@
   "J3": {
    "descricao": "Caixa (PCB) — cabo da bateria (BAT+ e GND, separado do chicote)",
    "pinos": 2,
-   "modelo": "Cabo da bateria (2,5 mm²) com terminais olhal M4 crimpados, parafusados nos bornes da placa (arruela de pressão e porca autotravante); entra e fica ancorado no prensa-cabo próprio da caixa",
+   "modelo": "Molex Mega-Fit de 2 vias na placa (ângulo reto, com trava, 76825-0002); no cabo da bateria (2,5 mm², 14 AWG), plugue 171692-0102 com terminais 172063 (12–14 AWG); entra pelo prensa-cabo próprio da caixa",
    "caixa": "traseira"
   },
   "MASSA_MOTOR": {
@@ -298,17 +298,14 @@
     ],
     [
      "J1",
-     4
+     8
     ],
     [
-     "J2",
+     "J1",
      5
     ]
    ],
-   "bitola": 0.75,
-   "bitola_pinos": {
-    "J1.6": 1.0
-   }
+   "bitola": 0.75
   },
   "AUX": {
    "cor": "GN",
@@ -322,8 +319,8 @@
      2
     ],
     [
-     "J1",
-     13
+     "J2",
+     2
     ]
    ],
    "bitola": 0.5
@@ -400,7 +397,7 @@
     ],
     [
      "J1",
-     11
+     10
     ]
    ],
    "bitola": 0.75
@@ -449,8 +446,8 @@
      5
     ],
     [
-     "J1",
-     6
+     "J2",
+     1
     ]
    ],
    "bitola": 0.5
@@ -463,8 +460,8 @@
      1
     ],
     [
-     "J1",
-     8
+     "J2",
+     6
     ]
    ],
    "bitola": 0.5
@@ -477,8 +474,8 @@
      2
     ],
     [
-     "J1",
-     7
+     "J2",
+     5
     ]
    ],
    "bitola": 0.5
@@ -492,7 +489,7 @@
     ],
     [
      "J1",
-     10
+     11
     ]
    ],
    "bitola": 1.5
@@ -537,7 +534,7 @@
      1
     ],
     [
-     "J2",
+     "J1",
      2
     ]
    ],
@@ -551,7 +548,7 @@
      3
     ],
     [
-     "J2",
+     "J1",
      1
     ]
    ],
@@ -707,7 +704,7 @@
     ],
     [
      "J1",
-     3
+     9
     ]
    ],
    "bitola": 0.75
@@ -720,8 +717,8 @@
      2
     ],
     [
-     "J1",
-     12
+     "J2",
+     7
     ]
    ],
    "bitola": 0.5
@@ -734,8 +731,8 @@
      2
     ],
     [
-     "J1",
-     2
+     "J2",
+     3
     ]
    ],
    "bitola": 0.5
@@ -748,8 +745,8 @@
      1
     ],
     [
-     "J1",
-     1
+     "J2",
+     4
     ]
    ],
    "bitola": 0.5
@@ -763,10 +760,13 @@
     ],
     [
      "J2",
-     13
+     15
     ]
    ],
-   "bitola": 0.75
+   "bitola": 0.75,
+   "bitola_pinos": {
+    "J2.15": 0.5
+   }
   },
   "SETA_D": {
    "cor": "GYWH",
@@ -785,10 +785,10 @@
     ],
     [
      "J1",
-     9
+     7
     ],
     [
-     "J2",
+     "J1",
      4
     ]
    ],
@@ -811,10 +811,10 @@
     ],
     [
      "J1",
-     5
+     6
     ],
     [
-     "J2",
+     "J1",
      3
     ]
    ],
@@ -843,7 +843,7 @@
     ],
     [
      "J2",
-     6
+     8
     ]
    ],
    "bitola": 0.5
@@ -857,7 +857,7 @@
     ],
     [
      "J2",
-     7
+     9
     ]
    ],
    "bitola": 0.5
@@ -871,7 +871,7 @@
     ],
     [
      "J2",
-     8
+     10
     ]
    ],
    "bitola": 0.5
@@ -885,7 +885,7 @@
     ],
     [
      "J2",
-     10
+     12
     ]
    ],
    "bitola": 0.5
@@ -1015,7 +1015,7 @@
     ],
     [
      "J2",
-     9
+     11
     ]
    ],
    "bitola": 0.5
@@ -1029,7 +1029,7 @@
     ],
     [
      "J2",
-     12
+     14
     ]
    ],
    "bitola": 0.5
@@ -1040,7 +1040,7 @@
    "pinos": [
     [
      "J2",
-     11
+     13
     ]
    ]
   }

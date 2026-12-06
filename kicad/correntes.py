@@ -26,7 +26,8 @@ DT_MAX = 20.0         # aquecimento máximo de trilha/via com a corrente de proj
 COBRE_OZ = 1.0        # cobre externo (1 oz = 35 µm); a JLCPCB faz 2 oz como opção
 # traseira (4 camadas): 2 oz nas faces de fora. Com 1 oz o BAT+ (25 A) chegava a +538 °C e o IGN a +191 °C: o cobre de
 # reforço não cabe entre as peças vizinhas (decisão de 2026-12-05). A frente segue com 1 oz (+27 °C no pior trecho)
-COBRE_OZ_TRASEIRA = 2.0
+COBRE_OZ_TRASEIRA = 1.0   # placa simples (2026-12-06): no site, 2 oz em 4 camadas custava R$ 237 a placa contra R$ 43 com
+                          # 1 oz; as trilhas de potência são alargadas (pré-roteamento até 4 mm) em vez de engrossar o cobre
 
 
 COBRE_OZ_FRENTE = 2.0    # a FRENTE_12V (6,5 A) passava de +45 °C com 1 oz; trilha mais larga não fecha a rota (2 camadas)
@@ -65,16 +66,16 @@ def carga(i, regime="continua", nome=""):
 FRENTE = {}             # placa simples: sem caixa na frente (faróis e setas dianteiras saem da caixa pelo J2)
 TRASEIRA = {
     # U1: o seletor do punho alterna baixo e alto (Q1 apaga o baixo com o alto ligado): baixo como "ramo"
-    "FAROL_BAIXO": ("U1", {"J2.1": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
-    "FAROL_ALTO":  ("U1", {"J2.2": carga(2.9, nome="farol alto 35 W")}),
+    "FAROL_BAIXO": ("U1", {"J1.1": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
+    "FAROL_ALTO":  ("U1", {"J1.2": carga(2.9, nome="farol alto 35 W")}),
     # cada canal das setas alimenta a traseira (J1) e a dianteira (J2) do mesmo lado
-    "SETA_E":      ("U2", {"J1.5": carga(0.85, "pisca", "seta traseira 10 W"), "J2.3": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "SETA_D":      ("U2", {"J1.9": carga(0.85, "pisca", "seta traseira 10 W"), "J2.4": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "LUZ_FREIO":   ("U3", {"J1.3": carga(1.75, nome="luz de freio 21 W")}),
-    "BUZINA":      ("U3", {"J1.11": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
-    "COOLER":      ("U4", {"J1.10": carga(2.9, nome="ventoinha do radiador 35 W")}),
-    "ACC":         ("U4", {"J1.4": carga(0.9, nome="lanterna, placa e mostrador"),
-                           "J2.5": carga(0.5, nome="posição 5 W, painel e o comum dos punhos")}),
+    "SETA_E":      ("U2", {"J1.6": carga(0.85, "pisca", "seta traseira 10 W"), "J1.3": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "SETA_D":      ("U2", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W"), "J1.4": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "LUZ_FREIO":   ("U3", {"J1.9": carga(1.75, nome="luz de freio 21 W")}),
+    "BUZINA":      ("U3", {"J1.10": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
+    "COOLER":      ("U4", {"J1.11": carga(2.9, nome="ventoinha do radiador 35 W")}),
+    "ACC":         ("U4", {"J1.8": carga(0.9, nome="lanterna, placa e mostrador"),
+                           "J1.5": carga(0.5, nome="posição 5 W, painel e o comum dos punhos")}),
     # cada chip puxa da BAT+ (pad exposto) a soma dos seus dois canais
     "BAT+":        ("J3.1", {"U1": ("FAROL_BAIXO", "FAROL_ALTO"), "U2": ("SETA_E", "SETA_D"), "U3": ("LUZ_FREIO", "BUZINA"),
                              "U4": ("COOLER", "ACC"), "F1": carga(0.5, nome="AUX")}),

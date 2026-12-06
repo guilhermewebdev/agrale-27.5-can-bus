@@ -35,7 +35,7 @@ PECAS = json.load(open(os.path.join(AQUI, "pecas_lcsc.json"), encoding="utf-8"))
 
 FIACAO = {v for v in gp.FIOS.values() if v.startswith(("Fios_", "Borne_"))} | {"PinHeader_1x06_P2.54mm_Vertical"}   # não são peças: só pontos de solda / gravação
 MANUAL = {"Potentiometer_Bourns_3296W_Vertical", "SW_PUSH_6mm", "Fuseholder_Blade_Mini_Keystone_3568",
-          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 15)), *(f"MicroFit_{n}v" for n in range(2, 13))}
+          "Modulo_Buck_PROVISORIO", *(f"MiniFit_{n}v" for n in range(2, 15)), *(f"MicroFit_{n}v" for n in range(2, 17)), "MegaFit_2v"}
 
 
 def manual(fp):
@@ -51,6 +51,9 @@ def especificacao(c, fp):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
         return (f"Conector Molex Micro-Fit 3.0 {m} vias, ângulo reto, com trava e pino de fixação (43045-{m:02d}00)"
                 + (f"; usa {n} vias" if n != m else "") + f"; plugue 43025-{m:02d}00 + terminais 43030 da bitola e isolação especificadas no rabicho")
+    if fp == "MegaFit_2v":
+        return ("Conector Molex Mega-Fit 2 vias, ângulo reto, com trava (76825-0002); plugue 171692-0102 + terminais 172063 "
+                "(12–14 AWG) no cabo da bateria")
     if fp.startswith("MiniFit_"):
         n = int(fp.split("_")[1][:-1]); m = n + n % 2
         return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (5569-{m:02d}A2)"
@@ -188,6 +191,8 @@ def gerar(P=None):
             n = int(fp.split("_")[1][:-1])
             vias = n + n % 2
             mpn = f"43045-{vias:02d}00" if fp.startswith("MicroFit_") else f"5569-{vias:02d}A2"
+        elif fp == "MegaFit_2v":
+            mpn = "76825-0002"
         linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo) or PECAS.get(f"{fp}|{val}", {}).get("lcsc", ""),
                        "MPN": mpn,
                        "Montagem": "manual" if manual(fp) else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})

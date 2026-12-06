@@ -39,7 +39,8 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "Fuse_1206_3216Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
     **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12, 14)},
-    **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
+    **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12, 14, 16)},
+    "Molex_Mega-Fit_76825-0002_2x01_P5.70mm_Horizontal": "Connector_Molex",
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
@@ -264,6 +265,12 @@ def preparar_biblioteca():
         nome = FIOS[ref]
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
             f.write(_microfit(n, CARCACA_MIN.get(ref, 0)) if nome.startswith("MicroFit") else _minifit(n))
+    # Mega-Fit de ângulo reto da bateria: footprint oficial com outro nome (tratado como conector de borda)
+    base = "Molex_Mega-Fit_76825-0002_2x01_P5.70mm_Horizontal"
+    txt = open(os.path.join(LIB, base + ".kicad_mod"), encoding="utf-8").read()
+    with open(os.path.join(LIB, "MegaFit_2v.kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(txt.replace(f'(footprint "{base}"', '(footprint "MegaFit_2v"', 1))
+    _com_modelo_caixa("MegaFit_2v", ALTURA_MODELO["MegaFit"])
     # a biblioteca 3D oficial não tem modelo destes (os footprints apontam para arquivos que não existem): modelo
     # simplificado, uma caixa no pátio (courtyard) do footprint com a altura da peça, para as imagens e as alturas
     for nome in sorted(set(FIOS[r] for r in FIOS_N)) + [ESP_MOD]:
@@ -275,7 +282,7 @@ def preparar_biblioteca():
 
 # alturas (mm, acima da placa) dos modelos simplificados: Micro-Fit 3.0 de ângulo reto ~9,9 (10,1 com o plugue),
 # Mini-Fit Jr. de ângulo reto: conferir no desenho do fabricante
-ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "USB": 10.0, "ESP": 3.2}
+ALTURA_MODELO = {"MicroFit": 9.9, "MiniFit": 13.0, "MegaFit": 14.0, "USB": 10.0, "ESP": 3.2}   # Mega-Fit: conferir no desenho
 MODELOS_3D = os.path.join(AQUI, ".rota", "3d", "Agrale.3dshapes")
 
 
@@ -311,7 +318,9 @@ def _com_modelo_caixa(nome, altura):
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
 # e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado (ancorado no prensa-cabo da caixa)
-FIOS = {"J1": 14, "J2": 14, "J3": "Borne_M4_2x"}
+FIOS = {"J1": 12, "J2": 16, "J3": "MegaFit_2v"}
+# placa simples (2026-12-06): conector de potência (J1, Mini-Fit Jr.), de sinal (J2, Micro-Fit 3.0, fios até 0,5 mm²)
+# e da bateria (J3, Mega-Fit de 2 vias, até ~23 A por pino); famílias diferentes: um plugue não entra no lugar do outro
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
 # Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
@@ -319,7 +328,7 @@ FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # (punhos, setas, posição) usa Mini-Fit Jr.: fio até 1,3 mm² (16 AWG), terminal mais robusto, igual à fiação da moto
 # Punhos (J9, J11): só sinais de poucos mA -> Micro-Fit, outra família: o plugue do farol (Mini-Fit 2 × 2, J7) não
 # encaixa neles, e o J11 usa carcaça 2 × 3 para não trocar com o J9 (2 × 2). Ver PROTECOES.md, cenário 1.
-MICROFIT = set()
+MICROFIT = {"J2"}
 CARCACA_MIN = {}
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
@@ -399,9 +408,9 @@ def blocos():
     Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora.
     Placa simples: uma placa só, peças numa face; a corrente alta (J3 -> chaves) no bloco das chaves."""
     chave = lambda u, extra: [u] + extra
-    bornes = [[("CHICOTE", 16, ["J1", "J2"])]]
+    bornes = [[("CHICOTE", 16, ["J1", "J2", "J3"])]]
     potencia = [
-        [("BATERIA", 50, ["J3", "D1", "F1", "U4", "R4", "C4", "R8", "U1", "R1", "C1", "R5", "R10", "R11", "R26", "R27", "Q1", "R18", "R19"])],
+        [("BATERIA", 50, ["D1", "F1", "U4", "R4", "C4", "R8", "U1", "R1", "C1", "R5", "R10", "R11", "R26", "R27", "Q1", "R18", "R19"])],
         [("CHAVES", 50, ["U2", "R2", "C2", "R6", "R12", "R13", "R14", "R15", "Q3", "Q4",
                          "U3", "R3", "C3", "R7", "R16", "R17"])],
     ]
@@ -778,7 +787,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
         horizontal = lado == "B"
         med = []
         for r in rs:
-            conector = footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit"))
+            conector = footprint_de(por_ref[r]).startswith(("MiniFit", "MicroFit", "MegaFit"))
             ang = {"E": 90, "D": 270, "B": 180}[lado] if conector else 0
             w, h, cx, cy = medir(r, ang)
             med.append((r, ang, w, h, cx, cy))

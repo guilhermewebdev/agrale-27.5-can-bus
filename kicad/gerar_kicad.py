@@ -367,13 +367,14 @@ def r(ref, valor, a, b, **kw):
 
 
 # ---------------------------------------------------------------- conectores (Mini-Fit Jr. na borda da placa)
-comp("J1", "Connector_Generic:Conn_01x14", "Mini-Fit Jr. 14 vias: traseira e centro (sensores, rabeta, ventoinha, buzina, mostrador, ignição)", 0, 0, {
-    "1": "NTC_RET", "2": "NTC", "3": "LUZ_FREIO", "4": "ACC", "5": "SETA_E", "6": "CHAVE", "7": "COMB_SENS",
-    "8": "COMB_RET", "9": "SETA_D", "10": "COOLER", "11": "BUZINA", "12": "MOST_SIG", "13": "AUX", "14": None})
-comp("J2", "Connector_Generic:Conn_01x14", "Mini-Fit Jr. 14 vias: tronco para a frente (faróis, setas, ACC, punhos, painel)", 0, 0, {
-    "1": "FAROL_BAIXO", "2": "FAROL_ALTO", "3": "SETA_E", "4": "SETA_D", "5": "ACC", "6": "SEL_ALTO", "7": "SW_SETA_E",
-    "8": "SW_SETA_D", "9": "SW_BUZINA", "10": "FREIO_D", "11": "SW_ALERTA", "12": "IND_ALERTA", "13": "RESERVA", "14": None})
-comp("J3", "Connector_Generic:Conn_01x02", "Bornes M4 (cabo da bateria: terminal olhal, arruela de pressão, porca autotravante)", 0, 0, {"1": "BAT+", "2": "GND"})
+comp("J1", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: potência (faróis, setas, ACC, freio, buzina, ventoinha)", 0, 0, {
+    "1": "FAROL_BAIXO", "2": "FAROL_ALTO", "3": "SETA_E", "4": "SETA_D", "5": "ACC", "6": "SETA_E", "7": "SETA_D",
+    "8": "ACC", "9": "LUZ_FREIO", "10": "BUZINA", "11": "COOLER", "12": None})
+comp("J2", "Connector_Generic:Conn_01x16", "Micro-Fit 3.0 16 vias: sinais (chave, AUX, sensores, mostrador, punhos, painel)", 0, 0, {
+    "1": "CHAVE", "2": "AUX", "3": "NTC", "4": "NTC_RET", "5": "COMB_SENS", "6": "COMB_RET", "7": "MOST_SIG", "8": "SEL_ALTO",
+    "9": "SW_SETA_E", "10": "SW_SETA_D", "11": "SW_BUZINA", "12": "FREIO_D", "13": "SW_ALERTA", "14": "IND_ALERTA",
+    "15": "RESERVA", "16": None})
+comp("J3", "Connector_Generic:Conn_01x02", "Mega-Fit 2 vias: cabo da bateria (BAT+, GND)", 0, 0, {"1": "BAT+", "2": "GND"})
 # ---------------------------------------------------------------- proteção
 comp("D1", "Device:D_TVS", "SMBJ36A", 0, 0, {"1": "BAT+", "2": "GND"})              # transientes; unidirecional: bateria invertida queima o fusível principal
 comp("F1", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})       # AUX: botão de ignição e sensor de presença
@@ -515,7 +516,7 @@ GRUPOS_FOLHA = [
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
     "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README).",
-    "Pisca-alerta: o punho atual não tem; a entrada J2.11 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
+    "Pisca-alerta: o punho atual não tem; a entrada J2.13 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
     "Mostrador: com o tanque cheio a escada dá 176 Ω (~93 % do ponteiro). Se incomodar, trocar R80–R87 por 24 Ω 1206 (extended, +US$ 3 por pedido).",
 ]
 NOTA_PCB = (
@@ -526,15 +527,15 @@ NOTA_PCB = (
     "Farol: baixo aceso com a chave (R10), alto pelo seletor do punho (R11), que também apaga o baixo (Q1). ACC (U4, pela chave): posição, "
     "lanterna, placa, painel, mostrador e o comum dos punhos. Freio: manete pelo U3; o pedal traseiro liga a lâmpada direto. "
     "Pisca: NE555 (U6), parado sem seta pedida; primeira piscada imediata, ~91 por minuto, ritmo fixo; Q3/Q4 apagam as entradas de U2 na fase apagada. "
-    "Pisca-alerta (SW_ALERTA, J2.11): liga as duas setas pelo mesmo pisca e alimenta a lógica por D3 (funciona com a chave desligada se o "
+    "Pisca-alerta (SW_ALERTA, J2.13): liga as duas setas pelo mesmo pisca e alimenta a lógica por D3 (funciona com a chave desligada se o "
     "interruptor for alimentado pelo AUX). Lógica em 5 V pelo 78L05 (U5), da CHAVE por D2/R28. "
     "Ventoinha: U7A compara o termômetro (13 mA da CHAVE por R40/R41) com o limite do trimpot RV1 (~57–104 °C), histerese R46; U7B liga a "
     "ventoinha com o sensor solto. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
     "de ~100 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
     "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 22 Ω (R80–R87, Q10–Q17; cheio = 176 Ω, ~93 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
     "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2), mostrador (F3) e reserva (F4). "
-    "Conectores: Mini-Fit Jr. de ângulo reto com trava na borda (J1 traseira/centro, J2 tronco da frente, 14 vias cada) e bornes M4 para "
-    "o cabo da bateria (J3).")
+    "Conectores de ângulo reto com trava na borda: J1 potência (Mini-Fit Jr. 12 vias), J2 sinais (Micro-Fit 3.0 16 vias, fios até "
+    "0,5 mm²) e J3 bateria (Mega-Fit 2 vias); famílias diferentes, um plugue não entra no lugar do outro.")
 
 
 # ----------------------------------------------------------- Chicote (dados)

@@ -38,7 +38,7 @@ e "Absolute maximum"): o fio de 12 V do interruptor do punho liga direto no IN p
   chip 1: o farol baixo acende com a chave e troca pelo alto sem lógica nenhuma.
 - **Freio:** a manete entra no IN do freio; o pedal traseiro continua ligando a lâmpada direto, como no original.
 - **Pisca-alerta (decisão 2026-12-06: fica só a entrada):** o punho atual não tem o botão. A placa já traz a entrada
-  J2.11 (liga as duas setas pelo mesmo pisca e alimenta a lógica, então funciona com a chave desligada se o botão for
+  J2.13 (liga as duas setas pelo mesmo pisca e alimenta a lógica, então funciona com a chave desligada se o botão for
   alimentado pelo AUX). Trocar pelo punho da Crosser mais nova (alerta + lampejador) acrescenta só 1 fio de comando
   (alerta; o lampejador usa o mesmo fio do farol alto). Custo na placa: 3 resistores e 2 diodos.
 

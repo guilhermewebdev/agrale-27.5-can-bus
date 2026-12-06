@@ -28,7 +28,7 @@ HASL_SEM_CHUMBO = 1.0          # opcional (estimativa)
 # painel com vários projetos ("Panel by Customer", Different Design > 1): taxa de painel. Orçamento no site em
 # 2026-12-06 (3 projetos, 288 × 107 mm, 4 camadas, 5 unidades): R$ 178,50 ≈ US$ 33; aqui por projeto a mais
 PAINEL_POR_PROJETO = 33.06 / 2
-COBRE_2OZ = {2: 8.0, 4: 15.0}   # acréscimo do cobre externo de 2 oz por pedido de até 5–10 placas (estimativa; conferir no site)
+COBRE_2OZ = {2: 8.0, 4: 36.0}   # 4 camadas: orçamento no site em 2026-12-06, R$ 237 contra R$ 43 com 1 oz (~US$ 36)   # acréscimo do cobre externo de 2 oz por pedido de até 5–10 placas (estimativa; conferir no site)
 
 ECONOMICA = dict(preparo=8.24, estencil=1.55, nitrogenio=0.91, por_extended=3.09, por_ponto=0.0017, max_montadas=50)
 PADRAO = dict(preparo_1=25.56, preparo_2=51.12, estencil_1=8.21, estencil_2=16.42, por_tipo=1.53, por_ponto=0.0016)
