@@ -35,6 +35,7 @@ def transformar(px, py, ang, rot, espelho):
 class Folha:
     def __init__(self):
         self.simbolos, self.segs, self.textos, self.retangulos, self.nc, self.rotulos = [], [], [], [], [], []
+        self.zonas = []   # molduras dos lugares na moto (x0, y0, x1, y1) em mm
         self.pontas = []  # (x, y, rede) de pinos de símbolos
 
     def fio(self, rede, cor, x1, y1, x2, y2):
@@ -332,6 +333,26 @@ def desenhar(dados, globais):
     def cx(i):
         x0, y0, x1, y1 = blocos[i].caixa()
         return x0 + pos[i][0] - FOLGA, y0 + pos[i][1] - FOLGA, x1 + pos[i][0] + FOLGA, y1 + pos[i][1] + FOLGA
+    zonas = dados.get("zonas") if all("zona" in b for b in dados["blocos"]) else None
+    if zonas:
+        # lugar na moto: uma faixa por zona, da frente (esquerda) para a rabeta (direita); dentro da zona, colunas de
+        # blocos na ordem vertical do draw.io, cada coluna até ALTURA_ZONA células
+        ALTURA_ZONA, TITULO_Z, GAP_Z = 150, 5, 6
+        x = 0
+        for chave, _ in zonas:
+            membros = sorted((i for i, b in enumerate(dados["blocos"]) if b["zona"] == chave),
+                             key=lambda i: (dados["blocos"][i]["pos"][1], dados["blocos"][i]["pos"][0]))
+            if not membros:
+                continue
+            col_x, col_w, y = x, 0, TITULO_Z
+            for i in membros:
+                x0, y0, x1, y1 = blocos[i].caixa()
+                w, h = x1 - x0 + 2 * FOLGA, y1 - y0 + 2 * FOLGA
+                if y > TITULO_Z and y + h > ALTURA_ZONA:      # coluna cheia: começa outra ao lado
+                    col_x, col_w, y = col_x + col_w, 0, TITULO_Z
+                pos[i] = [col_x - x0 + FOLGA, y - y0 + FOLGA]
+                col_w, y = max(col_w, w), y + h
+            x = col_x + col_w + GAP_Z
     for _ in range(2000):
         mexeu = False
         for i in range(len(blocos)):
@@ -359,6 +380,24 @@ def desenhar(dados, globais):
     # ---------------------------------------------------------------- grade
     Gd = rt.Grade(W, H)
     F = Folha()
+    for x_ in range(W):                   # margem da folha: os fios não passam por cima da moldura do KiCad
+        for y_ in list(range(0, 5)) + list(range(H - 3, H)):
+            Gd.bloq.add((x_, y_))
+    for y_ in range(H):
+        for x_ in list(range(0, 4)) + list(range(W - 4, W)):
+            Gd.bloq.add((x_, y_))
+    if zonas:                             # moldura e título de cada zona (o título fica fora do caminho dos fios)
+        for chave, titulo in zonas:
+            ms = [i for i, b in enumerate(dados["blocos"]) if b["zona"] == chave]
+            if not ms:
+                continue
+            zx0 = min(cx(i)[0] for i in ms) + 1; zy0 = min(cx(i)[1] for i in ms) - 4
+            zx1 = max(cx(i)[2] for i in ms) - 1; zy1 = max(cx(i)[3] for i in ms)
+            F.zonas.append((zx0 * G, zy0 * G, zx1 * G, zy1 * G))
+            F.textos.append(((zx0 + 0.5) * G, (zy0 + 2.5) * G, titulo, 2.54, True, "left", (30, 90, 160)))
+            for tx in range(int(zx0), int(zx0 + len(titulo) * 1.1 + 2)):
+                for ty in range(int(zy0), int(zy0 + 4)):
+                    Gd.bloq.add((tx, ty))
     T = lambda i, c: (c[0] + pos[i][0], c[1] + pos[i][1])
     pinos_con, pinos_dev = {}, []
     nref = 0
@@ -518,6 +557,8 @@ def _fase2(ordem, terms, globais, guardar, Gd, F):
                 ponta, d = ts[0][0], ts[0][1]
                 cam = [(ponta[0] + k * d[0], ponta[1] + k * d[1]) for k in range(4)]
                 guardar(rede, cam)
+                # ponta reservada: um fio de outra rede cruzando ali encostaria na ponta do toco (curto)
+                Gd.bloq.add(cam[-1])
                 F.rotulos.append((rede, cam[-1][0] * G, cam[-1][1] * G, True, 0 if d[0] > 0 else 180))
             continue
         ok = {None} | {t[2] for t in ts if t[2] is not None}
@@ -651,6 +692,10 @@ def emitir(F, raiz, folha_uuid, largura, altura, extras):
     for i, (x1, y1, x2, y2) in enumerate(F.retangulos):
         corpo.append(["rectangle", ["start", f2(x1), f2(y1)], ["end", f2(x2), f2(y2)],
                       ["stroke", ["width", "0.2"], ["type", "dash"], ["color", "90", "90", "90", "1"]], ["fill", ["type", "none"]], ["uuid", U("chr", i)]])
+    for i, (x1, y1, x2, y2) in enumerate(F.zonas):
+        corpo.append(["rectangle", ["start", f2(x1), f2(y1)], ["end", f2(x2), f2(y2)],
+                      ["stroke", ["width", "0.5"], ["type", "solid"], ["color", "30", "90", "160", "1"]],
+                      ["fill", ["type", "color"], ["color", "30", "90", "160", "0.04"]], ["uuid", U("chz", i)]])
     for i, tx in enumerate(F.textos + extras):
         x, y, t, tam, neg = tx[:5]
         just = tx[5] if len(tx) > 5 else "left"

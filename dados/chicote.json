@@ -11,7 +11,8 @@
   "redes: nome -> cor do fio (código WireViz) e pinos ligados [conector, pino]; J1/J2/J3 são os conectores da caixa (uma PCB só, atrás, sem microcontrolador; branch placa-simples)",
   "blocos.pendencias: pendências do projeto; aparecem em vermelho dentro do bloco na folha Chicote",
   "regiões: Frente (depois da articulação do guidão), Centro (bateria, motor e caixa), Rabeta. A montagem faz uma emenda por região e conta os fios que atravessam cada divisa (chicote-montagem/passagens.tsv)",
-  "caixas: conectores J das caixas (PCB) têm 'caixa' (traseira/frente); 'direto' = o plugue do dispositivo (farol, punhos) encaixa direto na caixa, sem fio de chicote; pinos da mesma caixa na mesma rede se ligam pela placa. redes.cabo: fios que formam um cabo pronto próprio (ex.: CAN), fora do chicote"
+  "caixas: conectores J das caixas (PCB) têm 'caixa' (traseira/frente); 'direto' = o plugue do dispositivo (farol, punhos) encaixa direto na caixa, sem fio de chicote; pinos da mesma caixa na mesma rede se ligam pela placa. redes.cabo: fios que formam um cabo pronto próprio (ex.: CAN), fora do chicote",
+  "blocos.zona: lugar do bloco na moto (dados.zonas, da frente para trás); a folha Chicote agrupa os blocos por zona, com moldura e título. blocos.regiao: divisão do chicote para as emendas (Frente, Centro, Rabeta)"
  ],
  "conectores": {
   "J1": {
@@ -87,18 +88,8 @@
    "pinos": 2,
    "modelo": "Deutsch DT06-2S / DT04-2P"
   },
-  "X_PLACA1": {
-   "descricao": "Luz de placa 1",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
   "X_TEMP": {
    "descricao": "Sensor de temperatura da água (NTC)",
-   "pinos": 2,
-   "modelo": "Deutsch DT06-2S / DT04-2P"
-  },
-  "X_PLACA2": {
-   "descricao": "Luz de placa 2",
    "pinos": 2,
    "modelo": "Deutsch DT06-2S / DT04-2P"
   },
@@ -183,9 +174,9 @@
    "caixa": "traseira"
   },
   "MASSA_MOTOR": {
-   "descricao": "Parafuso de massa no motor",
+   "descricao": "Massa do motor: parafuso de fixação do motor no quadro (não passa óleo, sem risco de vazamento)",
    "pinos": 2,
-   "modelo": "Terminais olhal no mesmo parafuso",
+   "modelo": "Terminais olhal no parafuso de fixação do motor no quadro (arruela dentada, pintura raspada): fecha o retorno da faísca (vela → cabeçote → motor → quadro → bobina) e do estator",
    "regiao": "Centro"
   },
   "X_PUNHO_E1": {
@@ -230,6 +221,24 @@
    "descricao": "Seta dianteira direita",
    "pinos": 2,
    "modelo": "conector original do componente (manter); contraparte no chicote"
+  },
+  "MASSA_FRENTE": {
+   "descricao": "Massa no quadro: atrás do farol, na mesa da direção",
+   "pinos": 1,
+   "regiao": "Frente",
+   "modelo": "Terminal olhal M6 crimpado (1,5 mm²), parafuso com arruela dentada sobre pintura raspada"
+  },
+  "MASSA_TANQUE": {
+   "descricao": "Massa no quadro: embaixo do tanque, no suporte da bobina de faísca",
+   "pinos": 1,
+   "regiao": "Centro",
+   "modelo": "Terminal olhal M6 crimpado (1,5 mm²), parafuso com arruela dentada sobre pintura raspada"
+  },
+  "MASSA_BANCO": {
+   "descricao": "Massa no quadro: embaixo do banco, ao lado do sensor de óleo",
+   "pinos": 1,
+   "regiao": "Centro",
+   "modelo": "Terminal olhal M6 crimpado (1,5 mm²), parafuso com arruela dentada sobre pintura raspada"
   }
  },
  "redes": {
@@ -242,14 +251,6 @@
     ],
     [
      "X_LANTERNA",
-     1
-    ],
-    [
-     "X_PLACA1",
-     1
-    ],
-    [
-     "X_PLACA2",
      1
     ],
     [
@@ -586,14 +587,6 @@
      3
     ],
     [
-     "X_PLACA1",
-     2
-    ],
-    [
-     "X_PLACA2",
-     2
-    ],
-    [
      "X_PRESENCA",
      1
     ],
@@ -644,6 +637,18 @@
     [
      "X_SETA_DD",
      2
+    ],
+    [
+     "MASSA_FRENTE",
+     1
+    ],
+    [
+     "MASSA_TANQUE",
+     1
+    ],
+    [
+     "MASSA_BANCO",
+     1
     ]
    ],
    "bitola": 0.75,
@@ -655,7 +660,10 @@
     "X_REGULADOR.2": 2.0,
     "X_COOLER.1": 1.5,
     "J5.2": 1.5,
-    "X_FAROL.2": 1.0
+    "X_FAROL.2": 1.0,
+    "MASSA_FRENTE.1": 1.5,
+    "MASSA_TANQUE.1": 1.5,
+    "MASSA_BANCO.1": 1.5
    }
   },
   "GND_MOTOR": {
@@ -1083,7 +1091,8 @@
     -837,
     691
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1105,7 +1114,8 @@
     -785,
     1411
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1127,7 +1137,8 @@
     -792,
     1529
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1177,7 +1188,8 @@
     -842,
     1030
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1209,7 +1221,8 @@
     -160,
     30
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Centro",
@@ -1232,7 +1245,8 @@
     -682,
     1700
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "tanque_e"
   },
   {
    "regiao": "Frente",
@@ -1311,7 +1325,8 @@
     -920,
     110
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1354,7 +1369,8 @@
    "pendencias": [
     "Comprar um mostrador que leia um fio por posição ligado à massa (N e 1–6), não o de sensores magnéticos na alavanca.",
     "O fio N é dividido com a luz do neutro do painel (lâmpada entre o ACC e o N): confirmar que a entrada N do mostrador aceita 12 V pela lâmpada."
-   ]
+   ],
+   "zona": "frente"
   },
   {
    "regiao": "Frente",
@@ -1376,7 +1392,8 @@
     -300,
     1300
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Centro",
@@ -1407,7 +1424,8 @@
    "pendencias": [
     "Medido: sinal no terra (0 Ω) = vazio; o sensor está invertido (vazio 190 Ω, cheio 0 Ω), o firmware converte.",
     "Rabicho de 5 fios: preto massa, vermelho +12 V, azul sinal, amarelo iluminação (+12 V, emendar no vermelho), branco ajuste/cor (isolar)."
-   ]
+   ],
+   "zona": "tanque_e"
   },
   {
    "regiao": "Centro",
@@ -1422,10 +1440,11 @@
     750,
     -500
    ],
-   "saida": "PCB"
+   "saida": "PCB",
+   "zona": "direita"
   },
   {
-   "regiao": "Centro",
+   "regiao": "Frente",
    "nome": "Botão de ignição",
    "conectores": [
     "X_IGNICAO"
@@ -1454,7 +1473,8 @@
     80,
     40
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "frente"
   },
   {
    "regiao": "Centro",
@@ -1485,7 +1505,8 @@
     1654,
     100
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "sob_tanque"
   },
   {
    "regiao": "Centro",
@@ -1514,7 +1535,8 @@
     1960,
     932
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "sob_tanque"
   },
   {
    "regiao": "Centro",
@@ -1536,7 +1558,8 @@
     1824,
     1470
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "motor"
   },
   {
    "regiao": "Centro",
@@ -1572,7 +1595,8 @@
     1950,
     620
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "sob_tanque"
   },
   {
    "regiao": "Centro",
@@ -1597,7 +1621,8 @@
     1710,
     1630
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "motor"
   },
   {
    "regiao": "Centro",
@@ -1628,7 +1653,8 @@
     1480,
     1632
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "motor"
   },
   {
    "regiao": "Centro",
@@ -1656,7 +1682,8 @@
     2090,
     1602
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "direita"
   },
   {
    "regiao": "Centro",
@@ -1678,7 +1705,8 @@
     360,
     110
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "direita"
   },
   {
    "regiao": "Centro",
@@ -1700,7 +1728,8 @@
     580,
     100
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "sob_tanque"
   },
   {
    "regiao": "Centro",
@@ -1723,7 +1752,8 @@
     -139,
     1592
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "direita"
   },
   {
    "regiao": "Centro",
@@ -1760,7 +1790,8 @@
     -400,
     -250
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "motor"
   },
   {
    "regiao": "Centro",
@@ -1785,7 +1816,8 @@
    "saida": "D",
    "pendencias": [
     "Medido montado no tanque (invertido): vazio = 190 Ω, cheio = 0 Ω. Zona morta da flange no fundo do tanque: calibrar a reserva acima dela."
-   ]
+   ],
+   "zona": "sob_tanque"
   },
   {
    "regiao": "Rabeta",
@@ -1815,51 +1847,8 @@
     930,
     1549
    ],
-   "saida": "E"
-  },
-  {
-   "regiao": "Rabeta",
-   "nome": "Luz de placa 1",
-   "conectores": [
-    "X_PLACA1"
-   ],
-   "componentes": [
-    {
-     "lib": "Device:Lamp",
-     "valor": "Luz de placa 1",
-     "pinos": {
-      "2": "X_PLACA1.1",
-      "1": "X_PLACA1.2"
-     }
-    }
-   ],
-   "pos": [
-    500,
-    1642
-   ],
-   "saida": "E"
-  },
-  {
-   "regiao": "Rabeta",
-   "nome": "Luz de placa 2",
-   "conectores": [
-    "X_PLACA2"
-   ],
-   "componentes": [
-    {
-     "lib": "Device:Lamp",
-     "valor": "Luz de placa 2",
-     "pinos": {
-      "2": "X_PLACA2.1",
-      "1": "X_PLACA2.2"
-     }
-    }
-   ],
-   "pos": [
-    703,
-    1646
-   ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "rabeta"
   },
   {
    "regiao": "Rabeta",
@@ -1881,7 +1870,8 @@
     1240,
     1402
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "rabeta"
   },
   {
    "regiao": "Rabeta",
@@ -1903,7 +1893,8 @@
     1240,
     1564
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "rabeta"
   },
   {
    "regiao": "Rabeta",
@@ -1926,7 +1917,8 @@
     152,
     1621
    ],
-   "saida": "D"
+   "saida": "D",
+   "zona": "motor"
   },
   {
    "regiao": "Centro",
@@ -1935,7 +1927,7 @@
    "componentes": [
     {
      "lib": "Device:NetTie_2",
-     "valor": "Parafuso de massa no motor",
+     "valor": "Parafuso de fixação do motor no quadro",
      "pinos": {
       "1": "=GND",
       "2": "=GND_MOTOR"
@@ -1946,7 +1938,80 @@
     1700,
     1180
    ],
-   "saida": "E"
+   "saida": "E",
+   "zona": "motor"
+  },
+  {
+   "regiao": "Frente",
+   "nome": "Massa — atrás do farol",
+   "conectores": [
+    "MASSA_FRENTE"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "MASSA"
+     ],
+     "valor": "Massa no quadro: atrás do farol, na mesa da direção",
+     "pinos": {
+      "1": "MASSA_FRENTE.1"
+     }
+    }
+   ],
+   "pos": [
+    -700,
+    1650
+   ],
+   "saida": "D",
+   "zona": "frente"
+  },
+  {
+   "regiao": "Centro",
+   "nome": "Massa — embaixo do tanque",
+   "conectores": [
+    "MASSA_TANQUE"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "MASSA"
+     ],
+     "valor": "Massa no quadro: embaixo do tanque, no suporte da bobina de faísca",
+     "pinos": {
+      "1": "MASSA_TANQUE.1"
+     }
+    }
+   ],
+   "pos": [
+    1950,
+    700
+   ],
+   "saida": "D",
+   "zona": "sob_tanque"
+  },
+  {
+   "regiao": "Centro",
+   "nome": "Massa — embaixo do banco",
+   "conectores": [
+    "MASSA_BANCO"
+   ],
+   "componentes": [
+    {
+     "caixa": [
+      "MASSA"
+     ],
+     "valor": "Massa no quadro: embaixo do banco, ao lado do sensor de óleo",
+     "pinos": {
+      "1": "MASSA_BANCO.1"
+     }
+    }
+   ],
+   "pos": [
+    0,
+    1600
+   ],
+   "saida": "D",
+   "zona": "direita"
   }
  ],
  "fio": {
@@ -1960,5 +2025,31 @@
    "2.5": 12
   },
   "observacao": "Contatos Deutsch DT tamanho 16 aceitam 20–16 AWG (versão 14 AWG à parte): nada abaixo de 0,5 mm² nem acima de 2,0 mm² em conector DT; 2,5 mm² só em DTP, olhal ou parafuso"
- }
+ },
+ "zonas": [
+  [
+   "frente",
+   "Frente: guidão, farol e painel"
+  ],
+  [
+   "tanque_e",
+   "Lado esquerdo do tanque"
+  ],
+  [
+   "sob_tanque",
+   "Embaixo do tanque"
+  ],
+  [
+   "direita",
+   "Lado direito: radiador, bateria, óleo 2T e caixa"
+  ],
+  [
+   "motor",
+   "Motor"
+  ],
+  [
+   "rabeta",
+   "Rabeta"
+  ]
+ ]
 }

@@ -74,7 +74,7 @@ TRASEIRA = {
     "LUZ_FREIO":   ("U3", {"J1.9": carga(1.75, nome="luz de freio 21 W")}),
     "BUZINA":      ("U3", {"J1.10": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
     "COOLER":      ("U4", {"J1.11": carga(2.9, nome="ventoinha do radiador 35 W")}),
-    "ACC":         ("U4", {"J1.8": carga(0.9, nome="lanterna, placa e mostrador"),
+    "ACC":         ("U4", {"J1.8": carga(0.55, nome="lanterna (ilumina também a placa) e mostrador"),
                            "J1.5": carga(0.5, nome="posição 5 W, painel e o comum dos punhos")}),
     # cada chip puxa da BAT+ (pad exposto) a soma dos seus dois canais
     "BAT+":        ("J3.1", {"U1": ("FAROL_BAIXO", "FAROL_ALTO"), "U2": ("SETA_E", "SETA_D"), "U3": ("LUZ_FREIO", "BUZINA"),
