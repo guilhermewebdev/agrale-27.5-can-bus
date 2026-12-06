@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Regenera tudo a partir das fontes (versão com rede CAN: duas caixas, ver REDE-CAN.md):
-  1. KiCad: projeto kicad/agrale (folhas Chicote, Caixa traseira e Caixa da frente),
-     com verificação elétrica (ERC) e conferência das ligações contra as fontes
-  2. Placas em dois andares por caixa (agrale-baixo/agrale-cima.kicad_pcb e frente/frente-baixo/frente-cima.kicad_pcb):
-     footprints, disposição por blocos e trilhas (Freerouting via Docker)
+"""Regenera tudo a partir das fontes (placa simples: uma caixa atrás, sem microcontrolador, ver PLACA-SIMPLES.md):
+  1. KiCad: projeto kicad/agrale (folhas Chicote e Caixa), com verificação elétrica (ERC) e conferência das ligações
+     contra as fontes
+  2. Placa única (agrale-baixo.kicad_pcb): footprints, disposição por blocos e trilhas (Freerouting via Docker)
   3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
   5. Orçamento local da JLCPCB (kicad/fabricacao/orcamento.md; códigos LCSC em kicad/pecas_lcsc.json, de buscar_lcsc.py)
@@ -15,7 +14,6 @@ import sys
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(RAIZ, "kicad"), os.path.join(RAIZ, "chicote-montagem")]
 import gerar_kicad  # noqa: E402
-import gerar_frente  # noqa: E402
 import gerar_montagem  # noqa: E402
 import gerar_pcb  # noqa: E402
 import gerar_fabricacao  # noqa: E402
@@ -61,7 +59,7 @@ def processar_placa(placa):
 
 
 # as duas caixas são independentes: em paralelo só se FREEROUTING_PARALELO > 1 (cada roteamento pode usar ~2 GB de RAM)
-placas = (gerar_pcb.TRASEIRA, gerar_frente.placa())
+placas = (gerar_pcb.TRASEIRA,)
 try:
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor

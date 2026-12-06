@@ -441,3 +441,78 @@ def emitir(D, raiz, folha_uuid, nota, projeto=None, titulo="Caixa traseira — P
             ["title_block", ["title", q(titulo)], ["company", '"Agrale"'],
              ["comment", "1", '"Gerado por kicad/gerar_kicad.py — não editar à mão"']],
             ["lib_symbols"] + list(usados.values())] + corpo
+
+
+# ------------------------------------------------------------------ desenho automático por blocos (placa simples)
+def desenhar_blocos(pcb, globais, grupos, x0=25.4, y0=45.72, largura=545.0, colunas=2):
+    """Folha da placa sem traçado à mão: cada grupo (título, refs) vira um bloco; dentro dele os componentes de mais de
+    dois pinos vão primeiro, lado a lado, e os de dois pinos em pé depois, cada pino com a etiqueta da sua rede.
+    Devolve (Desenho, retângulos dos blocos, y final)."""
+    D = Desenho(pcb, globais)
+    todas = [c["ref"] for c in pcb]
+    nos_grupos = [x for _, rs in grupos for x in rs]
+    assert sorted(nos_grupos) == sorted(todas), (set(todas) ^ set(nos_grupos), [x for x in nos_grupos if nos_grupos.count(x) > 1])
+    CH = 1.05                                          # largura média de um caractere da etiqueta (fonte 1,27 mm)
+    larg_col = (largura - x0 - 10.16 * (colunas - 1)) / colunas
+    alt_col = [y0] * colunas
+    rects = []
+
+    def caixa(ref, rot, dist):
+        """Retângulo (x0, y0, x1, y1) em volta da origem do símbolo, com as etiquetas."""
+        xs, ys = [-2.54, 2.54], [-2.54, 2.54]
+        for p, rede in D.c[ref]["pinos"].items():
+            vx, vy, ox, oy = D.pino_rel(ref, p, rot)
+            L = dist + (CH * len(rede) + 2.54 if rede else 1.27)
+            xs += [vx, vx + ox * L]; ys += [vy, vy + oy * L]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def rot_em_pe(ref):
+        return next(rr for rr in (0, 90, 270, 180) if
+                    (lambda a, b: abs(b[0] - a[0]) < 0.01 and b[1] > a[1])(D.pino_rel(ref, "1", rr), D.pino_rel(ref, "2", rr)))
+
+    def rotular(ref, dist):
+        vistos = {}
+        for p, rede in D.c[ref]["pinos"].items():
+            pt = D.ponta(f"{ref}.{p}")[:2]
+            if pt in vistos:                           # pinos empilhados (saídas das PROFET): uma etiqueta só
+                assert vistos[pt] == rede, (ref, p)
+                D.ligados.add(f"{ref}.{p}")
+                continue
+            vistos[pt] = rede
+            if rede:
+                D.etiqueta(f"{ref}.{p}", dist)
+            else:
+                D.nc(f"{ref}.{p}")
+
+    for titulo, refs in grupos:
+        k = min(range(colunas), key=lambda i: alt_col[i])
+        bx0, by0 = x0 + k * (larg_col + 10.16), alt_col[k] + 7.62
+        bx1 = bx0 + larg_col
+        x, y, linha_h = bx0 + 5.08, by0 + 5.08, 0.0
+        multi = [rf for rf in refs if len(D.c[rf]["pinos"]) != 2]
+        duo = [rf for rf in refs if len(D.c[rf]["pinos"]) == 2]
+        for grupo_refs, dist, em_pe in ((multi, 5.08, False), (duo, 2.54, True)):
+            if not grupo_refs:
+                continue
+            for rf in grupo_refs:
+                rot = rot_em_pe(rf) if em_pe else 0
+                cx0, cy0, cx1, cy1 = caixa(rf, rot, dist)
+                w, h = cx1 - cx0 + 2.54, cy1 - cy0 + 2.54
+                if x + w > bx1 - 2.54 and x > bx0 + 5.08:
+                    x, y, linha_h = bx0 + 5.08, y + linha_h + 2.54, 0.0
+                ox, oy = r(x - cx0), r(y - cy0)
+                D.pos[rf] = (ox, oy, rot, False, False)
+                rotular(rf, dist)
+                x += w
+                linha_h = max(linha_h, h)
+            x, y, linha_h = bx0 + 5.08, y + linha_h + 5.08, 0.0
+        by1 = y
+        rects.append((bx0, by0, bx1, by1, titulo))
+        alt_col[k] = by1 + 7.62
+    faltam = [f"{c['ref']}.{p}" for c in pcb for p in c["pinos"] if f"{c['ref']}.{p}" not in D.ligados]
+    assert not faltam, f"pinos sem ligação no desenho da PCB: {faltam}"
+    for c in pcb:
+        for p, rede in c["pinos"].items():
+            px, py, *_ = D.ponta(f"{c['ref']}.{p}")
+            D.F.pontas.append((px, py, rede))
+    return D, rects, max(alt_col)

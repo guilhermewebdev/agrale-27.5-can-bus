@@ -38,12 +38,12 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "R_0603_1608Metric": "Resistor_SMD", "C_0603_1608Metric": "Capacitor_SMD", "LED_0603_1608Metric": "LED_SMD",
     "CP_Elec_10x10": "Capacitor_SMD", "ESP32-S3-WROOM-1": "RF_Module", "SOT-23-6": "Package_TO_SOT_SMD", "L_Sunlord_SWPA4020S": "Inductor_SMD", "Fuse_1812_4532Metric": "Fuse", "Fuse_1206_3216Metric": "Fuse", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "Connector_USB",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "Connector_USB", "SOT-223-3_TabPin2": "Package_TO_SOT_SMD",
-    **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
+    **{f"Molex_Mini-Fit_Jr_5569-{n:02d}A2_2x{n // 2:02d}_P4.20mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12, 14)},
     **{f"Molex_Micro-Fit_3.0_43045-{n:02d}00_2x{n // 2:02d}_P3.00mm_Horizontal": "Connector_Molex" for n in (2, 4, 6, 8, 10, 12)},
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
     "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
-    "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
+    "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "R_1206_3216Metric": "Resistor_SMD", "SOT-89-3": "Package_TO_SOT_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
 
@@ -240,6 +240,20 @@ def preparar_biblioteca():
     assert var.count('(pad "15" thru_hole') == 6, "variante do TSDSO: vias térmicas não entraram"
     with open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22_SaidaUnida.kicad_mod"), "w", encoding="utf-8") as f:
         f.write(var)
+    # variante de dois canais (BTS7008-2EPA): OUT0 = pads 12–14 e OUT1 = pads 8–10, cada trio alargado até se tocar
+    # (barra por canal). O pad 11 (n.c., não ligado por dentro) sai: alargado, encostaria nas duas barras; o terminal
+    # fica sobre a placa sem solda. Mesmas vias térmicas no pad exposto
+    var2 = orig.replace('(footprint "Infineon_PG-TSDSO-14-22"', '(footprint "Infineon_PG-TSDSO-14-22_DuasSaidas"', 1)
+    for n in ("8", "9", "10", "12", "13", "14"):
+        var2 = re.sub(r'(\(pad "%s" smd rect\s*\(at [^)]*\)\s*)\(size 1\.31 0\.45\)' % n, r'\1(size 1.31 0.66)', var2)
+    var2, n11 = re.subn(r'\t\(pad "11" smd rect.*?\n\t\)\n', "", var2, count=1, flags=re.S)
+    assert n11 == 1 and var2.count("(size 1.31 0.66)") == 6, "variante de dois canais do TSDSO"
+    var2, n_pads = re.subn(r'(\(pad "(?:[1-9]|1[0-4])" smd rect\s*\(at )(-?[\d.]+)( [^)]*\)\s*\(size )1\.31( [^)]*\))',
+                           alongar_pad, var2)
+    assert n_pads == 13, "variante de dois canais do TSDSO: pads dos terminais"
+    var2 = var2.replace("\t(embedded_fonts no)", vias_ep + "\t(embedded_fonts no)", 1)
+    with open(os.path.join(LIB, "Infineon_PG-TSDSO-14-22_DuasSaidas.kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(var2)
     with open(os.path.join(AQUI, "fp-lib-table"), "w", encoding="utf-8") as f:
         f.write('(fp_lib_table\n  (version 7)\n  (lib (name "Agrale")(type "KiCad")(uri "${KIPRJMOD}/Agrale.pretty")(options "")(descr "Footprints do projeto"))\n)\n')
     with open(os.path.join(LIB, ESP_MOD + ".kicad_mod"), "w", encoding="utf-8") as f:
@@ -297,8 +311,7 @@ def _com_modelo_caixa(nome, altura):
 
 # conectores do chicote na placa: Molex Mini-Fit Jr. de ângulo reto com trava (o chicote entra na caixa por prensa-cabo
 # e encaixa na placa); só o cabo da bateria (J3, 25 A, 2,5 mm²) continua soldado (ancorado no prensa-cabo da caixa)
-FIOS = {"J1": 12, "J2": 6, "J3": "Borne_M4_2x", "J4": 12, "J5": 9, "J15": 10,
-        "J7": 3, "J8": 2, "J9": 3, "J10": 6, "J11": 4, "J13": 2, "J14": 2}
+FIOS = {"J1": 14, "J2": 14, "J3": "Borne_M4_2x"}
 FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # Ramais com bitolas compatíveis: Micro-Fit 3.0 (passo 3 mm, profundidade de 13,7 mm contra 22,2 do Mini-Fit).
 # Mini-Fit Jr.: J1/J2/J5/J7 de potência e J4 (chicote do painel com fios de 1 mm²).
@@ -306,8 +319,8 @@ FIOS_N = {k: v for k, v in FIOS.items() if not isinstance(v, str)}
 # (punhos, setas, posição) usa Mini-Fit Jr.: fio até 1,3 mm² (16 AWG), terminal mais robusto, igual à fiação da moto
 # Punhos (J9, J11): só sinais de poucos mA -> Micro-Fit, outra família: o plugue do farol (Mini-Fit 2 × 2, J7) não
 # encaixa neles, e o J11 usa carcaça 2 × 3 para não trocar com o J9 (2 × 2). Ver PROTECOES.md, cenário 1.
-MICROFIT = {"J9", "J11"}
-CARCACA_MIN = {"J11": 6}
+MICROFIT = set()
+CARCACA_MIN = {}
 FIOS = {k: v if isinstance(v, str) else (f"MicroFit_{v}v" if k in MICROFIT else f"MiniFit_{v}v") for k, v in FIOS.items()}
 
 
@@ -346,6 +359,12 @@ def footprint_de(c):
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
         return "D_SMA"
+    if lib == "Agrale:BTS7008-2EPA":
+        return "Infineon_PG-TSDSO-14-22_DuasSaidas"
+    if lib == "Agrale:LM393":
+        return "SOIC-8_3.9x4.9mm_P1.27mm"
+    if lib == "Regulator_Linear:L78L05_SOT89":
+        return "SOT-89-3"
     if lib.startswith(("Agrale:BTS", "Agrale:BTG")):
         return "Infineon_PG-TSDSO-14-22_SaidaUnida"
     tabela = {"Agrale:YC164": "R_Array_Convex_4x0603", "Agrale:2N7002BKS": "SOT-363_SC-70-6",
@@ -361,9 +380,11 @@ def footprint_de(c):
         return "R_0603_1608Metric"
     if lib == "Device:FerriteBead":
         return "L_1206_3216Metric"
-    if lib == "Device:C" and "µF" in val and val.split("µF")[0].strip() not in ("1",):
+    if lib == "Device:C" and "µF" in val and (val.split("µF")[0].strip() not in ("1",) or "50V" in val):
         return "C_1206_3216Metric"
     if lib == "Device:R":
+        if c.get("pacote") == "1206":
+            return "R_1206_3216Metric"
         return "R_2010_5025Metric" if "0.5W" in val else "R_0603_1608Metric"   # 0603: ~45 % menos área que 0805
     if lib.startswith("Transistor_FET:"):
         return "SOT-23"
@@ -373,40 +394,27 @@ def footprint_de(c):
 # blocos da placa em duas colunas; cada coluna tem linhas de blocos (título, largura mm, refs). As alturas saem do conteúdo.
 def blocos():
     """Colunas da esquerda para a direita, cada uma com linhas de blocos (título, largura mm, refs).
-    Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora."""
+    Uma ref pode vir como (ref, ângulo). Os conectores do chicote (Mini-Fit Jr.) ficam na borda, com a boca para fora.
+    Placa simples: uma placa só, peças numa face; a corrente alta (J3 -> chaves) no bloco das chaves."""
     chave = lambda u, extra: [u] + extra
-    bornes = [
-        [("CHICOTE", 16, ["J1", "J2", "J15"])],
-    ]
-    # caminho curto da corrente alta: J3 -> U3 (principal, 14 A) e U6 (ventoinha, 10 A) na coluna vizinha;
-    # U3 -> U22/U23 (ACC e frente) na seguinte
+    bornes = [[("CHICOTE", 16, ["J1", "J2"])]]
     potencia = [
-        # J3 (bornes M4 da bateria, 25 A, não é Mini-Fit: não precisa ir para a borda) no mesmo bloco das chaves U3 e U6,
-        # na primeira fileira entre as duas: o encaixe dos blocos não respeita a ordem das colunas, e com o J3 na coluna
-        # dos conectores o bloco do pisca caiu entre ele e as chaves (BAT+ a +156 °C mesmo com 2 oz)
-        # U3/U6 giradas 90°: a ponta sem pinos do encapsulamento (o pad exposto é o VS = BAT+) fica de frente para o J3;
-        # sem girar, os pinos de saída do U3 (IGN) e os de sinal do U6 ficavam no meio do caminho da bateria
-        [("BATERIA", 60, [("U3", 270), "J3", ("U6", 90), "R100", "C80", "R105", "R106", "R110", "R130", "R131", "C92", "D9",
-                          "R103", "C83", "R113", "R114", "U8", "R120", "R121", "R122", "R123", "D10", "C85"])],
-        [("PROTEÇÃO", 40, ["U22", "R80", "R82", "C66", "R89", "U23", "R83", "R85", "C67", "R79", "R86", "R87", "F7"])],
-        [("SETAS", 30, ["U4", "U7", "R101", "C81", "R107", "R108", "R111", "R104", "C84", "R115", "R119", "R116", "R117", "R118", "D8",
-                    "Q58", "Q59"]),
-         ("FREIO", 30, chave("U5", ["R102", "C82", "R109", "R112"]))],
-        [("BUZINA", 30, chave("U14", ["R190", "C190", "R191", "R192", "R193"]))],
+        [("BATERIA", 50, ["J3", "D1", "F1", "U4", "R4", "C4", "R8", "U1", "R1", "C1", "R5", "R10", "R11", "R26", "R27", "Q1", "R18", "R19"])],
+        [("CHAVES", 50, ["U2", "R2", "C2", "R6", "R12", "R13", "R14", "R15", "Q3", "Q4",
+                         "U3", "R3", "C3", "R7", "R16", "R17"])],
     ]
     logica = [
-        [("ESP32", 60, ["U2", "C62", "R60", "C63", "U24", "U20", "C60", "C61", "J20", "D20", "R78", "D22", "R1", "R2", "C3", "R20", "R21", "R22",
-                                   "C20", "R70", "R73", "R71", "R72", "C71", "U9", "R124", "R125", "R126", "R127", "C86"])],
-        [("MOSTRADOR", 60, [f"Q{20 + k}" for k in range(8)] + [f"R{30 + k}" for k in range(8)] + ["U12", "U13", "C93", "C94", "F30"])],
-        [("ENTRADAS", 40, g.ENTRADAS + ["R200", "R201", "D12", "C200", "Q56", "R202"]),
-         ("PAINEL", 30, ["Q31", "Q32", "Q33", "Q41", "Q42", "R41", "R42", "R44", "R45", "R48", "R49", "R50", "F31", "F32", "F33", "F34"])],
-        # pisca (TLC555, só sinais) no andar de cima desde 2026-12-05: embaixo ocupava ~20 peças no andar das trilhas
-        # grossas, o que não fechava a rota. Q58/Q59 ficam embaixo, junto das entradas de U4/U7: sobe só o PISCA_N
-        [("PISCA", 30, ["U25", "R164", "R165", "C95", "C96", "Q60", "R166", "C97", "C98", "D4", "D5", "R167", "R168", "D13",
-                        "R169", "D6", "D7", "D11", "Q57", "R170"])],
-        [("FONTE 5 V", 60, ["U1", "R66", "C65", "L1", "D21", "D1", "D3", "C1", "C2", "FB1", "C88", "C87"])],
+        [("PISCA", 30, ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34",
+                        "R20", "R21", "R22", "R23", "R24", "R25"]),
+         ("FONTE", 25, ["D2", "D3", "R28", "C5", "U5", "C6"])],
+        [("TEMPERATURA", 30, ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49",
+                              "R50", "R51", "R52"]),
+         ("ALERTA", 30, ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"])],
+        [("MOSTRADOR", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"]
+          + [f"R{64 + k}" for k in range(7)] + ["R71"] + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)]
+          + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"])],
     ]
-    return [(4, bornes), (22, potencia), (88, logica)]
+    return [(4, bornes), (22, potencia), (78, logica)]
 
 
 # 4 camadas: as duas de dentro dão espaço às trilhas (com 2 camadas a caixa traseira compacta não fechava o roteamento)
@@ -636,21 +644,13 @@ class Andar:
         self.saida = os.path.join(caixa.pasta, "fabricacao", qual)
 
 
-TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa traseira",
-                 principal=["BAT+", "IGN", "FRENTE_12V"],
-                 potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "+12F", "BUZINA"],
-                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch")
-# com as trilhas de potência na largura certa (sem o afinamento a 0,15 mm do Freerouting), os dois andares da traseira
-# não fecharam em 2 camadas em nenhum dos 7 espaçamentos (rodada de 2026-12-04/05): vão direto para 4, sem gastar ~3 h
-TRASEIRA.fases_camadas = ((4,),)
-# espaçamentos maiores que o padrão: com 1,2–2,0 mm o andar de cima não fechava (82 × 92 mm, 13–18 ligações sem rota);
-# 2,4–2,6 mm dá 91 × 97 a 94 × 98 mm, ainda abaixo de 100 × 100
-TRASEIRA.folgas = (2.6, 2.4, 2.5)
-# a fonte de 5 V sobe inteira (a entrada vem do ACC por D1, que já passa pela interligação): libera a placa de baixo,
-# que é a que define o tamanho da caixa, e ocupa o espaço que sobrava em cima
-g.PCB.sobem = {r for _, col in blocos() for linha in col for t, _, rs in linha if t == "FONTE 5 V" for r in rs}
-if ANDARES == 2:
-    interligar(g.PCB, blocos)
+TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, ("J3", "2"), "Caixa",
+                 principal=["BAT+"],
+                 potencia=["ACC", "SETA_E", "SETA_D", "LUZ_FREIO", "COOLER", "BUZINA", "FAROL_BAIXO", "FAROL_ALTO"],
+                 folha_nome="Caixa traseira (PCB)", folha_arq="caixa-traseira.kicad_sch", um_andar=True)
+# placa simples (uma placa, sem microcontrolador): tenta 2 camadas e só passa a 4 se não fechar
+TRASEIRA.fases_camadas = ((2,), (4,))
+g.PCB.sobem = set()
 
 
 def _flip(item, eixo_x):

@@ -43,7 +43,7 @@ T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
 TJ_MAX = 125.0        # junção das chaves com folga (o limite absoluto é 150 °C)
 RTH_JA = {2: 55.0, 4: 40.0}   # K/W da PG-TSDSO-14 com a área de cobre destas placas (estimativa; 2s2p JEDEC ≈ 30)
 # resistência de condução a quente (≈ 150 °C, ~1,8 × a de 25 °C; datasheets Infineon)
-RDSON_QUENTE = {"BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW": 0.0126}
+RDSON_QUENTE = {"BTS7008-2EPA": 0.016, "BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW": 0.0126}
 
 PISCA = math.sqrt(0.5)
 
@@ -62,39 +62,30 @@ def carga(i, regime="continua", nome=""):
 
 # rede -> (fonte, {pino ou peça da carga: carga(...) ou "REDE" (a corrente que essa rede puxa)})
 # fonte/carga: "J1.12" = pino 12 do J1; "U6" = todos os pinos da peça nessa rede
-FRENTE = {
-    "FAROL_ALTO":  ("U204", {"J7.1": carga(2.9, nome="farol alto 35 W")}),
-    "FAROL_BAIXO": ("U203", {"J7.3": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
-    "POSICAO":     ("U205", {"J8.2": carga(0.4, nome="luz de posição 5 W")}),
-    # setas: alimentadas pela caixa traseira, só atravessam a placa (J5 -> J13/J14)
-    "SETA_E":      ("J5.4", {"J13.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "SETA_D":      ("J5.5", {"J14.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "ACC_F":       ("U208", {"J9.1": carga(0.3, nome="painel"), "J10.5": carga(0.1), "J11.1": carga(0.1),
-                             "J4.3": carga(0.5, nome="luzes do painel (+ das lâmpadas; a traseira chaveia o negativo)")}),
-    "FRENTE_12V":  ("J5.1", {"U203": "FAROL_BAIXO", "U204": "FAROL_ALTO", "U205": "POSICAO",
-                             "U208": "ACC_F", "D201": carga(0.05, nome="divisores das entradas")}),
-}
+FRENTE = {}             # placa simples: sem caixa na frente (faróis e setas dianteiras saem da caixa pelo J2)
 TRASEIRA = {
-    "COOLER":     ("U6", {"J1.12": carga(2.9, nome="ventoinha do radiador 35 W")}),
-    # cada chave das setas alimenta a traseira (J1) e a dianteira (J15 -> caixa da frente) do mesmo lado
-    "SETA_E":     ("U4", {"J1.7": carga(0.85, "pisca", "seta traseira 10 W"), "J15.1": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "SETA_D":     ("U7", {"J1.11": carga(0.85, "pisca", "seta traseira 10 W"), "J15.2": carga(0.85, "pisca", "seta dianteira 10 W")}),
-    "LUZ_FREIO":  ("U5", {"J1.5": carga(1.75, nome="luz de freio 21 W")}),
-    "BUZINA":     ("U14", {"J2.3": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
-    "ACC":        ("U22", {"J1.6": carga(0.9, nome="lanterna, placa e mostrador")}),
-    "FRENTE_12V": ("U23", {"J2.1": "@FRENTE"}),
-    # setas, freio, buzina e a lógica no IGN (seletividade: um curto nelas não trava a Wire Guard do ACC)
-    "IGN":        ("U3", {"U22": "ACC", "U23": "FRENTE_12V", "U4": "SETA_E", "U7": "SETA_D", "U5": "LUZ_FREIO",
-                          "U14": "BUZINA", "D1": carga(0.2, nome="fonte de 5 V e lógica")}),
-    "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX")}),
+    # U1: o seletor do punho alterna baixo e alto (Q1 apaga o baixo com o alto ligado): baixo como "ramo"
+    "FAROL_BAIXO": ("U1", {"J2.1": carga(2.9, "ramo", "farol baixo 35 W (alterna com o alto)")}),
+    "FAROL_ALTO":  ("U1", {"J2.2": carga(2.9, nome="farol alto 35 W")}),
+    # cada canal das setas alimenta a traseira (J1) e a dianteira (J2) do mesmo lado
+    "SETA_E":      ("U2", {"J1.5": carga(0.85, "pisca", "seta traseira 10 W"), "J2.3": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "SETA_D":      ("U2", {"J1.9": carga(0.85, "pisca", "seta traseira 10 W"), "J2.4": carga(0.85, "pisca", "seta dianteira 10 W")}),
+    "LUZ_FREIO":   ("U3", {"J1.3": carga(1.75, nome="luz de freio 21 W")}),
+    "BUZINA":      ("U3", {"J1.11": carga(4.2, "ramo", "buzina Bosch de moto ~50 W (momentânea)")}),
+    "COOLER":      ("U4", {"J1.10": carga(2.9, nome="ventoinha do radiador 35 W")}),
+    "ACC":         ("U4", {"J1.4": carga(0.9, nome="lanterna, placa e mostrador"),
+                           "J2.5": carga(0.5, nome="posição 5 W, painel e o comum dos punhos")}),
+    # cada chip puxa da BAT+ (pad exposto) a soma dos seus dois canais
+    "BAT+":        ("J3.1", {"U1": ("FAROL_BAIXO", "FAROL_ALTO"), "U2": ("SETA_E", "SETA_D"), "U3": ("LUZ_FREIO", "BUZINA"),
+                             "U4": ("COOLER", "ACC"), "F1": carga(0.5, nome="AUX")}),
 }
-CHAVES = {"U3": "BTS7004-1EPP", "U4": "BTS7008-1EPP", "U5": "BTS7008-1EPP", "U7": "BTS7008-1EPP", "U14": "BTS7008-1EPP",
-          "U6": "BTS7008-1EPP", "U22": "BTS7008-1EPP", "U23": "BTS7004-1EPP",
-          **{f"U20{k}": "BTS7008-1EPP" for k in (3, 4, 5, 8)}}
+CHAVES = {f"U{k}": "BTS7008-2EPA" for k in (1, 2, 3, 4)}
 
 
 def i_alim(tabela, c, outras=None):
     """Quanto a carga c puxa do alimentador (eficaz, sem a margem); "ramo" não soma."""
+    if isinstance(c, tuple):              # chip de dois canais: soma das duas redes de saída
+        return sum(i_alim(tabela, x, outras) for x in c)
     if isinstance(c, str):
         return i_rede(outras, "FRENTE_12V") if c == "@FRENTE" else i_rede(tabela, c, outras)
     if c["regime"] == "ramo":
@@ -109,6 +100,8 @@ def i_rede(tabela, rede, outras=None):
 
 def i_proprio(tabela, c, outras=None):
     """Corrente no ramo da carga quando ela mesma está no máximo (buzina tocando, farol baixo aceso)."""
+    if isinstance(c, tuple):
+        return sum(i_proprio(tabela, x, outras) for x in c)
     if isinstance(c, str):
         if c == "@FRENTE":
             return i_rede(outras, "FRENTE_12V")
@@ -486,16 +479,19 @@ def verificar_placa(arq, tabela, outras=None):
     for ref, parte in CHAVES.items():
         if ref not in fps:
             continue
-        rede_saida = next((r for r, (f, _) in tabela.items() if f == ref), None)
-        if rede_saida is None:
+        saidas = [r for r, (f, _) in tabela.items() if f == ref]
+        if not saidas:
             continue
-        i = max([i_rede(tabela, rede_saida, outras)] + [i_proprio(tabela, c, outras) for c in tabela[rede_saida][1].values()]) * MARGEM
-        p = i ** 2 * RDSON_QUENTE[parte]
+        # um chip pode ter dois canais: a junção é uma só, então soma a dissipação dos dois (pior caso: os dois no máximo)
+        ii = [max([i_rede(tabela, rs, outras)] + [i_proprio(tabela, c, outras) for c in tabela[rs][1].values()]) * MARGEM
+              for rs in saidas]
+        p = sum(i ** 2 for i in ii) * RDSON_QUENTE[parte]
         tj = T_AMBIENTE + p * RTH_JA[camadas]
         aprovada = tj <= TJ_MAX
         ok &= aprovada
-        detalhes.append({"chave": ref, "parte": parte, "corrente": round(i, 2), "potencia_w": round(p, 2), "tj": round(tj)})
-        linhas.append(f"{'OK ' if aprovada else 'ATENÇÃO'} {ref} ({parte}, {rede_saida}): {i:.1f} A → {p:.2f} W, junção ~{tj:.0f} °C")
+        detalhes.append({"chave": ref, "parte": parte, "corrente": round(max(ii), 2), "potencia_w": round(p, 2), "tj": round(tj)})
+        linhas.append(f"{'OK ' if aprovada else 'ATENÇÃO'} {ref} ({parte}, {' + '.join(saidas)}): "
+                      f"{' + '.join(f'{i:.1f}' for i in ii)} A → {p:.2f} W, junção ~{tj:.0f} °C")
     return ok, linhas, detalhes
 
 
@@ -564,7 +560,7 @@ def faixas(frente, i_min=3.0):
     saida = []
     for rede, (fonte, cargas) in tabela.items():
         for alvo, c in cargas.items():
-            i = max(i_proprio(tabela, c, outras) * MARGEM, MINIMO.get(rede, 0.0))   # BAT+: até o fusível de 25 A abrir
+            i = max(i_proprio(tabela, c, outras) * MARGEM, MINIMO.get(rede, 0.0) if alvo in CHAVES else 0.0)   # BAT+ -> chaves: até o fusível de 25 A abrir
             if i >= i_min:
                 saida.append((rede, fonte, alvo, i))
     return saida

@@ -109,12 +109,9 @@ def verificar():
                     continue
                 if not k or not alvos <= redes[k]:
                     erros.append(f"chicote: {comp['valor']}.{pn} ({alvo}) na rede errada {k}")
-    tabela = conferir_placa(g.PCB, rede_de, erros, "caixa traseira")
-    import gerar_frente as gf
-    tab_f = conferir_placa(gf.FRENTE, rede_de, erros, "caixa da frente")
-    erros += [f"caixa da frente: {e}" for e in gf.conferir_chicote()]
+    tabela = conferir_placa(g.PCB, rede_de, erros, "caixa")
     print(f"Verificação: {'OK' if not erros else str(len(erros)) + ' ERROS'} | chicote {len(d['redes'])} redes, "
-          f"caixa traseira {len(tabela)} redes, caixa da frente {len(tab_f)} redes, KiCad {len(redes)} redes")
+          f"caixa {len(tabela)} redes, KiCad {len(redes)} redes")
     for e in erros[:30]:
         print("  ", e)
     return not erros

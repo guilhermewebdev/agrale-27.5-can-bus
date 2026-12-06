@@ -480,7 +480,9 @@ def desenhar(dados, globais):
     for (i, cel, d, rede, tipo) in pinos_dev:
         if tipo == "direta":
             terms.setdefault(rede, []).append((cel, d, i, False))
-    ordem = sorted(terms, key=lambda r: -len(terms[r]))
+    # pontas únicas (rede que só tem um pino nesta folha, ex.: SW_ALERTA reservado no J2) primeiro: o toco reto até o
+    # rótulo global não tem desvio, então reserva o lugar antes das redes que podem contornar
+    ordem = sorted(terms, key=lambda r: (len(terms[r]) >= 2, -len(terms[r])))
     # ordem gulosa (redes com mais pontas primeiro); se uma rede ficar sem caminho, ela passa para a frente e tenta de novo
     est2, n_cam, n_rot = Gd.salvar(), len(caminhos), len(F.rotulos)
     for _tentativa in range(len(ordem)):
