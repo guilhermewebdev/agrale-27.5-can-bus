@@ -10,15 +10,14 @@ mostrador de combustível com a leitura invertida.
 | Item | `frente-simples` | Placa simples |
 |---|---|---|
 | Placas montadas (uma preparação de montagem cada) | 3 | 1 |
-| Tipos de peça que pagam a taxa de US$ 3,09 (extended) | 28 | 2 (chave PROFET dupla e TVS) |
-| Camadas / cobre | 4 + 4 + 2 camadas, 2 oz | 2 camadas, 1 oz (2 oz se a conferência de corrente pedir) |
+| Tipos de peça que pagam a taxa de US$ 3,09 (extended) | 28 | 3 (chave PROFET dupla, TVS e PTC) |
+| Camadas / cobre | 4 + 4 + 2 camadas, 2 oz | 4 camadas, 2 oz (ver "Resultado") |
 | Fonte de 5 V / 3,3 V | conversor LMR16006 + LDO | **nenhuma** (ver abaixo) |
-| Pedido JLCPCB (5 placas, 2 montadas) | US$ 240 | **~US$ 33** (1 oz) / ~US$ 41 (2 oz) |
-| Entregue no Brasil (frete US$ 12–20 + impostos) | R$ 2.600–2.800 | **R$ 306–663** |
+| Pedido JLCPCB (5 placas, 2 montadas) | US$ 240 | **US$ 61** (gerado: `kicad/fabricacao/orcamento.md`) |
+| Entregue no Brasil (frete US$ 20 + impostos) | R$ 2.600–2.800 | **R$ 674–876** |
 
-Faixa do entregue: JLCPCB no Remessa Conforme com frete barato (US$ 57) até não certificada, 2 oz e frete de US$ 20
-(US$ 123). Com 1 oz e frete de US$ 12 a remessa fica abaixo de US$ 50 (sem imposto de importação, se a JLCPCB for
-certificada; não há confirmação). Fora: conectores, caixa e peças soldadas à mão (como hoje).
+Faixa do entregue: JLCPCB certificada no Remessa Conforme (R$ 674) ou não (R$ 876). Fora: conectores Mini-Fit, trimpot,
+caixa e peças soldadas à mão (como hoje). A estimativa inicial (US$ 33–41) supunha 2 camadas; ver "Resultado".
 
 ## Chaves: 4 × BTS7008-2EPA (duas saídas por chip, um tipo de peça só)
 
@@ -121,6 +120,21 @@ caixa de relés.
 - Custo: placa nua da JLCPCB (US$ 2) e peças da LCSC (~US$ 15), em torno de R$ 150 entregue.
 - Exige soprador de ar quente ou chapa para soldar o pad exposto das PROFET.
 - Fica como alternativa: a montagem da JLCPCB custa ~US$ 20 a mais.
+
+## Resultado da geração (2026-12-06)
+
+- **Placa de 92 × 98 mm, 4 camadas (terra num plano interno), cobre externo de 2 oz**, 146 peças numa face só (142
+  montadas pela JLCPCB, 4 soldadas à mão: J1, J2, J3 e o trimpot). DRC sem erros, nenhuma ligação sem rota, corrente
+  aprovada em todas as trilhas (BAT+ pré-roteado em 1,5–3 mm) e junções das chaves entre 64 e 90 °C (60 °C na caixa).
+- **2 camadas não fechou:** quatro rotas completas deixaram sempre 1 ligação sem rota (as áreas largas de cobre da BAT+
+  e das saídas tomam a placa). 4 camadas custa ~US$ 12 a mais por pedido.
+- **1 oz não serve:** com 1 oz as saídas de farol, buzina e ventoinha passam de +60 °C; trilhas com o dobro da largura
+  não cabem.
+- **Peças trocadas por basic (sem taxa):** resistores de excitação 2,2 kΩ em 0805; escada do mostrador com 22 Ω (24 Ω
+  não existe como basic: com o tanque cheio o mostrador recebe 176 Ω, ~93 % do ponteiro; voltar a 24 Ω custa +US$ 3);
+  TVS SMBJ36A (unidirecional: com a bateria invertida conduz e queima o fusível principal).
+- Para baixar mais: cada placa a menos de área não muda o preço (oferta até 100 × 100 mm); o que pesa é o cobre de
+  2 oz (US$ 15) e as peças (US$ 17). Montar em casa continua sendo a opção mais barata (ver acima).
 
 ## Estado
 

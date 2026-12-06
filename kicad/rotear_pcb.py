@@ -77,6 +77,9 @@ def freerouting():
     return jar
 
 
+MAIS_CANDIDATAS = 3     # rotas completas no máximo, quando a melhor candidata não fecha
+
+
 def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     """Disposição dos dois andares + trilhas de cada um, em duas fases: rota rápida (PASSES_TESTE, sem otimizador) de
     cada candidata (espaçamento entre peças × as ESCOLHAS disposições de menor comprimento ponderado), parando na
@@ -110,7 +113,17 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
                 break
         if min(notas)[0] == (0, 0):
             break
-    _, _, folga, escolha = min(notas)
+    # rota completa da melhor candidata; se sobrar ligação (o Freerouting tem sorte: a mesma disposição fecha numa rodada
+    # e deixa uma sem rota na outra), tenta as próximas até MAIS_CANDIDATAS e fica com a melhor
+    melhor = None
+    for nota_t, _, folga, escolha in sorted(notas)[:MAIS_CANDIDATAS]:
+        nota = _rotear_caixa(P, passes, tentativas, folga, camadas, escolha)
+        if melhor is None or nota < melhor[0]:
+            melhor = (nota, folga, escolha)
+        if nota == (0, 0):
+            return nota
+        print(f"  rota completa ({P.titulo}): folga {folga}, disposição {escolha + 1} -> {nota}; tentando a próxima", flush=True)
+    nota, folga, escolha = melhor
     return _rotear_caixa(P, passes, tentativas, folga, camadas, escolha)
 
 
