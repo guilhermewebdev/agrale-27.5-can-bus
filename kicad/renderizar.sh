@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 M=.rota/3d; URL=https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/9.0.9
-PLACAS=$(ls agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb 2>/dev/null)
+PLACAS=$(ls agrale-baixo.kicad_pcb agrale-cima.kicad_pcb frente/frente-baixo.kicad_pcb frente/frente-cima.kicad_pcb 2>/dev/null || true)
 PROFET=../../infineon-pg-tsdso-14-22-3d-stp-package-en.stp
 if [ -s "$PROFET" ] && ! cmp -s "$PROFET" $M/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step; then
     mkdir -p $M/Package_SO.3dshapes; cp "$PROFET" $M/Package_SO.3dshapes/Infineon_PG-TSDSO-14-22.step
