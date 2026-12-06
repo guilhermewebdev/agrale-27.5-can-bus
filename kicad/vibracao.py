@@ -39,7 +39,7 @@ COBRE_KG_M2 = 0.6                             # 4 camadas de 1 oz com ~60 % de c
 RAIO_APOIO = 3.0                              # mm: anel engastado em volta do furo (espaçador M3 de 6 mm)
 MALHA = 1.5                                   # mm
 N_MODOS = 8
-RPM_MAX = 9000                                # giro máximo do motor (conferir no manual); ordens 1 e 2
+RPM_MAX = 12000                               # giro máximo do motor (usuário, 2026-12-06: até 12 mil); ordens 1 e 2
 ORDENS = (1, 2)
 ESPECTRO_CSV = os.path.join(AQUI, "..", "dados", "vibracao-moto.csv")
 # Hooper et al. 2023, tabela 5, eixo Z (g²/Hz)
@@ -249,6 +249,11 @@ def figura(R, arq_png):
     plt.close(fig)
 
 
+def transmissibilidade(f, fn):
+    r, q = f / fn, math.sqrt(fn)
+    return 1 / math.sqrt((1 - r * r) ** 2 + (r / q) ** 2)
+
+
 def relatorio(R, arq):
     P = R["P"]
     f_motor = max(ORDENS) * RPM_MAX / 60
@@ -263,9 +268,13 @@ def relatorio(R, arq):
          f"Entrada perpendicular à placa: {R['origem']}, {R['g_rms']:.2f} g rms.", "",
          "## Frequências naturais", "", "| Modo | Hz | Participação (Z) |", "|---:|---:|---:|"]
     L += [f"| {k + 1} | {f:.0f} | {g:.3g} |" for k, (f, g) in enumerate(zip(R["fn"], R["gam"]))]
-    L += ["", f"Motor: ordem {max(ORDENS)} a {RPM_MAX} rpm (conferir o giro máximo) = {f_motor:.0f} Hz; perfil até 200 Hz. "
+    L += ["", f"Motor: ordem {max(ORDENS)} a {RPM_MAX} rpm = {f_motor:.0f} Hz; perfil até 200 Hz. "
           f"Regra da oitava (1º modo ≥ 2× a maior excitação, {lim:.0f} Hz): **{'OK' if ok_f else 'NÃO'}** ({R['fn'][0]:.0f} Hz, "
           f"{R['fn'][0] / max(f_motor, 200.0):.1f}× a maior excitação).", "",
+          "Amplificação da placa (1º modo) em cada ordem do motor no giro máximo: " + "; ".join(
+              f"ordem {o} ({o * RPM_MAX / 60:.0f} Hz): {transmissibilidade(o * RPM_MAX / 60, R['fn'][0]):.2f}×" for o in ORDENS)
+          + ". Abaixo de ~1,3× a placa praticamente acompanha a moto; com o motor na frequência do modo ela ressoa (até Q ≈ "
+          f"{math.sqrt(R['fn'][0]):.0f}×).", "",
           "## Peças mais solicitadas (deslocamento 3σ × admissível de Steinberg)", "",
           "| Peça | Footprint | 3σ (µm) | Admissível (µm) | Uso | Aceleração (g rms) |", "|---|---|---:|---:|---:|---:|"]
     L += [f"| {p['ref']} | {p['fp']} | {p['z3'] * 1000:.1f} | {p['zadm'] * 1000:.0f} | {100 * p['z3'] / p['zadm']:.0f} % | {p['a_rms']:.2f} |"

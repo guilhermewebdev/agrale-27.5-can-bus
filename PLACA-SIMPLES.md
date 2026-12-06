@@ -146,8 +146,8 @@ da placa quadrada engastada (921 × 923 Hz). Entrada: perfil de vibração aleat
 
 Primeira rodada (disposição com os conectores separados): 1º modo em 578 Hz, 3σ máximo de 19 µm, todas as peças abaixo
 de 4 % do admissível de Steinberg; conectores e trimpot com ~1,5 g rms (pico 3σ ~4,5 g, contra os 20 g do 3296W). Só a
-regra da oitava fica no limite (578 Hz contra 600 Hz = 2 × a 2ª ordem do motor a 9000 rpm, giro a conferir): o 1º modo
-é o canto sem furo balançando; um furo nesse canto subiria bem a frequência.
+regra da oitava não passa: o motor chega a 12 mil rpm (2ª ordem em 400 Hz, regra pede 800 Hz). Na 1ª ordem (200 Hz)
+a placa amplifica 1,14×, na 2ª 1,92×. O 1º modo é o canto sem furo balançando; um furo nesse canto subiria bem a frequência.
 
 ## Estado
 
