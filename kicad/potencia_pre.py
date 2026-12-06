@@ -174,8 +174,9 @@ def pre_rotear(board, P):
         if nc not in arvore:
             i_ = max(i_, total.get(rede, 0.0))
         precisa = min(correntes.largura_para(i_, oz=oz), LARGURA_MAX)
-        if precisa <= correntes.LARGURA_MAX_ROTA or not pads_de(nc, fonte):   # a fonte nem está neste andar
+        if (precisa <= correntes.LARGURA_MAX_ROTA and not getattr(P, "pre_todas", False)) or not pads_de(nc, fonte):
             continue          # o Freerouting já dá essa largura (com vias onde precisar); pré-rotear só ocupa espaço
+            # (P.pre_todas: pré-rota toda saída de corrente alta; com 1 oz o Freerouting deixava a da ventoinha sem rota)
         n_vias = max(1, math.ceil(i_ / I_VIA))
         lado = math.ceil(math.sqrt(n_vias))
         meio_via = ((lado - 1) * VIA_PASSO + VIA_D) / 2
