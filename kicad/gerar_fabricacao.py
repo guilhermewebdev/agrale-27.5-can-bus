@@ -188,9 +188,13 @@ def gerar(P=None):
         linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo) or PECAS.get(f"{fp}|{val}", {}).get("lcsc", ""),
                        "MPN": mpn,
                        "Montagem": "manual" if manual(fp) else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
-    with open(os.path.join(SAIDA, "bom-jlcpcb.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(linhas[0]))
-        w.writeheader(); w.writerows(linhas)
+    # a lista da JLCPCB só leva o que ela monta: com os conectores soldados à mão na lista (sem posição no CPL) o site
+    # avisa "J90, J1, J2, J15 designators don't exist in the CPL file" (2026-12-06). Os manuais vão para bom-manual.csv
+    for nome, parte in (("bom-jlcpcb.csv", [x for x in linhas if x["Montagem"].startswith("SMT")]),
+                        ("bom-manual.csv", [x for x in linhas if not x["Montagem"].startswith("SMT")])):
+        with open(os.path.join(SAIDA, nome), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(linhas[0]))
+            w.writeheader(); w.writerows(parte)
     # posicionamento (pick and place) direto da placa, com as correções da biblioteca da JLCPCB (cpl())
     manuais = {c["ref"] for c in P.tabela if manual(gp.footprint_de(c)) or gp.footprint_de(c) in FIACAO}
     contas = cpl(P.pcb, os.path.join(SAIDA, "cpl-jlcpcb.csv"), manuais)
@@ -199,7 +203,7 @@ def gerar(P=None):
     exportar_placa(P.pcb, SAIDA)
     # opções do pedido: cada placa é um pedido separado e as especificações diferem (camadas, cobre, face montada)
     pedido = [f"# Pedido JLCPCB: {P.titulo}", "",
-              f"- Arquivos: gerbers-e-furacao.zip, bom-jlcpcb.csv, cpl-jlcpcb.csv (nesta pasta)",
+              f"- Arquivos: gerbers-e-furacao.zip, bom-jlcpcb.csv, cpl-jlcpcb.csv (nesta pasta); bom-manual.csv = peças soldadas à mão (não sobe)",
               f"- Camadas: {contas['camadas']}" + (" (empilhamento padrão da JLCPCB; a 1ª interna é o plano de GND)" if contas["camadas"] == 4 else ""),
               f"- Medidas: {contas.get('largura_mm', 0):.1f} × {contas.get('altura_mm', 0):.1f} mm; espessura 1,6 mm; FR-4",
               f"- Cobre externo: {contas['cobre_oz']:g} oz" + (" (as trilhas de potência foram dimensionadas para isso: não reduzir)" if contas["cobre_oz"] > 1 else "")
