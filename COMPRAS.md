@@ -74,12 +74,12 @@ O [guia de montagem](chicote-montagem/GUIA.md) descreve os rabichos, a vedação
 
 | Item | Onde |
 |---|---|
-| Infineon BTG7007A-1EPW (Wire Guard) | traseira: ACC, alimentação da frente e ventoinha |
+| Infineon BTS7008-1EPP / BTS7004-1EPP (PROFET+2) | traseira: setas, freio, buzina, ACC e ventoinha (BTS7008); ignição e alimentação da frente (BTS7004); frente: faróis (BTS7008). A Wire Guard BTG7007A saiu em 2026-12-06 (sem estoque na JLCPCB) |
 | PTC Littelfuse 1812L050/30PR, 0,5 A / 30 V | traseira: AUX |
 | TI LMR16006YQ5, indutor 10 µH, SS14 e capacitores do conversor | ambas as placas |
 | LED verde 0603 | uma unidade por caixa (andar de cima) |
-| Barra de pinos **torneada** macho 2,54 mm, 2 fileiras, reta (2×16 nas duas caixas) | andar de baixo de cada caixa (interligação) |
-| Barra **torneada fêmea** 2,54 mm, 2 fileiras (2×16), perfil baixo | andar de cima de cada caixa |
+| Barra de pinos **torneada** macho 2,54 mm, 2 fileiras, reta (2×19) | andar de baixo da traseira (interligação) |
+| Barra **torneada fêmea** 2,54 mm, 2 fileiras (2×19), perfil baixo | andar de cima da traseira |
 | **Ilhós de silicone M3 × 10** (amortecedor de controladora de drone, furo de 4,2 mm na placa) | uma por furo, no andar de baixo (traseira 4, frente 6) |
 | **Ilhós de silicone M3 × 4,5** | uma por furo comum, no andar de cima |
 | Espaçador rígido M3 × 8 mm (latão ou náilon) | um por furo, do fundo da caixa até a ilhós de baixo |

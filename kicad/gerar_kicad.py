@@ -325,13 +325,18 @@ comp("J15", "Connector_Generic:Conn_01x10", "Mini-Fit Jr. 10 vias: setas e sinai
      {"1": "SETA_E", "2": "SETA_D", "3": "FREIO_D", "4": "SW_BUZINA", "5": "RESERVA", "6": "IND_OLEO", "7": "IND_NEUTRO",
       "8": "IND_ALERTA", "9": "SW_SETA_E", "10": "SW_SETA_D"})
 comp("J3", "Connector_Generic:Conn_01x02", "Bornes M4 (cabo da bateria: terminal olhal, arruela de pressão, porca autotravante)", 0, 0, {"1": "BAT+", "2": "GND"})
-# sem porta-fusíveis na placa: fusíveis eletrônicos PROFET Wire Guard (protegem o fio por hardware, rearmam ao desligar
-# e religar a chave) no ACC e na alimentação da frente; a ventoinha (U6) também é Wire Guard; AUX por fusível rearmável.
-# O fusível principal de 25 A, junto da bateria, continua (protege o cabo e cobre a falha em curto de um desses chips).
-PCB.wireguard("U22", "IGN", "ACC", "U22_IN", "U22_DEN", "R81", 6, "R82", "C66", rden="R80")          # ACC: desarma ~7 A
-PCB.wireguard("U23", "IGN", "FRENTE_12V", "U23_IN", "U23_DEN", "R84", 2, "R85", "C67", rden="R83")   # frente: ~10 A
+# sem porta-fusíveis na placa: chaves PROFET+2 no ACC e na alimentação da frente (limite de corrente e desligamento
+# por temperatura protegem o fio); AUX por fusível rearmável. O fusível principal de 25 A, junto da bateria, continua
+# (protege o cabo e cobre a falha em curto de um desses chips).
+# Até 2026-12-06 eram Wire Guard BTG7007A-1EPW (proteção I²t do fio por resistor), mas a JLCPCB está sem estoque.
+# ACC: BTS7008 (só lâmpadas, 0,9 A; nenhuma chave abaixo dela). Frente: BTS7004, com limite de corrente acima do da
+# BTS7008 dos faróis na caixa da frente: um curto num farol fica só nele (seletividade, simulacao/ltspice curto_FAROL_BAIXO)
+profet("U22", "BTS7008-1EPP", "IGN", "ACC", "U22_IN", "U22_DEN", None, "R82", "C66")
+comp("R80", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U22_DEN"})
+profet("U23", "BTS7004-1EPP", "IGN", "FRENTE_12V", "U23_IN", "U23_DEN", None, "R85", "C67")
+comp("R83", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U23_DEN"})
 comp("R86", "Device:R", "22k", 0, 0, {"1": "IGN", "2": "WG_IN"})        # IN alto com a ignição (~4 V com 14 V)
-comp("R87", "Device:R", "10k", 0, 0, {"1": "WG_IN", "2": "GND"})        # e baixo (< 0,8 V) sem ela: rearma o fusível
+comp("R87", "Device:R", "10k", 0, 0, {"1": "WG_IN", "2": "GND"})        # e baixo (< 0,8 V) sem ela: rearma a proteção
 comp("R89", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U22_IN"})
 comp("R79", "Device:R", "4.7k", 0, 0, {"1": "WG_IN", "2": "U23_IN"})
 comp("F7", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})   # AUX (presença, botão de ignição)
@@ -407,7 +412,7 @@ profet("U5", "BTS7008-1EPP", "IGN", "LUZ_FREIO", "U5_IN", "U5_DEN", None, "R102"
 comp("R109", "Device:R", "4.7k", 0, 0, {"1": "FREIO_CTL", "2": "U5_IN"})
 comp("R112", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U5_DEN"})
 # ventoinha (PWM do ESP32)
-PCB.wireguard("U6", "BAT+", "COOLER", "U6_IN", "U6_DEN", "R88", 1, "R103", "C83")   # ventoinha: PWM + proteção do fio (~11 A)
+profet("U6", "BTS7008-1EPP", "BAT+", "COOLER", "U6_IN", "U6_DEN", None, "R103", "C83")   # ventoinha: PWM (era Wire Guard)
 comp("R113", "Device:R", "4.7k", 0, 0, {"1": "FAN_CTL", "2": "U6_IN"})
 comp("R114", "Device:R", "4.7k", 0, 0, {"1": "GND", "2": "U6_DEN"})
 # reserva da ventoinha sem ESP32: comparador lê o mesmo NTC e liga U6 acima de ~99 °C (limite fixo; 2 tempos trabalha a 60–75 °C)

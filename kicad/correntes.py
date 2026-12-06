@@ -89,7 +89,7 @@ TRASEIRA = {
     "BAT+":       ("J3.1", {"U3": "IGN", "U6": "COOLER", "F7": carga(0.5, nome="AUX")}),
 }
 CHAVES = {"U3": "BTS7004-1EPP", "U4": "BTS7008-1EPP", "U5": "BTS7008-1EPP", "U7": "BTS7008-1EPP", "U14": "BTS7008-1EPP",
-          "U6": "BTG7007A-1EPW", "U22": "BTG7007A-1EPW", "U23": "BTG7007A-1EPW",
+          "U6": "BTS7008-1EPP", "U22": "BTS7008-1EPP", "U23": "BTS7004-1EPP",
           **{f"U20{k}": "BTS7008-1EPP" for k in (3, 4, 5, 8)}}
 
 

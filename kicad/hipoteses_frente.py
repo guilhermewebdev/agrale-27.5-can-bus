@@ -41,7 +41,7 @@ COMANDOS_F = F([f"R{k}" for k in range(140, 160)] + [f"Q{k}" for k in range(50, 
 PAINEL_F = F(["U9", "C90", "Q41", "Q42", "R41", "R42", "R44", "R45", "Q31", "Q32", "R48", "R49", "Q33", "R50"])
 PROTECAO_F = F(["D1", "D9"])
 CAN_T = {"U11", "C150", "C151", "R150", "R151", "C152", "D11", "R180", "R181", "J6"}
-WG_FRENTE = {"U23", "R83", "R84", "R85", "C67"}      # Wire Guard da alimentação da frente (traseira)
+WG_FRENTE = {"U23", "R83", "R85", "C67"}      # chave da alimentação da frente (traseira; era Wire Guard)
 
 # itens fora da placa (US$, preço típico; estimativa)
 FORA = {

@@ -262,8 +262,8 @@ fn short_on_battery_cable_blows_main_fuse() {
 }
 
 // Selectivity on output shorts: the switch closest to the short must act first. With the PROVISIONAL limits in
-// topology.rs the upstream switch (Wire Guard U22/U23, 50 A) trips before the downstream one (BTS7008, 69 A) and
-// takes the whole branch down. The real answer depends on the datasheet limits (PROTECOES.md, coordination plan).
+// topology.rs the bench's main fuse model still blows on a long BTS7008 short (69 A) before the switch's thermal
+// shutdown acts. The real answer depends on the datasheet limits (PROTECOES.md, coordination plan).
 
 #[test]
 fn first_flash_is_immediate() {
@@ -333,28 +333,23 @@ fn short_on_headlight_is_handled_by_the_front_box() {
 }
 
 #[test]
-fn short_on_acc_trips_wire_guard_and_key_resets_it() {
+fn short_on_acc_is_cut_by_u22_and_comes_back_by_itself() {
+    // U22 is a PROFET+2 (BTS7008) since 2026-12-06: it limits the current, shuts down on temperature and restarts by
+    // itself once the short is gone (the Wire Guard used before stayed off until the key was cycled)
     let mut b = powered();
     b.controls.shorts = vec!["ACC".into()];
     b.run(500);
     assert!(b.tripped().iter().any(|(board, n)| *board == "rear" && n == "U22"), "{:?}", b.tripped());
     assert!(main_fuse_ok(&b));
-    // remove the short: stays off until the key is cycled
     b.controls.shorts.clear();
-    b.run(500);
-    assert!(!b.is_on("Lanterna"));
-    b.controls.ignition = false;
-    b.run(500);
-    b.controls.ignition = true;
-    b.run(500);
-    assert!(b.is_on("Lanterna"));
+    b.run(2_000);
+    assert!(b.is_on("Lanterna"), "back without cycling the key: {:?}", b.tripped());
 }
 
 #[test]
-#[ignore = "selectivity depends on datasheet current limits (provisional values in topology.rs)"]
 fn short_on_acc_keeps_the_front_box_alive() {
     let mut b = powered();
     b.controls.shorts = vec!["ACC".into()];
     b.run(500);
-    assert!(b.is_on("Farol baixo"), "the front has its own Wire Guard (U23): {:?}", b.tripped());
+    assert!(b.is_on("Farol baixo"), "the front has its own switch (U23, straight from IGN): {:?}", b.tripped());
 }

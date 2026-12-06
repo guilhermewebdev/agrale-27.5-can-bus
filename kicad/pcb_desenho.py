@@ -192,13 +192,10 @@ def desenhar(pcb, globais):
                 D.nc(f"{ref}.{p}")
     interligacao(D, (45.72, 172.72), (45.72, 223.52))
     # ======================= Fusíveis
-    # fusíveis eletrônicos (Wire Guard): IGN -> U22 -> ACC ; IGN -> U23 -> FRENTE_12V ; BAT+ -> F7 (PTC) -> AUX
+    # chaves de proteção (PROFET+2): IGN -> U22 -> ACC ; IGN -> U23 -> FRENTE_12V ; BAT+ -> F7 (PTC) -> AUX
     chave(D, "U22", 121.92, 40.64, "R89", None, "R80", "R82", "C66")
     chave(D, "U23", 121.92, 66.04, "R79", None, "R83", "R85", "C67")
-    for u in ("U22", "U23"):
-        E(f"{u}.5", 5.08); D.nc(f"{u}.6"); D.nc(f"{u}.7")
-        E(f"{u}.1", 2.54, direcao=(1, 0))                # nomeia o terra do chip (também vai ao R da curva I²t)
-    em_linha(D, ("R81", "R84", "R86", "R87"), 162.56, 63.5, passo=7.62)
+    em_linha(D, ("R86", "R87"), 162.56, 63.5, passo=7.62)
     D.por("F7", "1", 182.88, 40.64)
     for f in ("F7",):
         E(f + ".1", direcao=(0, -1)); E(f + ".2", direcao=(0, 1))
@@ -317,9 +314,6 @@ def desenhar(pcb, globais):
                               ("U6", "R113", None, "R114", "R103", "C83"),
                               ("U7", "R115", "R119", "R116", "R104", "C84"))):
         chave(D, args[0], xc, 55.88 + 50.8 * k, *args[1:])
-    E("U6.5", 5.08); D.nc("U6.6"); D.nc("U6.7")          # U6 é Wire Guard: curva I²t (R88), OCT e IDL abertos
-    E("U6.1", 2.54, direcao=(1, 0))
-    em_linha(D, ("R88",), xc + 45.72, 55.88 + 3 * 50.8 - 5.08)
     # U7: leitura da corrente das setas (RSENSE, proteção e grampo do ADC)
     y = 55.88 + 4 * 50.8 + 25.4
     for i, rr in enumerate(("R117", "R118")):

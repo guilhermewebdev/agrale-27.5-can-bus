@@ -58,7 +58,7 @@ só de cada placa) pode ser feita em casa.
 
 Cada caixa tem duas placas empilhadas (a caixa na moto precisa ser menor que 100 × 100 mm):
 
-- **Andar de baixo** (potência): chaves PROFET/Wire Guard, proteção, fonte de 5 V e **todos os conectores do chicote**.
+- **Andar de baixo** (potência): chaves PROFET+2, proteção, fonte de 5 V e **todos os conectores do chicote**.
   As peças ficam **na face de baixo**, viradas para o fundo da caixa; os conectores pendem da borda com a boca para fora,
   todos do mesmo lado da pilha (nenhum plugue fica entre as placas nem do outro lado).
 - **Andar de cima** (lógica): ESP32-S3-WROOM-1U (antena externa) na borda, conector de gravação de 4 pinos (5 V, D−, D+, GND;
