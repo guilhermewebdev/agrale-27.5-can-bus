@@ -1654,7 +1654,7 @@
     1632
    ],
    "saida": "D",
-   "zona": "motor"
+   "zona": "direita"
   },
   {
    "regiao": "Centro",
@@ -2041,7 +2041,7 @@
   ],
   [
    "direita",
-   "Lado direito: radiador, bateria, óleo 2T e caixa"
+   "Lado direito, embaixo do banco: radiador, bateria, óleo 2T, regulador e caixa"
   ],
   [
    "motor",
