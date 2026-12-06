@@ -19,7 +19,12 @@ MEMORIA_GB = int(os.environ.get("FREEROUTING_GB", "2"))       # teto de memória
 # 2: as duas caixas e os dois andares de cada uma ao mesmo tempo (até 4 Freerouting, ~8 GB, 16 núcleos); 1 poupa a RAM
 PARALELO = int(os.environ.get("FREEROUTING_PARALELO", "2"))
 # rotas ao mesmo tempo (rápidas das candidatas e sementes da completa; ~1 núcleo, teto MEMORIA_GB cada)
-PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "12"))   # medido: ~0,6 GB cada
+# quantas rotas ao mesmo tempo: dinâmico (_executar_fila), pela RAM livre e pelos núcleos; FREEROUTING_PARALELO_TESTE
+# fixa um teto (0 = sem teto). RESERVA_GB fica acima do alerta do vigia de RAM (8 GB); cada rota rodando ainda pode
+# crescer (medido ~0,6 GB, teto MEMORIA_GB), então cada uma soma CRESCIMENTO_GB à reserva
+PARALELO_TESTE = int(os.environ.get("FREEROUTING_PARALELO_TESTE", "0"))
+RESERVA_GB = float(os.environ.get("FREEROUTING_RESERVA_GB", "9"))
+CRESCIMENTO_GB = 0.5
 _FILA = None        # durante a preparação: rotas rápidas que faltam [(chave, passes, args)]
 _CHAVES = None      # chaves (e se tem plano) das rotas de cada candidata
 IMAGEM = "eclipse-temurin:25-jre"
@@ -113,7 +118,7 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
                 chaves_de[(folga, escolha)] = _CHAVES
         fila, _FILA, _CHAVES = _FILA, None, None
         if fila:
-            print(f"  rota rápida ({P.titulo}, {camadas} camadas): {len(fila)} candidatas, {PARALELO_TESTE} ao mesmo tempo", flush=True)
+            print(f"  rota rápida ({P.titulo}, {camadas} camadas): {len(fila)} candidatas, em paralelo pela RAM livre", flush=True)
             _executar_fila(fila)
         notas = []
         for (folga, escolha), chs in chaves_de.items():
@@ -145,9 +150,20 @@ def _nota_log(chave, plano):
     return (int(fim[-1][1]), _sem_rota(log, plano)) if fim else (0, 0)
 
 
-def _executar_fila(fila):
-    """Rotas rápidas pendentes, várias ao mesmo tempo, cada uma no seu DSN (ROTA/<chave>.dsn)."""
-    from concurrent.futures import ThreadPoolExecutor
+def _ram_livre_gb():
+    """RAM disponível da máquina (o /proc/meminfo do contêiner mostra a do computador)."""
+    for linha in open("/proc/meminfo"):
+        if linha.startswith("MemAvailable:"):
+            return int(linha.split()[1]) / 1048576
+    return 0.0
+
+
+def _executar_fila(fila, peso=1):
+    """Rotas pendentes, cada uma no seu DSN (ROTA/<chave>.dsn), quantas couberem: uma nova só começa se, depois dela, a
+    RAM livre continuar acima de RESERVA_GB (mais CRESCIMENTO_GB por rota rodando) e sobrarem 2 núcleos (peso = núcleos
+    de cada rota: 1 na rápida, 4 na completa com otimizador). Rota parada pelo vigia de RAM volta para a fila (2 vezes)."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
     freerouting()
 
     def uma(job):
@@ -161,8 +177,32 @@ def _executar_fila(fila):
         assert r.returncode == 0 and os.path.exists(saida), f"Freerouting falhou (ver {ROTA}/{chave}.log)"
         shutil.move(saida, os.path.join(ROTA, chave + ".ses"))
         os.remove(os.path.join(ROTA, chave + ".dsn"))
-    with ThreadPoolExecutor(PARALELO_TESTE) as ex:
-        list(ex.map(uma, fila))
+    nucleos = os.cpu_count() or 4
+    teto = PARALELO_TESTE or nucleos
+    pend, rodando, falhas, pico = list(fila), {}, {}, 0
+    with ThreadPoolExecutor(max_workers=max(1, nucleos)) as ex:
+        while pend or rodando:
+            while pend and len(rodando) < teto and (len(rodando) + 1) * peso <= max(peso, nucleos - 2) and \
+                    (not rodando or _ram_livre_gb() - MEMORIA_GB - CRESCIMENTO_GB * len(rodando) >= RESERVA_GB):
+                job = pend.pop(0)
+                rodando[ex.submit(uma, job)] = job
+                pico = max(pico, len(rodando))
+                time.sleep(2)                  # o Java pega a memória inicial antes da próxima medida
+            if not rodando:                    # sem RAM nem para uma: espera liberar
+                time.sleep(10)
+                continue
+            feitos, _ = wait(rodando, timeout=10, return_when=FIRST_COMPLETED)
+            for f in feitos:
+                job = rodando.pop(f)
+                try:
+                    f.result()
+                except AssertionError:
+                    falhas[job[0]] = falhas.get(job[0], 0) + 1
+                    if falhas[job[0]] > 2:
+                        raise
+                    print(f"  rota {job[0]} interrompida (RAM?); volta para a fila", flush=True)
+                    pend.append(job)
+    print(f"  {len(fila)} rotas, até {pico} ao mesmo tempo", flush=True)
 
 
 def _rotear_caixa(P, passes, tentativas, folga, camadas_tentativas=None, escolha=0, teste=False):
@@ -245,7 +285,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
                 shutil.copy(dsn, os.path.join(ROTA, chave + ".dsn"))
                 jobs.append((chave, np, args))
         if jobs:
-            _executar_fila(jobs)
+            _executar_fila(jobs, peso=4)
     for np, semente in rodadas:           # se sobrar ligação sem rota, tenta outra ordem das redes
         args = extra + ([f"--router.autorouter.item_order_seed={semente}"] if semente is not None else [])
         chave = hashlib.sha256(open(dsn, "rb").read() + str(np).encode() + " ".join(AJUSTES + args).encode()).hexdigest()[:16]   # mesma disposição e ajustes = mesma rota
