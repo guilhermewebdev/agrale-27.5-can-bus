@@ -136,6 +136,19 @@ caixa de relés.
 - Para baixar mais: cada placa a menos de área não muda o preço (oferta até 100 × 100 mm); o que pesa é o cobre de
   2 oz (US$ 15) e as peças (US$ 17). Montar em casa continua sendo a opção mais barata (ver acima).
 
+## Vibração (kicad/vibracao.py, 2026-12-06)
+
+Elementos finitos no CalculiX (o mesmo tipo de análise dos programas de estrutura): a placa como chapa de FR-4 de
+1,6 mm presa nos furos de fixação, cada peça como massa (conectores com o plugue encaixado); validado contra a fórmula
+da placa quadrada engastada (921 × 923 Hz). Entrada: perfil de vibração aleatória medido no quadro de uma moto
+(Hooper et al., J. Power Sources 557, 2023, eixo Z, 1,5 g rms, 5–200 Hz), até termos o espectro desta moto
+(celular com phyphox preso no lugar da caixa → `dados/vibracao-moto.csv`, colunas Hz;g²/Hz). Roda no fim do `gerar.py`.
+
+Primeira rodada (disposição com os conectores separados): 1º modo em 578 Hz, 3σ máximo de 19 µm, todas as peças abaixo
+de 4 % do admissível de Steinberg; conectores e trimpot com ~1,5 g rms (pico 3σ ~4,5 g, contra os 20 g do 3296W). Só a
+regra da oitava fica no limite (578 Hz contra 600 Hz = 2 × a 2ª ordem do motor a 9000 rpm, giro a conferir): o 1º modo
+é o canto sem furo balançando; um furo nesse canto subiria bem a frequência.
+
 ## Estado
 
 O gerador já produz essa placa (folha "Caixa", 147 peças, ERC sem erro, ligações conferidas contra `dados/chicote.json`):

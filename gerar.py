@@ -6,6 +6,7 @@
   3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
   5. Orçamento local da JLCPCB (kicad/fabricacao/orcamento.md; códigos LCSC em kicad/pecas_lcsc.json, de buscar_lcsc.py)
+  6. Vibração da placa: CalculiX, modos e resposta ao perfil de vibração de moto (kicad/fabricacao/vibracao.md)
 """
 import os
 import subprocess
@@ -75,3 +76,5 @@ if not all(aprovado for aprovado, _ in textos):
     raise SystemExit("Roteamento ou DRC pendente. A exportação de fabricação exige uma placa aprovada.")
 import orcamento  # noqa: E402
 orcamento.gerar()   # preço local da JLCPCB (kicad/fabricacao/orcamento.md); o painel entra se kicad/painel já existir
+import vibracao  # noqa: E402
+vibracao.main()     # modos e resposta à vibração da moto (kicad/fabricacao/vibracao.md, CalculiX)
