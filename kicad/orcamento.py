@@ -25,6 +25,9 @@ OFERTA_5 = {2: 2.0, 4: 7.0}    # US$ por pedido de até 5 placas, por número de
 OFERTA_10 = {2: 5.0, 4: 15.0}  # até 10 placas (estimativa)
 AREA = {2: (8.0, 110.0), 4: (25.0, 123.2)}   # fora da oferta: taxa de engenharia + US$/m² (2 camadas: estimativa ±35 %)
 HASL_SEM_CHUMBO = 1.0          # opcional (estimativa)
+# painel com vários projetos ("Panel by Customer", Different Design > 1): taxa de painel. Orçamento no site em
+# 2026-12-06 (3 projetos, 288 × 107 mm, 4 camadas, 5 unidades): R$ 178,50 ≈ US$ 33; aqui por projeto a mais
+PAINEL_POR_PROJETO = 33.06 / 2
 COBRE_2OZ = {2: 8.0, 4: 15.0}   # acréscimo do cobre externo de 2 oz por pedido de até 5–10 placas (estimativa; conferir no site)
 
 ECONOMICA = dict(preparo=8.24, estencil=1.55, nitrogenio=0.91, por_extended=3.09, por_ponto=0.0017, max_montadas=50)
@@ -127,6 +130,8 @@ def orcar_painel(lista, pecas, fab, mont, painel):
     preco, como = placa_nua(larg, alt, fab, cam)
     p = PADRAO
     itens = [(f"Painel {larg:g} × {alt:g} mm ({painel['placas']} placas), {fab} unidades: {como}", preco)]
+    if painel["placas"] > 1:
+        itens.append((f"Taxa de painel com {painel['placas']} projetos diferentes", PAINEL_POR_PROJETO * (painel["placas"] - 1)))
     if oz > 1:   # acréscimo proporcional à área (o de tabela é para placas de até 100 × 100 mm; estimativa)
         itens.append((f"Cobre externo de {oz:g} oz (estimativa, proporcional à área)",
                       COBRE_2OZ[cam] * max(1.0, larg * alt / 1e4)))
