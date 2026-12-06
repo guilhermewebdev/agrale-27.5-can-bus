@@ -32,9 +32,11 @@ Os arquivos gerados: não edite à mão, edite as fontes e rode `gerar.py`.
 
 **Camadas e cobre.** A caixa da frente é uma placa só, de **2 camadas** e cobre de **2 oz** (a FRENTE_12V, 6,5 A, não
 cabe com 1 oz numa trilha que ainda deixe a placa fechar o roteamento). Os dois andares da traseira são
-de **4 camadas** (sinal / plano de GND / sinal / sinal) com **cobre externo de 2 oz**: com 1 oz as trilhas da bateria
+de **4 camadas** (sinal / plano de GND / sinal / sinal); o andar de baixo com **cobre externo de 2 oz** e o de cima,
+que só tem sinais e 5/3,3 V, com 1 oz. Com 1 oz embaixo as trilhas da bateria
 (25 A) e da ignição (14,4 A) passavam muito do aquecimento admitido. Tudo é dimensionado a **14,4 V** (motor ligado,
-regulador-retificador carregando), não aos 12 V nominais. A placa nua precisa de fábrica; a montagem (peças SMD numa face
+regulador-retificador carregando), não aos 12 V nominais. Cada placa é um pedido separado (mais barato que painel: todas cabem na oferta de até 100 × 100 mm e na montagem
+econômica de uma face); as opções de cada pedido saem em `fabricacao/pedido.md` de cada placa. A placa nua precisa de fábrica; a montagem (peças SMD numa face
 só de cada placa) pode ser feita em casa.
 
 **Roteamento** (`kicad/rotear_pcb.py`, Freerouting num contêiner):

@@ -159,7 +159,7 @@ def cpl(pcb, arq, manuais=()):
     contas["face"] = contas["faces"][0] if len(contas["faces"]) == 1 else "duas"
     contas["camadas"] = board.GetCopperLayerCount()
     import correntes
-    contas["cobre_oz"] = correntes.oz_de("frente" in os.path.basename(pcb))
+    contas["cobre_oz"] = correntes.oz_de("frente" in os.path.basename(pcb), "cima" in os.path.basename(pcb))
     return contas
 
 
@@ -197,6 +197,17 @@ def gerar(P=None):
     n = contas["pecas_smt"]
     json.dump(contas, open(os.path.join(SAIDA, "contas.json"), "w"), indent=1)   # pontos de solda e medidas: orcamento.py
     exportar_placa(P.pcb, SAIDA)
+    # opções do pedido: cada placa é um pedido separado e as especificações diferem (camadas, cobre, face montada)
+    pedido = [f"# Pedido JLCPCB: {P.titulo}", "",
+              f"- Arquivos: gerbers-e-furacao.zip, bom-jlcpcb.csv, cpl-jlcpcb.csv (nesta pasta)",
+              f"- Camadas: {contas['camadas']}" + (" (empilhamento padrão da JLCPCB; a 1ª interna é o plano de GND)" if contas["camadas"] == 4 else ""),
+              f"- Medidas: {contas.get('largura_mm', 0):.1f} × {contas.get('altura_mm', 0):.1f} mm; espessura 1,6 mm; FR-4",
+              f"- Cobre externo: {contas['cobre_oz']:g} oz" + (" (as trilhas de potência foram dimensionadas para isso: não reduzir)" if contas["cobre_oz"] > 1 else "")
+              + ("; internas 0,5 oz" if contas["camadas"] == 4 else ""),
+              "- Acabamento: HASL com chumbo (padrão); máscara verde",
+              f"- Montagem: econômica, face {'de baixo (Bottom)' if contas['face'] == 'baixo' else 'de cima (Top)'} só; "
+              f"{contas['pecas_smt']} peças SMT, 2 placas montadas de 5"]
+    open(os.path.join(SAIDA, "pedido.md"), "w", encoding="utf-8").write("\n".join(pedido) + "\n")
     smt = sum(len(x["Designator"].split(",")) for x in linhas if x["Montagem"].startswith("SMT"))
     print(f"Fabricação ({P.titulo}): {len(linhas)} itens na lista ({smt} peças SMT pela JLCPCB, {len(manuais)} manuais); posicionamento de {n} peças")
 

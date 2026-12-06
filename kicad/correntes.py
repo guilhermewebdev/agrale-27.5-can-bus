@@ -30,8 +30,13 @@ COBRE_OZ_TRASEIRA = 2.0
 
 
 COBRE_OZ_FRENTE = 2.0    # a FRENTE_12V (6,5 A) passava de +45 °C com 1 oz; trilha mais larga não fecha a rota (2 camadas)
-def oz_de(frente):
-    return COBRE_OZ_FRENTE if frente else COBRE_OZ_TRASEIRA
+COBRE_OZ_TRASEIRA_CIMA = 1.0   # o andar de cima da traseira só tem sinais e 5/3,3 V: 2 oz ali era US$ 15 sem uso
+
+
+def oz_de(frente, cima=False):
+    if frente:
+        return COBRE_OZ_FRENTE
+    return COBRE_OZ_TRASEIRA_CIMA if cima else COBRE_OZ_TRASEIRA
 METALIZACAO_MM = 0.018  # parede do furo metalizado (mínimo da JLCPCB)
 RHO = 1.72e-8         # Ω·m, cobre a 20 °C
 T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
@@ -125,7 +130,8 @@ MIL = 0.0254  # mm
 
 def espessura_mm(board, camada):
     if camada in (pcbnew.F_Cu, pcbnew.B_Cu):
-        return 0.035 * oz_de("frente" in os.path.basename(board.GetFileName()))
+        nome = os.path.basename(board.GetFileName())
+        return 0.035 * oz_de("frente" in nome, "cima" in nome)
     return 0.0175          # internas: 0,5 oz (padrão da JLCPCB em 4 camadas)
 
 

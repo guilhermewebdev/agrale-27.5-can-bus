@@ -199,7 +199,7 @@ def gerar():
     import correntes
     json.dump({"largura_mm": round(W, 1), "altura_mm": round(H, 1), "placas": len(fontes), "picotes": len(picotes),
                "camadas": painel.GetCopperLayerCount(),
-               "cobre_oz": max(correntes.oz_de("frente" in nome.lower()) for _, nome, _ in fontes)},
+               "cobre_oz": max(correntes.oz_de("frente" in nome.lower(), "cima" in nome.lower()) for _, nome, _ in fontes)},
               open(os.path.join(SAIDA, "medidas.json"), "w"))
     print(f"Painel: {W:.0f} × {H:.0f} mm com {len(fontes)} placas, {len(picotes)} furos de picote; "
           f"{os.path.join(SAIDA, 'gerbers-e-furacao.zip')}")
