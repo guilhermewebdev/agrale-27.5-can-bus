@@ -784,6 +784,8 @@ _fases_placa_unica = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo c
                                        # 3 sem rota e 4 violações); a fase de 2 custava ~1 h por rodada
 TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e deixou 1 sem rota na outra (aleatoriedade do roteador)
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
+TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
+                                # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:
@@ -1058,7 +1060,9 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                         continue
                     t_f = t if f_ == principal_f else (t + " (entrada)")
                     tem_modulo = any(por_ref[nome_r(r)]["lib"].startswith("RF_Module:ESP32") for r in rs_f)
+                    GAP = folga * (getattr(P, "folga_baixo", 1.0) if f_ == "baixo" else 1.0)   # potência mais espaçada
                     blocos_and[f_].append(bloco_modulo(t_f, rs_f) if tem_modulo else bloco(t_f, rs_f))
+                    GAP = folga
     blocos_and["baixo"].sort(key=lambda b: -b["h"])
     blocos_and["cima"].sort(key=lambda b: (not b.get("modulo"), -b["h"]))     # o módulo primeiro: fica na borda de cima
     ordens = {f: [sorted(bs, key=lambda b: (not b.get("modulo"), ch(b))) for ch in
