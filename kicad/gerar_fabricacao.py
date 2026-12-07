@@ -23,7 +23,11 @@ LCSC = {"BTS7008-2EPA": "C534830", "2N7002BKS": "C68181", "BTS7008-1EPP": "C5348
         # módulo e gravação USB (códigos a conferir no site da LCSC antes do pedido)
         "ESP32-S3-WROOM-1": "C2980297", "AP2112K-3.3": "C51118", "MCP120-xxxxTT": "C461581", "USBLC6-2SC6": "C7519", "USB_C_Receptacle_XKB_U262-16XN-4BVC11": "C319148",
         "ESP32-WROOM-32E": "C701341", "AMS1117-3.3": "C6186", "CH340C": "C84681",
-        "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526"}
+        "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "C165948", "MMBT3904": "C20526",
+        # conectores de furo passante (bom-manual.csv), conferidos na lista da JLCPCB em 2026-12-07: Micro-Fit e Mega-Fit
+        # Molex originais; o Mini-Fit 5569-12A2 da Molex não está lá, o DLL-5569-12AW (ângulo reto, 4,2 mm) é o compatível
+        "MicroFit_16v": "C277731", "MegaFit_2v": "C586017", "MiniFit_12v": "C22365659",
+        "PinSocket_2x12_P2.54mm_Vertical": "C692425"}
 MPN = {"BTS7008-2EPA": "BTS7008-2EPA", "YC164": "YC164-FR-0710KL", "TLC555xD": "TLC555IDR", "2N7002BKS": "2N7002BKS,115", "BTS7008-1EPP": "BTS7008-1EPP", "BTS7004-1EPP": "BTS7004-1EPP", "BTG7007A-1EPW": "BTG7007A-1EPW",
        "LMR16006YQ5": "LMR16006YQ5DDCRQ1", "ESP32-S3-WROOM-1": "ESP32-S3-WROOM-1U-N8", "AP2112K-3.3": "AP2112K-3.3", "MCP120-xxxxTT": "MCP120T-315I/TT",
        "USBLC6-2SC6": "USBLC6-2SC6", "TJA1051T-3": "TJA1051T/3", "Polyfuse": "1812L050/30PR",
