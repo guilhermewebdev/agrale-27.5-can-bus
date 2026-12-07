@@ -1,6 +1,6 @@
 # Agrale — projeto elétrico
 
-> **Versão atual:** duas caixas (traseira e frente) ligadas por rede CAN; ver [REDE-CAN.md](REDE-CAN.md). A versão anterior, com uma caixa só, é a tag `v1`. O projeto KiCad tem três folhas (chicote, caixa traseira, caixa da frente) e duas placas por caixa, empilhadas em dois andares (`kicad/agrale-baixo/-cima.kicad_pcb` e `kicad/frente/frente-baixo/-cima.kicad_pcb`; ver [Dois andares](#dois-andares)).
+> **Versão atual (tag `v2`):** placa simples, uma caixa atrás sem ESP32 nem rede, em dois andares de 2 camadas e 1 oz (`kicad/agrale-baixo/-cima.kicad_pcb`); ver [PLACA-SIMPLES.md](PLACA-SIMPLES.md). A versão com duas caixas ligadas por rede CAN ([REDE-CAN.md](REDE-CAN.md)) ficou no commit `f34327a` da main; a versão com uma caixa só e ESP32 é a tag `v1`. Para gerar tudo e atualizar o visualizador: `./gerar.sh`.
 
 Tudo é gerado a partir das fontes com um comando:
 
