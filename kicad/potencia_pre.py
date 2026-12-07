@@ -230,6 +230,11 @@ def pre_rotear(board, P):
                         v.SetWidth(FM(VIA_D)); v.SetDrill(FM(VIA_FURO)); v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
                         v.SetNet(net); v.SetLocked(True)
                         novos.append(v)
+                if t0[-1][1:] != (i, j):               # o trecho anterior terminou na célula vizinha: liga até as vias
+                    tr = pcbnew.PCB_TRACK(board)
+                    tr.SetStart(ponto(*t0[-1][1:])); tr.SetEnd(ponto(i, j))
+                    tr.SetWidth(FM(w)); tr.SetLayer(CAMADAS[t0[-1][0]]); tr.SetNet(net); tr.SetLocked(True)
+                    novos.append(tr)
                 for k in (0, 1):                       # cobre em volta das vias nas duas faces
                     tr = pcbnew.PCB_TRACK(board)
                     tr.SetStart(ponto(i, j)); tr.SetEnd(pcbnew.VECTOR2I(int(cx[j]) + FM(0.01), int(cy[i])))
