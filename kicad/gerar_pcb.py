@@ -810,7 +810,8 @@ TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; esp
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
-TRASEIRA.vibracao_baixo = True   # dois andares: furos a mais no de baixo até o 1º modo passar de 800 Hz
+TRASEIRA.vibracao_baixo = False  # testado 2026-12-08: 6–7 furos só no de baixo davam 566–785 Hz (o ventre fica sob peças) e a
+                                  # placa deixava de fechar em 2 camadas. Fica a de 5 furos (525 Hz, 3 % do limite de Steinberg)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:
