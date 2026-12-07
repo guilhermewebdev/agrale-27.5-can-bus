@@ -639,6 +639,10 @@ def restringir_camadas(board, P, dsn):
     import re
     import correntes
     unicas = {r for r, (_, so_uma, _) in correntes.larguras("frente" in P.nome, pre=board.GetCopperLayerCount() >= 4).items() if so_uma}
+    # rede que o pré-roteamento já levou com troca de face (vias travadas): presa numa camada, o Freerouting apagava
+    # as vias e a trilha ficava aberta (FAROL_ALTO e COOLER sem rota no andar de baixo da placa simples)
+    com_via = {t.GetNetname().split("/")[-1] for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.IsLocked()}
+    unicas -= com_via
     if not unicas:
         open(dsn, "w").write(_potencia_por_fora(open(dsn).read()))
         return
