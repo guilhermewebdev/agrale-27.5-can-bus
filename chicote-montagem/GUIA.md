@@ -3,31 +3,43 @@
 Complementa a montagem gerada (`chicote.html`, `chicote.bom.tsv`) e a tabela de emendas (`emendas.tsv`),
 todas geradas de `dados/chicote.json` por `./ferramentas.sh python3 gerar.py`.
 
+## Por onde começar
+
+O guia de trabalho é **`guia-bancada.html`** (abre no celular ou imprime). Ele traz, zona por zona da moto, os componentes
+a ligar, cada conector pino a pino (circuito, cor, seção, número do fio, terminal e para onde vai) e as emendas. No fim
+vêm a lista de corte com comprimentos, o cabo pronto da marcha, as passagens, o teste de continuidade e a folha de
+etiquetas. O diagrama `chicote.html` (WireViz) usa a mesma numeração de fios (W…) e serve de referência.
+
+Os comprimentos começam estimados. Meça na moto com um barbante e anote em `dados/chicote.json` → `"comprimentos"`:
+por fio (`"W12": 1.35`) ou entre zonas (`"frente-direita": 1.6`). O guia gerado de novo passa a usar as medidas.
+
 ## Fio
 
-- **Tipo:** GXL (SAE J1128): cobre multifilar, isolamento de polietileno reticulado (XLPE), 125 °C.
-  Resiste a calor, óleo e combustível, e a parede encaixa bem na vedação dos conectores Deutsch.
-- **Alternativas:**
-  - TXL: mesmo material, parede mais fina; nas bitolas finas fica no limite da vedação Deutsch.
-  - Longe do motor (painel, setas, traseira): cabo automotivo PVC de **105 °C** de fabricante conhecido.
+- **Tipo:** FLRY-B (ISO 6722, parede fina): cobre multifilar, isolação de PVC, 105 °C.
+  Perto do escapamento, use FLR2X-B (XLPE, 125 °C). A parede fina reduz o feixe em ~20 % e cabe nos terminais Molex.
 - **Nunca:** alumínio cobreado (CCA), cabo rígido de instalação predial, silicone (rasga e incha com combustível).
-- **Onde comprar (Brasil):**
-  - Condvolt (SAE J1128 TXL/GXL/SXL, sob orçamento);
-  - kits TXL importados (Amazon, AliExpress): confira "copper"/"tinned copper", não "CCA";
-  - cabo automotivo 105 °C nacional para as áreas frias.
 - **Cores:** cor base + listra no projeto. Fio listrado em pouca quantidade é difícil de achar; use a cor base e
-  identifique cada fio com anilha ou etiqueta termorretrátil com o nome do circuito (coluna "notes" da montagem).
+  identifique cada fio pela etiqueta (número W… e circuito) da folha de etiquetas.
+- **Bitolas:** calculadas por `bitolas.py` (corrente × 1,5, motor com partida 2×, queda ≤ 0,3 V ida e volta,
+  mínimo 0,5 mm² nos sinais e 0,75 mm² nos circuitos de carga).
 
-| Bitola do projeto | AWG | Uso |
+| Bitola | AWG | Uso |
 |---|---|---|
-| 0,5 mm² | 20 | sensores, mostrador, indicadores, chave, posição, corte do CDI, AUX |
-| 0,75 mm² | 18 | lâmpadas, setas, freio, buzina, ramais do ACC e do terra |
-| 1,0 mm² | 16 | farol, tronco do ACC |
-| 1,5 mm² | 14 | ventoinha, estator, massa do motor |
-| 2,0 mm² | 14 | saída e terra do regulador (entram no conector Deutsch DT) |
-| 2,5 mm² | 12 | bateria, fusível principal, tronco do terra (só em olhal, parafuso ou DTP) |
+| 0,5 mm² | 20 | sinais (punhos, chave, sensores, mostradores), luzes do painel |
+| 0,75 mm² | 18 | ACC, luz de freio, buzina, ramais do terra |
+| 1,0 mm² | 16 | faróis, setas, ventoinha |
+| 1,5 mm² | 14 | estator, massas no quadro, tronco do terra |
+| 2,0–2,5 mm² | 14–12 | bateria, fusível principal, regulador (olhal, Mega-Fit) |
 
-Contatos Deutsch DT tamanho 16: 20–16 AWG (há versão para 14 AWG). Nada abaixo de 0,5 mm² nem acima de 2,0 mm² em conector DT.
+**Terminais:**
+- **Caixa:**
+  - J1: Mini-Fit HCS, até 1,0 mm²;
+  - J2: Micro-Fit 43030, até 0,5 mm²;
+  - J3: Mega-Fit, 12–14 AWG.
+- **Componentes:** Deutsch DT com contato tamanho 16, 0,5–1,0 mm². Nada abaixo de 0,5 mm² em contato Deutsch.
+
+**Cabo da marcha:** multivias PUR 8 × 0,5 mm², contínuo do sensor de marcha (motor) ao mostrador (frente), com
+contatos Deutsch nas duas pontas. As cores do cabo não são as do projeto: anote a correspondência no guia de bancada.
 
 ## Emendas e derivações
 
@@ -68,15 +80,16 @@ A estratégia de cada emenda está em `emendas.tsv` e no campo de cada emenda na
 ## Rabichos da caixa
 
 1. Identifique a carcaça pelo passo medido entre cavidades, trava, polarização e número de vias. Confira os pinos pela numeração moldada e por continuidade no componente. A pinagem dos punhos deve ser confirmada no conjunto instalado. As cores da moto podem diferir das cores do projeto.
-2. Use `rabichos.tsv` para identificar o pino da placa, a rede e a seção prevista. Escolha um fio automotivo flexível cuja seção e **diâmetro externo medido** caibam nos dois terminais. Para o Micro-Fit, 43030-0007 atende 20–24 AWG. Para 0,75 mm² use o 43030-0038 com isolação de até 1,85 mm. A capa GXL típica da lista do chicote pode ultrapassar esse diâmetro, então confira um fio de isolação fina antes de encomendar o lote. No CAN use os terminais da bitola real do cabo e mantenha CAN_H e CAN_L trançados até perto dos contatos. [Molex 43030](https://www.molex.com/en-us/products/series-chart/43030)
+2. Use `rabichos.tsv` para identificar o pino da placa, a rede e a seção prevista. Escolha um fio automotivo flexível cuja seção e **diâmetro externo medido** caibam nos dois terminais. Para o Micro-Fit, 43030-0007 atende 20–24 AWG. Para 0,75 mm² use o 43030-0038 com isolação de até 1,85 mm. O FLRY-B de 0,5 mm² tem ~1,6 mm de diâmetro e cabe; confira uma amostra antes de encomendar o lote. [Molex 43030](https://www.molex.com/en-us/products/series-chart/43030)
 3. Prefira fio contínuo quando a mesma seção couber nas duas pontas. Quando for necessária uma transição, mantenha a seção externa e use luva de crimpagem que aceite ambas as pontas com termorretrátil adesivo. Escalone emendas e coloque-as em trecho fixo, longe da articulação do guidão. Confira se a proteção protege a menor bitola de todo o circuito.
-4. Etiquete os rabichos nas duas pontas. J8, J13 e J14 têm a mesma carcaça de duas vias, mas a luz de posição tem terra no pino 1 e as setas no pino 2. J5 e J7 compartilham a carcaça Mini-Fit de quatro vias, e J9 e J11 compartilham a carcaça Micro-Fit de quatro vias. Use comprimentos e caminhos que dificultem trocas e confira trava, retenção e continuidade pino a pino antes de energizar.
+4. Etiquete os fios nas duas pontas. Os conectores da caixa têm carcaças diferentes (J1 Mini-Fit 12, J2 Micro-Fit 16, J3 Mega-Fit 2) e não se trocam; nas contrapartes Deutsch de mesmo número de vias (setas, buzina, sensores), use comprimentos e caminhos que dificultem trocas e confira trava, retenção e continuidade pino a pino antes de energizar.
 
 ## Ferramentas e material
 
 - **Alicates:**
   - de catraca para luvas sem isolamento e terminais olhal;
-  - de crimpar contatos Deutsch (contatos de tamanho 16 e 12).
+  - de crimpar contatos Deutsch (tamanho 16);
+  - de crimpar terminais Molex Mini-Fit/Micro-Fit (ex.: Molex 63819 ou similar para 16–24 AWG).
 - **Termorretrátil:** com cola 3:1, em vários diâmetros.
 - **Terminais e barra:** terminais olhal com termorretrátil; barra de terra de 6–10 pontos para a frente da moto.
 - **Identificação:** anilhas ou etiquetas termorretráteis.

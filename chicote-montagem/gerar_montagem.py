@@ -54,15 +54,37 @@ def topologia(dados):
         if r.get("cabo"):
             continue                                   # cabo pronto próprio (ex.: CAN): ver cabos()
         # Rabichos dos componentes estão em rabichos.tsv; pinos da mesma caixa na mesma rede se ligam pela placa.
-        pts, vistas = [], set()
-        for a, p in sorted(r["pinos"], key=lambda x: (x[0] in diretos, x[0], x[1])):
+        pts, vistas, extras = [], set(), []
+        for a, p in sorted(r["pinos"], key=lambda x: (x[0] in diretos, x[0], int(x[1]) if str(x[1]).isdigit() else 0)):
             if a in diretos:
                 continue
             if a in caixa:
                 if caixa[a] in vistas:
+                    extras.append(f"{a}.{p}")      # pino repetido da caixa: atende um ramo próprio (abaixo)
                     continue
                 vistas.add(caixa[a])
             pts.append(f"{a}.{p}")
+        # Pinos repetidos da caixa (ex.: SETA_E em J1.3 e J1.6): cada pino a mais leva um ramo inteiro de outra região
+        # direto, sem passar por emenda no centro; o primeiro pino fica com o resto.
+        if extras and len(pts) > 2:
+            outras = {}
+            for x in pts:
+                rg = regiao[x.split(".")[0]]
+                if rg != regiao[pts[0].split(".")[0]] or x.split(".")[0] not in caixa:
+                    outras.setdefault(rg, []).append(x)
+            centro_cx = regiao[next(x for x in pts if x.split(".")[0] in caixa).split(".")[0]]
+            ramos = sorted((g for g in outras if g != centro_cx), key=lambda g: -len(outras[g]))
+            for pino, reg in zip(extras, ramos):
+                ps = outras[reg]
+                if len(ps) == 1:
+                    fio(nome, r, pino, ps[0], ponta=ps[0], tronco=True)
+                else:
+                    sp = "S_" + nome.replace("+", "P") + "_em_" + reg.upper()
+                    emendas[sp] = dict(rede=nome, regiao=reg)
+                    for x in ps:
+                        fio(nome, r, x, sp, ponta=x)
+                    fio(nome, r, pino, sp, tronco=True)
+                pts = [x for x in pts if x not in ps]
         if len(pts) < 2:
             continue
         if len(pts) == 2:
@@ -234,6 +256,8 @@ def gerar():
     open(caminho, "w", encoding="utf-8").write(yml)
     subprocess.run([WIREVIZ, caminho], check=True, capture_output=True)
     print(f"Montagem: {len(dados['conectores'])} conectores, {len(fios)} fios, {len(emendas)} emendas | " + "; ".join(resumo))
+    import guia_bancada
+    print(guia_bancada.gerar())
 
 
 if __name__ == "__main__":

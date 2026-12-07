@@ -2082,8 +2082,9 @@
  ],
  "cabos": {
   "MARCHA": {
-   "tipo": "Cabo multivias PUR 8 × 0,25 mm² (sensor de marcha → mostrador), conectores crimpados nas pontas; 2 vias de reserva",
-   "diametro_mm": 5.5
+   "tipo": "Cabo multivias PUR 8 × 0,5 mm² (sensor de marcha → mostrador), contatos Deutsch tamanho 16 crimpados nas pontas; 2 vias de reserva",
+   "diametro_mm": 7.0,
+   "obs": "0,5 mm² e não 0,25: o contato Deutsch tamanho 16 só crimpa de 0,5 a 1,0 mm² (20–16 AWG)"
   }
  }
 }
