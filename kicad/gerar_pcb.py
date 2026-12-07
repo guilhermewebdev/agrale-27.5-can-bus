@@ -809,6 +809,7 @@ TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas an
 TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
+TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:

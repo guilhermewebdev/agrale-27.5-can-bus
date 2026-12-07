@@ -21,7 +21,8 @@ GRADE = 0.25          # mm
 FOLGA = 0.25          # mm entre cobre de redes diferentes (a regra da placa é 0,2)
 BORDA = 1.0           # mm da borda até o cobre
 LARGURA_MAX = 4.0     # mm (3,0 deixou o J3 -> U3 com 12,2 A a +21 °C; onde não cabe, as larguras de reserva)
-LARGURAS_RESERVA = (3.0, 2.0, 1.5, 1.0)
+LARGURAS_RESERVA = (5.0, 4.0, 3.0, 2.0, 1.5, 1.0)
+MARGEM = 1.1          # sobre a corrente de projeto, na escolha da largura
 CUSTO_VIA = 120       # em células (30 mm): só troca de face se for muito mais curto
 VIA_D, VIA_FURO, VIA_PASSO = 0.8, 0.4, 1.1
 I_VIA = 1.2           # A por via de 0,4 mm (estimativa conservadora, a conferência de corrente recalcula)
@@ -173,7 +174,8 @@ def pre_rotear(board, P):
         nc = net.GetNetCode()
         if nc not in arvore:
             i_ = max(i_, total.get(rede, 0.0))
-        precisa = min(correntes.largura_para(i_, oz=oz), LARGURA_MAX)
+        # 10 % a mais de corrente na conta da largura: a largura exata saía a +20,x °C (arredondamento do traçado)
+        precisa = min(correntes.largura_para(i_ * MARGEM, oz=oz), getattr(P, "pre_largura_max", LARGURA_MAX))
         if (precisa <= correntes.LARGURA_MAX_ROTA and not getattr(P, "pre_todas", False)) or not pads_de(nc, fonte):
             continue          # o Freerouting já dá essa largura (com vias onde precisar); pré-rotear só ocupa espaço
             # (P.pre_todas: pré-rota toda saída de corrente alta; com 1 oz o Freerouting deixava a da ventoinha sem rota)

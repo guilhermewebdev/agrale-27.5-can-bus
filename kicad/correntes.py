@@ -249,6 +249,7 @@ def resolver(board, rede, fonte, cargas):
                 if z.IsOnLayer(cam):
                     cheios.setdefault(cam, []).append(z.GetFilledPolysList(cam))
     meio_trilha = []                     # pontos intermediários das trilhas (ligam à malha)
+    nos_trilha = []                      # (trilha, camada, [(nó, posição)]) para as ligações por sobreposição
     for t in trilhas:
         cam = t.GetLayer()
         L = pcbnew.ToMM(t.GetLength())
@@ -261,7 +262,7 @@ def resolver(board, rede, fonte, cargas):
         desc = f"trilha {w:.2f} mm em {board.GetLayerName(cam)} em ({pcbnew.ToMM(meio_.x):.0f}, {pcbnew.ToMM(meio_.y):.0f}) mm"
         # em pedaços de até 2 × MALHA_MM: cada ponto intermediário liga à malha da área de cobre em volta (a trilha fica
         # fundida com o preenchimento da própria rede ao longo de todo o comprimento)
-        n_ = max(1, math.ceil(L / (2 * MALHA_MM))) if cheios.get(cam) else 1
+        n_ = max(1, math.ceil(L / (2 * MALHA_MM)))     # sempre em pedaços: outra trilha pode encostar no meio
         a_, b_ = t.GetStart(), t.GetEnd()
         nos_t = [ponto(a_, cam)]
         for k in range(1, n_):
@@ -270,9 +271,24 @@ def resolver(board, rede, fonte, cargas):
             meio_trilha.append((kq, q, cam, t.GetWidth(), (b_.x - a_.x) / max(1, t.GetLength()), (b_.y - a_.y) / max(1, t.GetLength())))
             nos_t.append(kq)
         nos_t.append(ponto(b_, cam))
+        pos_t = [a_] + [pcbnew.VECTOR2I(int(a_.x + (b_.x - a_.x) * k / n_), int(a_.y + (b_.y - a_.y) * k / n_))
+                        for k in range(1, n_)] + [b_]
+        nos_trilha.append((t, cam, list(zip(nos_t, pos_t))))
         Rp = RHO * (L / n_ / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
         for k0, k1 in zip(nos_t, nos_t[1:]):
             elementos.append((k0, k1, max(Rp, 1e-6), desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L / n_, 1.0))
+    # trilha que termina em cima de outra (sem ponta em comum): o Freerouting liga assim, por sobreposição do cobre.
+    # A ponta liga ao nó mais perto da outra trilha (pedaços de até 1 mm); antes essa ligação não existia e a carga
+    # aparecia "sem caminho por trilha" numa placa sem erro de DRC
+    for t, cam, nps in nos_trilha:
+        for kp, pt in (nps[0], nps[-1]):
+            for t2, cam2, nps2 in nos_trilha:
+                if t2 is t or cam2 != cam:
+                    continue
+                if distancia_seg(pt, t2) * 1e6 <= t2.GetWidth() / 2 + t.GetWidth() / 2 - 1000:
+                    k2 = min(nps2, key=lambda x: (x[1].x - pt.x) ** 2 + (x[1].y - pt.y) ** 2)[0]
+                    if k2 != kp:
+                        elementos.append((kp, k2, 1e-6, None, 0, False, 0, 1.0))
     # áreas de cobre da rede como malha de condutores: células de MALHA_MM no preenchimento, cada uma ligada às vizinhas
     # (resistência de folha: ρ/espessura por quadrado); pads, vias e pontas de trilha ligam à célula onde caem. Antes
     # contava só o cobre colado em cada trilha, e uma faixa larga que não segue a trilha do roteador (J3 -> chaves)

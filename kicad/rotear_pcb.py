@@ -800,6 +800,8 @@ def remover_pontas_soltas(board):
             if t.GetClass() == "PCB_VIA":
                 if plano and t.GetNetname() == "GND":
                     continue
+                if t.IsLocked():          # grupo de vias do pré-roteamento: o cobre em volta liga todas, não só a do centro
+                    continue
                 if len(faces.get(chave(t.GetPosition()), set())) <= 1 and not any(pd.HitTest(t.GetPosition()) for pd in pads):
                     soltas.append(t)
         if not soltas:
