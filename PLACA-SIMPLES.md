@@ -141,11 +141,15 @@ caixa de relés.
 Substitui a placa única de 2 oz acima: o cobre de 2 oz tira a montagem econômica (montagem padrão: preparação mais cara
 e taxa em todos os ~40 tipos de peça), e a placa única de 1 oz não fechava (BAT+ e saídas acima de +20 °C).
 
-- **Andar de baixo, 86 × 76 mm:** os 3 conectores, as 4 chaves e o BAT+ (37 peças, 33 pela JLCPCB). **Andar de cima,
-  85 × 85 mm:** pisca, fonte de 5 V, ventoinha, alerta e combustível (111 peças, 109 pela JLCPCB). Ligados por barra de
-  pinos 2 × 12 (J90/J91, 17 sinais + massas). Caixa ~86 × 85 mm de placa, ~36 mm de altura interna.
+- **Andar de baixo:** os 3 conectores (todos numa borda), as 4 chaves e o BAT+ (37 peças, 33 pela JLCPCB). **Andar de
+  cima:** pisca, fonte de 5 V, ventoinha, alerta e combustível (111 peças, 110 pela JLCPCB; o trimpot agora é o 3224W
+  SMD, montado por eles). Ligados por barra de pinos 2 × 12 (J90/J91, 17 sinais + massas).
+- **Tamanho:** as duas placas com 96 × 75 mm, altura interna da caixa ~30 mm. Caixa externa estimada ~105 × 110 × 38 mm
+  (o lado dos conectores com ~30 mm para os plugues e a curva dos fios até o prensa-cabo).
+- **Vibração:** 8 furos (7 nos dois andares, com espaçador; 1 só no de baixo). 1º modo 1082 Hz no de baixo e 1295 Hz no
+  de cima (alvo 800 Hz); os furos a mais ficam numa faixa de ~9 mm fora das bordas sem conector.
 - **2 camadas e 1 oz nos dois**, DRC sem erros, nenhuma ligação sem rota, corrente aprovada nos dois andares.
-- **Orçamento (5 de cada, 2 montadas):** US$ 58 na JLCPCB (R$ 312); entregue R$ 638–841 com frete e impostos
+- **Orçamento (5 de cada, 2 montadas):** US$ 63 na JLCPCB (R$ 338); entregue R$ 690–892 com frete e impostos
   estimados. A placa única de 2 oz daria ~US$ 158 só na JLCPCB (~R$ 1.720–1.920 entregue).
 - O que fez fechar: blocos de potência mais espaçados no andar de baixo (folga × 2,5); BAT+ pré-roteado alargado até
   6 mm onde cabe; margem de 10 % na largura das saídas; e três correções do gerador (vias do pré-roteamento apagadas pela
