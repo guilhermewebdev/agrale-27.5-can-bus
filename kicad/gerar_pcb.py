@@ -1592,6 +1592,15 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             so_de["baixo"].append(q_)
             cb_[:] = novo_c
             contornos["baixo"] = cb_
+        # os furos a mais servem também ao andar de cima onde ele não tem peça: o espaçador passa a sustentar as duas
+        # placas e o andar de cima cresce até eles (a caixa já tem esse tamanho por causa do de baixo)
+        cc_ = contornos["cima"]
+        for q_ in list(so_de["baixo"]):
+            if all(q_[0] + R < a_ or q_[0] - R > c_ or q_[1] + R < b_ or q_[1] - R > d_ for a_, b_, c_, d_ in caixas_de["cima"]) \
+                    and all(math.hypot(q_[0] - fx, q_[1] - fy) >= 12 for fx, fy in so_de["cima"]):
+                so_de["baixo"].remove(q_)
+                furos.append(q_)
+                cc_[:] = [min(cc_[0], q_[0] - R), min(cc_[1], q_[1] - R), max(cc_[2], q_[0] + R), max(cc_[3], q_[1] + R)]
     if so_baixo:                          # placa de um andar só: apoio distribuído (sem ponto manco nem canto em balanço)
         bloqueio = []                     # frente de cada conector de borda: o plugue entra por ali
         cb0 = contornos["baixo"]

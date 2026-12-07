@@ -315,7 +315,7 @@ def relatorio(R, arq):
     L += ["", f"Trimpot (3224W): o fabricante garante variação ≤ 1 % com 20 g de vibração; aqui o pico 3σ fica perto da entrada "
           f"({3 * R['g_rms']:.1f} g), porque a placa ressoa muito acima da faixa do perfil."]
     L += ["", f"Deslocamento máximo 3σ: {R['w3'].max() * 1000:.1f} µm. Resultado: **{'OK' if ok_z and ok_f else 'revisar'}**.", "",
-          "![modo e deslocamento](vibracao.png)", "",
+          f"![modo e deslocamento]({os.path.basename(arq)[:-3]}.png)", "",
           "Limitações: as peças só somam massa (a rigidez delas aumentaria a frequência); o apoio é perfeito nos furos (a "
           "caixa e o espaçador reais são mais flexíveis); a fadiga segue o critério empírico de Steinberg. O perfil de "
           "entrada é de uma moto elétrica: com o espectro medido nesta moto (dados/vibracao-moto.csv, Hz;g²/Hz) o "
@@ -334,6 +334,13 @@ def main():
     ok = relatorio(R, os.path.join(saida, "vibracao.md"))
     print(f"Vibração: 1º modo {R['fn'][0]:.0f} Hz, 3σ máx {R['w3'].max() * 1000:.1f} µm, "
           f"pior peça {max(R['pecas'], key=lambda p: p['z3'] / p['zadm'])['ref']} -> {'OK' if ok else 'revisar'}")
+    cima = os.path.join(AQUI, "agrale-cima.kicad_pcb")
+    if len(sys.argv) <= 1 and os.path.exists(cima):     # dois andares: o de cima também (relatório à parte)
+        Rc = analisar(cima)
+        figura(Rc, os.path.join(saida, "vibracao-cima.png"))
+        okc = relatorio(Rc, os.path.join(saida, "vibracao-cima.md"))
+        print(f"Vibração (andar de cima): 1º modo {Rc['fn'][0]:.0f} Hz, 3σ máx {Rc['w3'].max() * 1000:.1f} µm, "
+              f"pior peça {max(Rc['pecas'], key=lambda p: p['z3'] / p['zadm'])['ref']} -> {'OK' if okc else 'revisar'}")
 
 
 if __name__ == "__main__":
