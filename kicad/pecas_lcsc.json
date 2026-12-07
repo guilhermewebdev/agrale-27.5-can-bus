@@ -275,6 +275,19 @@
   "como": "busca '1206 600Ω ferrite bead'",
   "data": "2026-12-04"
  },
+ "Potentiometer_Bourns_3224W_Vertical|1k multivoltas (3224W SMD)": {
+  "lcsc": "C27974758",
+  "fabricante": "3224W-1-102E",
+  "descricao": "Trimpot 1 kΩ 11 voltas SMD selado, Bourns 3224W",
+  "pacote": "SMD-3P,5x4.8mm",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.8446,
+  "estoque": 5054,
+  "como": "escolhido à mão (trimpot baixo para o andar de cima)",
+  "data": "2026-12-08",
+  "fixo": true
+ },
  "R_0603_1608Metric|0Ω": {
   "lcsc": "C21189",
   "fabricante": "0603WAF0000T5E",
@@ -922,18 +935,5 @@
   "estoque": null,
   "como": "código escolhido à mão",
   "data": "2026-12-04"
- },
- "Potentiometer_Bourns_3224W_Vertical|1k multivoltas (3224W SMD)": {
-  "lcsc": "C27974758",
-  "fabricante": "3224W-1-102E",
-  "descricao": "Trimpot 1 kΩ 11 voltas SMD selado, Bourns 3224W",
-  "pacote": "SMD-3P,5x4.8mm",
-  "basic": false,
-  "preferred": false,
-  "preco_usd": 0.8446,
-  "estoque": 5054,
-  "como": "escolhido à mão (trimpot baixo para o andar de cima)",
-  "data": "2026-12-08",
-  "fixo": true
  }
 }

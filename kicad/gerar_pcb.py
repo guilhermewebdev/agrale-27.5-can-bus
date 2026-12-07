@@ -811,8 +811,8 @@ TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; esp
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
-TRASEIRA.vibracao_baixo = False  # testado 2026-12-08: 6–7 furos só no de baixo davam 566–785 Hz (o ventre fica sob peças) e a
-                                  # placa deixava de fechar em 2 camadas. Fica a de 5 furos (525 Hz, 3 % do limite de Steinberg)
+TRASEIRA.vibracao_baixo = True   # furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
+                                  # conector (dentro da placa, 6–7 furos davam 566–785 Hz e a rota deixava de fechar em 2 camadas)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:
@@ -1563,16 +1563,35 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             fs_ = furos + so_de["baixo"]
             fn, ventre = vibracao.primeiro_modo(cb_, fs_, pecas_b, ventre=True)
             print(f"    andar de baixo: {len(fs_)} furos, 1º modo {fn:.0f} Hz")
-            if fn >= vibracao.alvo_hz() or len(fs_) >= FUROS_MAX:
+            if fn >= vibracao.alvo_hz() or len(fs_) >= FUROS_MAX + 1:   # até 8 no andar de baixo
                 break
-            cands_ = [(cb_[0] + R + 0.5 * i, cb_[1] + R + 0.5 * j) for i in range(int((cb_[2] - cb_[0] - 2 * R) / 0.5) + 1)
-                      for j in range(int((cb_[3] - cb_[1] - 2 * R) / 0.5) + 1)]
-            cands_ = [q for q in cands_ if all(q[0] + R < a_ or q[0] - R > c_ or q[1] + R < b_ or q[1] - R > d_
-                                               for a_, b_, c_, d_ in caixas_de["baixo"])
-                      and all(math.hypot(q[0] - fx, q[1] - fy) >= 12 for fx, fy in fs_)]
+            # candidatos: dentro da placa (onde não há peça) e numa faixa de até 2R fora das bordas sem conector
+            # (esquerda, direita, cima): a placa cresce só o necessário e o furo não toma lugar de peça nem de trilha
+            ext = 2 * R
+            gx = [cb_[0] - ext + R + 0.5 * i for i in range(int((cb_[2] - cb_[0] + 2 * ext - 2 * R) / 0.5) + 1)]
+            gy = [cb_[1] - ext + R + 0.5 * j for j in range(int((cb_[3] - cb_[1] + ext - 2 * R) / 0.5) + 1)]
+            cands_ = []
+            for qx in gx:
+                for qy in gy:
+                    if qy + R > cb_[3]:
+                        continue                       # borda de baixo: conectores
+                    novo_c = [min(cb_[0], qx - R), min(cb_[1], qy - R), max(cb_[2], qx + R), cb_[3]]
+                    cresce = (novo_c[2] - novo_c[0]) * (novo_c[3] - novo_c[1]) / max(1.0, (cb_[2] - cb_[0])) - (cb_[3] - cb_[1])
+                    if max(novo_c[2] - novo_c[0], novo_c[3] - novo_c[1]) > LADO_MAX:
+                        continue
+                    if not all(qx + R < a_ or qx - R > c_ or qy + R < b_ or qy - R > d_ for a_, b_, c_, d_ in caixas_de["baixo"]):
+                        continue
+                    if not all(math.hypot(qx - fx, qy - fy) >= 12 for fx, fy in fs_):
+                        continue
+                    dentro = novo_c == list(cb_)
+                    cands_.append((math.hypot(qx - ventre[0], qy - ventre[1]) + (15 if dentro else 2 * max(0.0, cresce)),
+                                   (qx, qy), novo_c))
             if not cands_:
                 break
-            so_de["baixo"].append(min(cands_, key=lambda q: math.hypot(q[0] - ventre[0], q[1] - ventre[1])))
+            _, q_, novo_c = min(cands_)
+            so_de["baixo"].append(q_)
+            cb_[:] = novo_c
+            contornos["baixo"] = cb_
     if so_baixo:                          # placa de um andar só: apoio distribuído (sem ponto manco nem canto em balanço)
         bloqueio = []                     # frente de cada conector de borda: o plugue entra por ali
         cb0 = contornos["baixo"]
