@@ -183,6 +183,7 @@ def pre_rotear(board, P):
         lado = math.ceil(math.sqrt(n_vias))
         meio_via = ((lado - 1) * VIA_PASSO + VIA_D) / 2
         feito = False
+        livres = {}                          # largura -> mapa livre (alargamento dos trechos)
         for w in [precisa] + [x for x in LARGURAS_RESERVA if x < precisa]:
             livre = ~bloqueio(nc, FM(w) / 2)
             mv = bloqueio(nc, FM(meio_via * math.sqrt(2)))
@@ -213,12 +214,26 @@ def pre_rotear(board, P):
                     while b > a + 1 and not visivel(t_[a][1:], t_[b][1:], livre, k):
                         b -= 1
                     pts.append(t_[b]); a = b
+                finos = [pts[0]]                         # pedaços de até ~2 mm: o meio de um trecho longo alarga
                 for s0, s1 in zip(pts, pts[1:]):
+                    n_p = max(1, math.ceil(math.hypot(s1[1] - s0[1], s1[2] - s0[2]) * GRADE / 2.0))
+                    finos += [(k, round(s0[1] + (s1[1] - s0[1]) * q / n_p), round(s0[2] + (s1[2] - s0[2]) * q / n_p))
+                              for q in range(1, n_p)] + [s1]
+                for s0, s1 in zip(finos, finos[1:]):
                     if s0[1:] == s1[1:]:
                         continue
+                    # alarga cada trecho até onde cabe: o caminho sai na largura que passa entre os pads (perto das
+                    # chaves e do conector), mas longe deles a trilha pode ter a largura que a corrente pede
+                    w_seg = w
+                    for w_c in [x for x in [precisa] + list(LARGURAS_RESERVA) if x > w]:
+                        if w_c not in livres:
+                            livres[w_c] = ~bloqueio(nc, FM(w_c) / 2)
+                        if visivel(s0[1:], s1[1:], livres[w_c], k):
+                            w_seg = w_c
+                            break
                     tr = pcbnew.PCB_TRACK(board)
                     tr.SetStart(ponto(*s0[1:])); tr.SetEnd(ponto(*s1[1:]))
-                    tr.SetWidth(FM(w)); tr.SetLayer(CAMADAS[k]); tr.SetNet(net); tr.SetLocked(True)
+                    tr.SetWidth(FM(w_seg)); tr.SetLayer(CAMADAS[k]); tr.SetNet(net); tr.SetLocked(True)
                     novos.append(tr)
             for t0, t1 in zip(trechos, trechos[1:]):     # troca de face: grupo de vias no ponto
                 i, j = t1[0][1], t1[0][2]
