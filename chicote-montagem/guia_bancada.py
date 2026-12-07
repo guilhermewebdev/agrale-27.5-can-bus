@@ -14,6 +14,7 @@ import os
 from collections import Counter, defaultdict
 
 import gerar_montagem as gm
+import ilustracoes as il
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 # posição aproximada de cada zona (m): x ao longo da moto a partir do farol, z altura do chão
@@ -130,8 +131,27 @@ def gerar(destino=None):
              "<li>Juntar as zonas pelos troncos; passar o feixe pela articulação com o laço folgado e o guidão virado aos dois lados.</li>"
              "<li>Teste de continuidade, ainda na bancada, antes de ligar a bateria.</li></ol></div>")
 
+    # ---- mapa
+    troncos = Counter()
+    for f in fios + [dict(a=c["a"] + ".1", b=c["b"] + ".1") for c in prontos]:
+        za, zb = zona_de(f["a"]), zona_de(f["b"])
+        if za != zb:
+            troncos[tuple(sorted((za, zb)))] += 1
+    por_zona = defaultdict(list)
+    for k in d["conectores"]:
+        if any(p.split(".")[0] == k for p in por_pino):
+            por_zona[zc[k]].append(k)
+    emendas_zona = defaultdict(list)
+    for sp in emendas:
+        emendas_zona[zona_emenda.get(sp, "direita")].append(sp)
+    rotulos = {k: k[2:] if k.startswith("X_") else k for k in d["conectores"]}
+    s.append("<h2 class='primeiro'>Mapa do chicote na moto</h2>"
+             + il.mapa(zonas, ZONA_XY, por_zona, emendas_zona, troncos, rotulos)
+             + "<p class='nota'>Os troncos ligam o centro das zonas; o caminho real segue o quadro (por baixo do tanque, "
+               "pela coluna da direção e pelo subquadro até a rabeta).</p>")
+
     # ---- zonas
-    s.append("<h2 class='primeiro'>Por zona da moto</h2>")
+    s.append("<h2>Por zona da moto</h2>")
     for zid, ztit in zonas.items():
         blocos = [b for b in d["blocos"] if b["zona"] == zid]
         conectores = [k for k in d["conectores"] if zc.get(k) == zid]
@@ -144,7 +164,15 @@ def gerar(destino=None):
             if not pinos:
                 continue
             c = d["conectores"][k]
-            s.append(f"<p><b>{E(k)}</b> — {E(descricao[k])}<br><span class='nota'>{E(c.get('modelo', ''))}</span></p>"
+            mapa_pinos = {}
+            for p in pinos:
+                f, _ = por_pino[p]
+                mapa_pinos[int(p.split(".")[1])] = (f["rede"], cor(f["rede"]), f["id"])
+            s.append(f"<div style='display:flex;gap:14px;align-items:flex-start;margin-top:14px'>"
+                     f"<div>{il.face(k, c['pinos'], c.get('modelo', ''), mapa_pinos)}</div>"
+                     f"<p><b>{E(k)}</b> — {E(descricao[k])}<br><span class='nota'>{E(c.get('modelo', ''))}</span><br>"
+                     "<span class='nota'>Numeração das cavidades conforme o padrão do fabricante; confira na peça "
+                     "(o número vem moldado na carcaça).</span></p></div>"
                      "<table><tr><th>pino</th><th>circuito</th><th>cor</th><th>mm²</th><th>fio</th><th>terminal</th><th>vai até</th></tr>")
             for p in pinos:
                 f, y = por_pino[p]
@@ -156,11 +184,15 @@ def gerar(destino=None):
                 s.append(f"<tr><td colspan='7' class='nota'>Sem fio (tampão de vedação): pino {', '.join(map(str, livres))}</td></tr>")
             s.append("</table>")
         if sps:
-            s.append("<p><b>Emendas desta zona</b></p><table><tr><th>emenda</th><th>circuito</th><th>fios</th><th>como fazer</th></tr>")
+            s.append("<p><b>Emendas desta zona</b></p><table><tr><th>emenda</th><th>circuito</th><th>desenho</th><th>como fazer</th></tr>")
             for sp in sps:
                 fs = [f for f in fios if sp in (f["a"], f["b"])]
                 gs = [f["g"] for f in fs if isinstance(f["g"], (int, float))]
-                s.append(f"<tr><td>{E(sp)}</td><td>{E(emendas[sp]['rede'])}</td><td>{', '.join(f['id'] for f in fs)}</td>"
+                outra = lambda f: f["b"] if f["a"] == sp else f["a"]
+                desenho = il.emenda(sp, [(f["id"], outra(f), cor(f["rede"]), f["g"]) for f in fs],
+                                    tronco=next((f["id"] for f in fs if f["tronco"]), None),
+                                    barra=gm.estrategia(emendas[sp]["rede"], emendas[sp]["regiao"], gs).startswith(("Barra", "Parafuso", "Pino")))
+                s.append(f"<tr><td>{E(sp)}</td><td>{E(emendas[sp]['rede'])}</td><td>{desenho}</td>"
                          f"<td>{E(gm.estrategia(emendas[sp]['rede'], emendas[sp]['regiao'], gs))}</td></tr>")
             s.append("</table>")
 

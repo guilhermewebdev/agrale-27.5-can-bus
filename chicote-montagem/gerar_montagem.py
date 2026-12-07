@@ -166,6 +166,9 @@ def estrategia(rede, reg, gs):
         if n > 6:
             return f"Barra de terra ({n}+ pontos) com terminais olhal, presa no quadro"
         return "Parafuso de massa no quadro/motor, terminais olhal (máx. ~3 por parafuso)"
+    if n > 6:
+        return (f"{n} fios é demais para uma luva: duas emendas de ponta lado a lado (até 6 fios cada), "
+                "ligadas por um fio curto da seção do tronco, cada uma com termorretrátil com cola 3:1")
     faixa = "0,5–1,5 mm² (22–16 AWG)" if soma <= 1.5 else "1,5–2,5 mm² (16–14 AWG)" if soma <= 2.5 else "4–6 mm² (12–10 AWG)"
     est = f"Emenda de ponta: luva sem isolamento {faixa} + termorretrátil com cola 3:1"
     if len(set(gs)) > 1:
