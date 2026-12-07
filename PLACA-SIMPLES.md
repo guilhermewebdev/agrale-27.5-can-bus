@@ -136,6 +136,21 @@ caixa de relés.
 - Para baixar mais: cada placa a menos de área não muda o preço (oferta até 100 × 100 mm); o que pesa é o cobre de
   2 oz (US$ 15) e as peças (US$ 17). Montar em casa continua sendo a opção mais barata (ver acima).
 
+## Resultado atual: dois andares, 2 camadas, 1 oz (2026-12-08)
+
+Substitui a placa única de 2 oz acima: o cobre de 2 oz tira a montagem econômica (montagem padrão: preparação mais cara
+e taxa em todos os ~40 tipos de peça), e a placa única de 1 oz não fechava (BAT+ e saídas acima de +20 °C).
+
+- **Andar de baixo, 86 × 76 mm:** os 3 conectores, as 4 chaves e o BAT+ (37 peças, 33 pela JLCPCB). **Andar de cima,
+  85 × 85 mm:** pisca, fonte de 5 V, ventoinha, alerta e combustível (111 peças, 109 pela JLCPCB). Ligados por barra de
+  pinos 2 × 12 (J90/J91, 17 sinais + massas). Caixa ~86 × 85 mm de placa, ~36 mm de altura interna.
+- **2 camadas e 1 oz nos dois**, DRC sem erros, nenhuma ligação sem rota, corrente aprovada nos dois andares.
+- **Orçamento (5 de cada, 2 montadas):** US$ 58 na JLCPCB (R$ 312); entregue R$ 638–841 com frete e impostos
+  estimados. A placa única de 2 oz daria ~US$ 158 só na JLCPCB (~R$ 1.720–1.920 entregue).
+- O que fez fechar: blocos de potência mais espaçados no andar de baixo (folga × 2,5); BAT+ pré-roteado alargado até
+  6 mm onde cabe; margem de 10 % na largura das saídas; e três correções do gerador (vias do pré-roteamento apagadas pela
+  limpeza e pela restrição de camada; trilhas ligadas por sobreposição e grupos de vias no cálculo de corrente).
+
 ## Vibração (kicad/vibracao.py, 2026-12-06)
 
 Elementos finitos no CalculiX (o mesmo tipo de análise dos programas de estrutura): a placa como chapa de FR-4 de
@@ -148,6 +163,11 @@ Primeira rodada (disposição com os conectores separados): 1º modo em 578 Hz, 
 de 4 % do admissível de Steinberg; conectores e trimpot com ~1,5 g rms (pico 3σ ~4,5 g, contra os 20 g do 3296W). Só a
 regra da oitava não passa: o motor chega a 12 mil rpm (2ª ordem em 400 Hz, regra pede 800 Hz). Na 1ª ordem (200 Hz)
 a placa amplifica 1,14×, na 2ª 1,92×. O 1º modo é o canto sem furo balançando; um furo nesse canto subiria bem a frequência.
+
+Dois andares (2026-12-08): andar de baixo com 5 furos, 1º modo 525 Hz, 3σ máximo 12,5 µm, pior peça J2 com 3 % do
+admissível. Furos a mais só no andar de baixo (6–7) chegaram a 566–785 Hz (o ventre fica sob peças) e tiraram espaço
+das trilhas (deixou de fechar em 2 camadas): desligado (`TRASEIRA.vibracao_baixo`). Alternativas se a regra da oitava
+for exigida: placa de baixo com 2 mm (~+25 %) ou apoio de borracha no meio, entre a placa e o fundo da caixa.
 
 ## Estado
 
