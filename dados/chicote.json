@@ -306,7 +306,11 @@
      5
     ]
    ],
-   "bitola": 0.75
+   "bitola": 0.75,
+   "bitola_pinos": {
+    "X_PAINEL2.2": 0.5,
+    "X_PAINEL1.5": 0.5
+   }
   },
   "AUX": {
    "cor": "GN",
@@ -433,7 +437,7 @@
      4
     ]
    ],
-   "bitola": 0.75
+   "bitola": 0.5
   },
   "CHAVE": {
    "cor": "PK",
@@ -493,7 +497,7 @@
      11
     ]
    ],
-   "bitola": 1.5
+   "bitola": 1.0
   },
   "ESTATOR_A": {
    "cor": "YE",
@@ -539,7 +543,10 @@
      2
     ]
    ],
-   "bitola": 1.0
+   "bitola": 1.0,
+   "bitola_pinos": {
+    "X_PAINEL1.3": 0.5
+   }
   },
   "FAROL_BAIXO": {
    "cor": "WH",
@@ -663,7 +670,8 @@
     "X_FAROL.2": 1.0,
     "MASSA_FRENTE.1": 1.5,
     "MASSA_TANQUE.1": 1.5,
-    "MASSA_BANCO.1": 1.5
+    "MASSA_BANCO.1": 1.5,
+    "X_PAINEL2.3": 0.5
    }
   },
   "GND_MOTOR": {
@@ -771,10 +779,7 @@
      15
     ]
    ],
-   "bitola": 0.75,
-   "bitola_pinos": {
-    "J2.15": 0.5
-   }
+   "bitola": 0.5
   },
   "SETA_D": {
    "cor": "GYWH",
@@ -800,7 +805,10 @@
      4
     ]
    ],
-   "bitola": 0.75
+   "bitola": 1.0,
+   "bitola_pinos": {
+    "X_PAINEL1.4": 0.5
+   }
   },
   "SETA_E": {
    "cor": "GY",
@@ -826,7 +834,10 @@
      3
     ]
    ],
-   "bitola": 0.75
+   "bitola": 1.0,
+   "bitola_pinos": {
+    "X_PAINEL1.6": 0.5
+   }
   },
   "VELA": {
    "cor": "BK",
@@ -942,7 +953,8 @@
      4
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "MARCHA2": {
    "cor": "PKBU",
@@ -956,7 +968,8 @@
      5
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "MARCHA3": {
    "cor": "PKGN",
@@ -970,7 +983,8 @@
      6
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "MARCHA4": {
    "cor": "PKYE",
@@ -984,7 +998,8 @@
      7
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "MARCHA5": {
    "cor": "PKRD",
@@ -998,7 +1013,8 @@
      8
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "MARCHA6": {
    "cor": "PKGY",
@@ -1012,7 +1028,8 @@
      9
     ]
    ],
-   "bitola": 0.5
+   "bitola": 0.5,
+   "cabo": "MARCHA"
   },
   "SW_BUZINA": {
    "cor": "WHYE",
@@ -2015,7 +2032,7 @@
   }
  ],
  "fio": {
-  "tipo": "GXL (SAE J1128): cobre multifilar, isolamento XLPE, 125 °C. Alternativa: TXL (parede mais fina). Longe do motor: cabo automotivo PVC 105 °C. Nunca alumínio cobreado (CCA)",
+  "tipo": "FLRY-B (ISO 6722, parede fina): cobre multifilar, isolamento PVC 105 °C; perto do escape, FLR2X-B (XLPE 125 °C). Nunca alumínio cobreado (CCA)",
   "awg": {
    "0.5": 20,
    "0.75": 18,
@@ -2024,7 +2041,18 @@
    "2.0": 14,
    "2.5": 12
   },
-  "observacao": "Contatos Deutsch DT tamanho 16 aceitam 20–16 AWG (versão 14 AWG à parte): nada abaixo de 0,5 mm² nem acima de 2,0 mm² em conector DT; 2,5 mm² só em DTP, olhal ou parafuso"
+  "observacao": "Bitolas por chicote-montagem/bitolas.py (corrente × 1,5, queda ≤ 0,3 V ida e volta, mínimo 0,5 mm² nos sinais e 0,75 mm² nos circuitos de carga). Terminais: Micro-Fit até 0,5 mm², Mini-Fit HCS até 1,0 mm², Mega-Fit 12–14 AWG",
+  "diametro_mm": {
+   "0.25": 1.2,
+   "0.35": 1.3,
+   "0.5": 1.6,
+   "0.75": 1.9,
+   "1.0": 2.1,
+   "1.5": 2.4,
+   "2.0": 2.7,
+   "2.5": 3.0,
+   "4.0": 3.7
+  }
  },
  "zonas": [
   [
@@ -2051,5 +2079,11 @@
    "rabeta",
    "Rabeta"
   ]
- ]
+ ],
+ "cabos": {
+  "MARCHA": {
+   "tipo": "Cabo multivias PUR 8 × 0,25 mm² (sensor de marcha → mostrador), conectores crimpados nas pontas; 2 vias de reserva",
+   "diametro_mm": 5.5
+  }
+ }
 }
