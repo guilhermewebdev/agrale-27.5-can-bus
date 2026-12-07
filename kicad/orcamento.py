@@ -164,7 +164,8 @@ def orcar_painel(lista, pecas, fab, mont, painel):
 #  - loja certificada no Remessa Conforme: imposto de importação 0 % até US$ 50; acima, 60 % com desconto de US$ 30
 #  - loja não certificada: 60 % sobre tudo
 #  - ICMS estadual "por dentro" nos dois casos: (valor + frete + II) × ICMS / (1 − ICMS)
-# A base (valor aduaneiro) inclui o frete. Não achamos confirmação de que a JLCPCB é certificada: mostrar os dois.
+# A base (valor aduaneiro) inclui o frete. A JLCPCB NÃO está na lista oficial de certificadas (gov.br/receitafederal,
+# "Empresas Certificadas no Programa Remessa Conforme", conferida em 2026-12-07): o cenário que vale é o não certificado.
 FRETE_USD = float(os.environ.get("FRETE_USD", "20"))     # estimativa por remessa (Global Standard Direct Line, ~0,5 kg)
 ICMS = float(os.environ.get("ICMS", "0.20"))             # 17–20 % conforme o estado
 
@@ -226,9 +227,10 @@ def gerar(fab=5, mont=2):
     md += ["## Entregue no Brasil (estimativa: frete + impostos de importação)", "",
            f"Frete estimado US$ {e['frete']:.2f} por remessa; ICMS {ICMS:.0%}. Regra de 12/05/2026 (Portaria MF 1.342/2026) para "
            "pessoa física: loja certificada no Remessa Conforme paga 0 % de imposto de importação até US$ 50 e 60 % menos US$ 30 "
-           "acima; loja não certificada paga 60 %. Não há confirmação de que a JLCPCB seja certificada.", "",
+           "acima; loja não certificada paga 60 %. A JLCPCB não está na lista oficial de empresas certificadas da Receita "
+           "(conferida em 2026-12-07): vale a linha \"não certificada\".", "",
            "| Cenário | Placas + frete | Imposto de importação | ICMS | Total |", "|---|---:|---:|---:|---:|"]
-    for nome, rot in (("certificada", "JLCPCB certificada"), ("nao_certificada", "JLCPCB não certificada")):
+    for nome, rot in (("nao_certificada", "JLCPCB não certificada (situação real)"), ("certificada", "Se fosse certificada (comparação)")):
         ii, icms, tot = e[nome]
         md.append(f"| {rot} | {e['base']:.2f} | {ii:.2f} | {icms:.2f} | **{tot:.2f}** ({brl(tot)}) |")
     md.append("")
