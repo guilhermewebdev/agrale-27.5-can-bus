@@ -277,6 +277,13 @@ def resolver(board, rede, fonte, cargas):
         Rp = RHO * (L / n_ / 1000) / (W / 1000 * e / 1000) if L > 0 else 1e-6
         for k0, k1 in zip(nos_t, nos_t[1:]):
             elementos.append((k0, k1, max(Rp, 1e-6), desc, area, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), L / n_, 1.0))
+    # via coberta pelo cobre de uma trilha (grupo de vias do pré-roteamento em volta da ponta): liga ao nó mais perto
+    # dela; antes só a via exatamente na ponta contava e o grupo inteiro aparecia como uma via só (COOLER a +80 °C)
+    for t, cam, nps in nos_trilha:
+        for v in vias:
+            if v.IsOnLayer(cam) and distancia_seg(v.GetPosition(), t) * 1e6 <= t.GetWidth() / 2:
+                k2 = min(nps, key=lambda x: (x[1].x - v.GetPosition().x) ** 2 + (x[1].y - v.GetPosition().y) ** 2)[0]
+                elementos.append((no(("via", v.m_Uuid.AsString(), cam)), k2, 1e-6, None, 0, False, 0, 1.0))
     # trilha que termina em cima de outra (sem ponta em comum): o Freerouting liga assim, por sobreposição do cobre.
     # A ponta liga ao nó mais perto da outra trilha (pedaços de até 1 mm); antes essa ligação não existia e a carga
     # aparecia "sem caminho por trilha" numa placa sem erro de DRC

@@ -22,6 +22,7 @@ FOLGA = 0.25          # mm entre cobre de redes diferentes (a regra da placa é 
 BORDA = 1.0           # mm da borda até o cobre
 LARGURA_MAX = 4.0     # mm (3,0 deixou o J3 -> U3 com 12,2 A a +21 °C; onde não cabe, as larguras de reserva)
 LARGURAS_RESERVA = (5.0, 4.0, 3.0, 2.0, 1.5, 1.0)
+ALARGAR_ACIMA = 3.0   # mm: só redes que pedem mais que isso têm os trechos alargados
 MARGEM = 1.1          # sobre a corrente de projeto, na escolha da largura
 CUSTO_VIA = 120       # em células (30 mm): só troca de face se for muito mais curto
 VIA_D, VIA_FURO, VIA_PASSO = 0.8, 0.4, 1.1
@@ -225,7 +226,9 @@ def pre_rotear(board, P):
                     # alarga cada trecho até onde cabe: o caminho sai na largura que passa entre os pads (perto das
                     # chaves e do conector), mas longe deles a trilha pode ter a largura que a corrente pede
                     w_seg = w
-                    for w_c in [x for x in [precisa] + list(LARGURAS_RESERVA) if x > w]:
+                    # só a rede que pede mais que 3 mm (BAT+): alargar todas as saídas tirou o espaço do roteador e a
+                    # placa de baixo deixou de fechar em 2 camadas
+                    for w_c in [x for x in [precisa] + list(LARGURAS_RESERVA) if x > w and precisa > ALARGAR_ACIMA]:
                         if w_c not in livres:
                             livres[w_c] = ~bloqueio(nc, FM(w_c) / 2)
                         if visivel(s0[1:], s1[1:], livres[w_c], k):
