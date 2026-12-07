@@ -245,7 +245,7 @@ def resolver(board, rede, fonte, cargas):
     cheios = {}
     for z in board.Zones():
         if z.GetNetCode() == nc and not z.GetIsRuleArea():
-            for cam in (pcbnew.F_Cu, pcbnew.B_Cu):
+            for cam in board.GetEnabledLayers().CuStack():      # faces e internas (plano de BAT+ na In2)
                 if z.IsOnLayer(cam):
                     cheios.setdefault(cam, []).append(z.GetFilledPolysList(cam))
     meio_trilha = []                     # pontos intermediários das trilhas (ligam à malha)
@@ -309,7 +309,7 @@ def resolver(board, rede, fonte, cargas):
                 k2 = celulas.get((vi, vj))
                 if k2 is not None:
                     elementos.append((k, k2, R_q, f"área de cobre em {board.GetLayerName(cam)} (malha {MALHA_MM:g} mm)",
-                                      area_q, False, MALHA_MM, 1.0))
+                                      area_q, cam not in (pcbnew.F_Cu, pcbnew.B_Cu), MALHA_MM, 1.0))
 
         def perto(pt, alcance=4):
             gi, gj = round(pt.x / h), round(pt.y / h)

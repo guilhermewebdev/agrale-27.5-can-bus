@@ -462,6 +462,28 @@ def plano_gnd(board, net):
         board.Add(z)
 
 
+def plano_rede(board, net, camada, prioridade=5):
+    """Plano de uma rede de potência numa camada interna, ocupando a placa toda (ex.: BAT+ na In2 do andar de baixo:
+    os pinos passantes do J3 e as vias térmicas das chaves descem nele, e a corrente da bateria se espalha pela placa
+    em vez de se espremer numa trilha)."""
+    bb = board.GetBoardEdgesBoundingBox()
+    m = pcbnew.FromMM(0.5)
+    z = pcbnew.ZONE(board)
+    z.SetLayer(camada)
+    z.SetNet(net)
+    z.SetAssignedPriority(prioridade)
+    z.SetMinThickness(pcbnew.FromMM(0.25))
+    z.SetLocalClearance(pcbnew.FromMM(0.4))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    ol = z.Outline()
+    ol.NewOutline()
+    for px, py in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
+                   (bb.GetRight() - m, bb.GetBottom() - m), (bb.GetLeft() + m, bb.GetBottom() - m)):
+        ol.Append(px, py)
+    board.Add(z)
+
+
 def preencher(caminho):
     """Preenche o plano de GND. Precisa da placa recarregada do arquivo e da conectividade montada
     (com a placa recém-criada em memória o preenchimento trava)."""
@@ -786,6 +808,7 @@ TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
 TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
+TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:

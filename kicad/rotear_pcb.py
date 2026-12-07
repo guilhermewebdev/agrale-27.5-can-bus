@@ -267,8 +267,9 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     dsn = os.path.join(ROTA, P.nome + ".dsn")
     assert pcbnew.ExportSpecctraDSN(board, dsn), "falha ao exportar DSN"
     restringir_camadas(board, P, dsn)
+    plano_pot = _plano_potencia(board, P) if plano else None
     if plano:
-        _in1_so_terra(dsn)
+        _in1_so_terra(dsn, sem_in2=bool(plano_pot))
     import re
     # potência primeiro em todas as passadas, sem ser arrancada pelos sinais (priority_net_classes)
     prio = sorted(set(re.findall(r"\(class (Potencia_\w+)", open(dsn).read())))
@@ -331,6 +332,8 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
     reforco_cobre(board, P)
     gotas(board)
     gerar_pcb.plano_gnd(board, gnd)
+    if plano and _plano_potencia(board, P):
+        gerar_pcb.plano_rede(board, _plano_potencia(board, P), pcbnew.In2_Cu)
     board.Save(PLACA)
     gerar_pcb.preencher(PLACA)
     limpar_pelo_drc(PLACA)
@@ -587,12 +590,28 @@ def vias_terra(board, gnd):
     return feitas, sem
 
 
-def _in1_so_terra(dsn):
-    """Nenhuma classe roteia na In1 (fica para o plano de GND); classes já presas numa camada continuam como estão."""
+def _plano_potencia(board, P):
+    """Rede que ganha a In2 inteira como plano (P.plano_potencia, ex.: BAT+), se esta placa tiver pads dela no conector
+    da bateria; senão None."""
+    rede = getattr(P, "plano_potencia", None)
+    if not rede:
+        return None
+    net = next((n for nome, n in board.GetNetsByName().items() if str(nome).split("/")[-1] == rede), None)
+    if net is None:
+        return None
+    tem = any(p.GetNetCode() == net.GetNetCode() for fp in board.GetFootprints() if fp.GetReference().startswith("J")
+              and not fp.GetReference().startswith("J9") for p in fp.Pads())
+    return net if tem else None
+
+
+def _in1_so_terra(dsn, sem_in2=False):
+    """Nenhuma classe roteia na In1 (fica para o plano de GND); classes já presas numa camada continuam como estão.
+    Com sem_in2, a In2 também fica livre (plano da rede de potência, _plano_potencia)."""
     import re
     texto = open(dsn).read()
+    camadas = "F.Cu B.Cu" if sem_in2 else "F.Cu In2.Cu B.Cu"
     texto = re.sub(r"(\(class \S+(?:\s+(?:\"[^\"]*\"|[^\s()]+))+\s*\(circuit\s*\(use_via [^)]*\))(\s*\))",
-                   r"\1 (use_layer F.Cu In2.Cu B.Cu)\2", texto)
+                   rf"\1 (use_layer {camadas})\2", texto)
     open(dsn, "w").write(texto)
 
 
