@@ -43,7 +43,7 @@ OFICIAIS = {  # nome -> pasta na biblioteca oficial
     "Molex_Mega-Fit_76825-0002_2x01_P5.70mm_Horizontal": "Connector_Molex",
     "PinHeader_1x06_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "PinHeader_1x04_P2.54mm_Vertical": "Connector_PinHeader_2.54mm", "D_SMA": "Diode_SMD", "D_SMB": "Diode_SMD", "D_SOD-323": "Diode_SMD",
     "SOT-23": "Package_TO_SOT_SMD", "SOIC-8_3.9x4.9mm_P1.27mm": "Package_SO", "SOIC-16_3.9x9.9mm_P1.27mm": "Package_SO", "SOT-23-5": "Package_TO_SOT_SMD", "Infineon_PG-TSDSO-14-22": "Package_SO",
-    "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT",
+    "Fuseholder_Blade_Mini_Keystone_3568": "Fuse", "Potentiometer_Bourns_3296W_Vertical": "Potentiometer_THT", "Potentiometer_Bourns_3224W_Vertical": "Potentiometer_SMD",
     "SW_PUSH_6mm": "Button_Switch_THT", "MountingHole_3.2mm_M3": "MountingHole", "C_1206_3216Metric": "Capacitor_SMD", "R_1206_3216Metric": "Resistor_SMD", "R_0805_2012Metric": "Resistor_SMD", "SOT-89-3": "Package_TO_SOT_SMD", "D_SOD-123": "Diode_SMD", "L_1206_3216Metric": "Inductor_SMD", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal": "TerminalBlock_Phoenix",
 }
 
@@ -381,7 +381,7 @@ def footprint_de(c):
     tabela = {"Agrale:YC164": "R_Array_Convex_4x0603", "Agrale:2N7002BKS": "SOT-363_SC-70-6",
               "Device:C": "C_0603_1608Metric", "Device:LED": "LED_0603_1608Metric", "Device:C_Polarized": "CP_Elec_10x10", "Device:D": "D_SMA",
               "Device:D_Schottky": "D_SOD-323", "Device:D_Zener": "D_SOD-323", "Device:D_TVS": "D_SMB", "Device:Fuse": "Fuseholder_Blade_Mini_Keystone_3568", "Device:Polyfuse": "Fuse_1206_3216Metric" if "1206" in val else "Fuse_1812_4532Metric",
-              "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3296W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
+              "Device:R_Potentiometer_Trim": "Potentiometer_Bourns_3224W_Vertical", "Switch:SW_Push": "SW_PUSH_6mm",
               "Comparator:LMV331": "SOT-23-5", "Timer:NE555D": "SOIC-8_3.9x4.9mm_P1.27mm", "Timer:TLC555xD": "SOIC-8_3.9x4.9mm_P1.27mm", "Amplifier_Operational:MCP6001-OT": "SOT-23-5",
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Supervisor:MCP120-xxxxTT": "SOT-23", "Regulator_Switching:LMR16006YQ5": "SOT-23-6", "Device:L": "L_Sunlord_SWPA4020S", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
@@ -543,7 +543,7 @@ ESPACO_ANDARES = 6.0
 # alturas para a montagem (mm, a partir da face da placa): peças mais altas de cada face externa. Medidas nos modelos 3D
 # do KiCad, menos os conectores (sem modelo): Mini-Fit Jr. de ângulo reto ~13 mm (conferir no desenho Molex da peça),
 # Micro-Fit 3.0 de ângulo reto ~10,3 mm com o plugue, barra de 4 pinos 2,54 mm ~8,5 mm
-ALTURA_PECAS = {"baixo": 13.0, "cima": 10.0}
+ALTURA_PECAS = {"baixo": 13.0, "cima": 4.0}   # cima: trimpot 3224W SMD (~3,6 mm; antes o 3296W, 10 mm)
 FOLGA_CAIXA = 2.0       # entre as peças mais altas e o fundo/tampa da caixa
 ESPESSURA = 1.6
 FOLGA_PLUGUE = 0.0      # os plugues entram pela borda do andar de baixo: nada do andar de cima passa da borda
@@ -804,7 +804,8 @@ TRASEIRA = Placa("agrale", AQUI, g.PCB, g.U("raiz"), g.U("folha-pcb"), blocos, (
 TRASEIRA.fases_camadas = ((2,), (4,))  # dois andares: cada placa tem mais espaço; 2 camadas pode fechar
 _fases_placa_unica = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo com a potência pré-roteada: no melhor caso
                                        # 3 sem rota e 4 violações); a fase de 2 custava ~1 h por rodada
-TRASEIRA.folgas = (1.65, 1.75, 1.6, 1.5, 1.7, 1.2)   # 1,65 fechou numa rodada e deixou 1 sem rota na outra (aleatoriedade do roteador)
+TRASEIRA.folgas = (1.0, 1.2, 1.35, 1.5, 1.65, 1.75)  # da menor para a maior: entre as que fecham, fica a primeira (placa menor)
+TRASEIRA.conectores_um_lado = True   # 2026-12-08: os plugues ficam dentro da caixa; numa borda só a caixa encolhe ~30 mm
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
 TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
@@ -1114,6 +1115,8 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                         (esq, dir_)[lado].append(r)
                         alt[lado] += medir(r, 90)[1] + GAP
                     chave = (tuple(esq), tuple(dir_), baixo_rs)
+                    if getattr(P, "conectores_um_lado", False) and (esq or dir_):
+                        continue          # todos os conectores numa borda só: a caixa só precisa de folga para os plugues ali
                     if chave in vistas:
                         continue
                     vistas.add(chave)

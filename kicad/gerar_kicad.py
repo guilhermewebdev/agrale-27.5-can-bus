@@ -444,7 +444,7 @@ comp("C10", "Device:C", "100nF", 0, 0, {"1": "NTC_F", "2": "GND"})
 # limite da ventoinha (trimpot RV1, soldado à mão): R do sensor = 1,1 kΩ × (150 Ω + RV1)/100 kΩ -> ~57 °C a ~104 °C
 r("R44", "100k", "CHAVE", "VTH")
 r("R45", "150", "VTH", "TRIM_A")
-comp("RV1", "Device:R_Potentiometer_Trim", "1k multivoltas (3296W)", 0, 0, {"1": "TRIM_A", "2": "GND", "3": "GND"})
+comp("RV1", "Device:R_Potentiometer_Trim", "1k multivoltas (3224W SMD)", 0, 0, {"1": "TRIM_A", "2": "GND", "3": "GND"})
 r("R46", "1.5M", "FAN_IN", "VTH")           # histerese: ligada, só desliga ~3 °C abaixo
 # U7A: quente (NTC_F < VTH) -> saída solta -> FAN_IN sobe por R18 -> ventoinha liga. U7B: sensor solto (NTC_DIV alto)
 # puxa NTC_F para zero: a ventoinha liga e a luz de alerta acende (U8A)
@@ -516,7 +516,7 @@ GRUPOS_FOLHA = [
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
     "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README). "
-    "Depois, travar o parafuso do RV1 com uma gota de trava-rosca fraca ou esmalte (vibração; 3296W: até ~1 % sob 20 G, < 1 °C).",
+    "Depois, travar o parafuso do RV1 com uma gota de trava-rosca fraca ou esmalte (vibração; 3224W: até ~1 % sob 20 G).",
     "Pisca-alerta: o punho atual não tem; a entrada J2.13 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
     "Mostrador: com o tanque cheio a escada dá 176 Ω (~93 % do ponteiro). Se incomodar, trocar R80–R87 por 24 Ω 1206 (extended, +US$ 3 por pedido).",
 ]

@@ -51,7 +51,7 @@ PERFIL_Z = [(5, 0.04809), (6, 0.043), (8, 0.07677), (10, 0.07462), (12, 0.06853)
 # exposto (rígido). Conectores: corpo + plugue encaixado com terminais (o chicote preso no prensa-cabo segura os fios).
 PECAS = [  # (prefixo do footprint, massa g, c)
     ("MiniFit_", 4.0 + 6.0, 0.75), ("MicroFit_", 2.5 + 3.5, 0.75), ("MegaFit_", 5.0 + 8.0, 0.75),
-    ("Potentiometer_Bourns_3296W", 1.2, 0.75), ("Infineon_PG-TSDSO", 0.12, 2.25), ("SOIC-8", 0.08, 1.0),
+    ("Potentiometer_Bourns_3296W", 1.2, 0.75), ("Potentiometer_Bourns_3224W", 0.15, 1.8), ("Infineon_PG-TSDSO", 0.12, 2.25), ("SOIC-8", 0.08, 1.0),
     ("SOT-89", 0.05, 1.0), ("SOT-23", 0.01, 1.0), ("D_SMB", 0.1, 2.25), ("D_SOD", 0.01, 2.25), ("Fuse_1812", 0.05, 2.25),
     ("R_1206", 0.01, 2.25), ("C_1206", 0.03, 2.25), ("R_0805", 0.005, 2.25), ("C_0805", 0.01, 2.25),
     ("R_0603", 0.002, 2.25), ("C_0603", 0.005, 2.25),
@@ -312,7 +312,7 @@ def relatorio(R, arq):
           "|---|---:|---:|---:|---:|---:|"]
     L += [f"| {p['ref']} | {p['m']:g} | {p['z3'] * 1000:.1f} | {100 * p['z3'] / p['zadm']:.0f} % | {p['a_rms']:.2f} | {3 * p['a_rms']:.1f} |"
           for p in sorted(R["pecas"], key=lambda p: -p["m"]) if p["m"] >= 1.0]
-    L += ["", f"Trimpot 3296W: o fabricante garante variação ≤ 1 % com 20 g de vibração; aqui o pico 3σ fica perto da entrada "
+    L += ["", f"Trimpot (3224W): o fabricante garante variação ≤ 1 % com 20 g de vibração; aqui o pico 3σ fica perto da entrada "
           f"({3 * R['g_rms']:.1f} g), porque a placa ressoa muito acima da faixa do perfil."]
     L += ["", f"Deslocamento máximo 3σ: {R['w3'].max() * 1000:.1f} µm. Resultado: **{'OK' if ok_z and ok_f else 'revisar'}**.", "",
           "![modo e deslocamento](vibracao.png)", "",
