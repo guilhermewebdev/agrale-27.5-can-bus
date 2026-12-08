@@ -34,4 +34,4 @@ done
 wait
 python3 montagem_andares.py
 rm -f core.* frente/core.*
-ls renders/* frente/renders/*
+ls -d renders/* frente/renders/* 2>/dev/null || true
