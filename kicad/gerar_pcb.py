@@ -807,6 +807,11 @@ _fases_placa_unica = ((4,),)       # 2 camadas nunca fechou (2026-12-06, mesmo c
 TRASEIRA.folgas = (1.0, 1.2, 1.35, 1.5, 1.65, 1.75)  # da menor para a maior: entre as que fecham, fica a primeira (placa menor)
 TRASEIRA.conectores_um_lado = True   # 2026-12-08: os plugues ficam dentro da caixa; numa borda só a caixa encolhe ~30 mm
 TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas antes do Freerouting, também em 2 camadas
+# 2026-12-08: tentativa de caber na Hammond 1590BB2 (por dentro ~113 × 87 × 33,5 mm) com os plugues dentro (~25 mm) e
+# borracha nas paredes: placa até 107 × 59 mm. Só a folga 1.0 coube (102 × 57 mm) e não fechou: 14–16 violações no
+# andar de baixo, BAT+ +43 °C e ventoinha +39 °C em 1 oz. Fica a v2 (96 × 75 mm), que cabe na Hammond de 120 × 120 × 38
+# com os plugues dentro, ou na 1590BB2 com os conectores passando pela parede. Para tentar outra caixa:
+# TRASEIRA.caixa_max = (largura ao longo dos conectores, profundidade) em mm
 TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
@@ -1307,8 +1312,12 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             Ltot = max(Lb, Lc)
             if os.environ.get("DEPURAR_ANDARES"):
                 print("  dep", P.nome, Wt, round(Lb, 1), round(Lc, 1))
-            pena = 1e6 if max(Wt / Ltot, Ltot / Wt) > 1.8 else 0
-            pena += 1e7 if max(Wt, Ltot) + 4 > LADO_MAX else 0       # a caixa na moto não comporta mais que isso
+            cx_ = getattr(P, "caixa_max", None)     # (largura ao longo dos conectores, profundidade) máximas da placa
+            if cx_:
+                pena = 1e7 if Wt + 4 > cx_[0] or Ltot + 4 > cx_[1] else 0
+            else:
+                pena = 1e6 if max(Wt / Ltot, Ltot / Wt) > 1.8 else 0
+                pena += 1e7 if max(Wt, Ltot) + 4 > LADO_MAX else 0       # a caixa na moto não comporta mais que isso
             custo = Wt * Ltot + pena
             todas.append((custo, Wt, Ltot, db, dc))
             if melhor is None or custo < melhor[0]:
@@ -1579,6 +1588,9 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                     cresce = (novo_c[2] - novo_c[0]) * (novo_c[3] - novo_c[1]) / max(1.0, (cb_[2] - cb_[0])) - (cb_[3] - cb_[1])
                     if max(novo_c[2] - novo_c[0], novo_c[3] - novo_c[1]) > LADO_MAX:
                         continue
+                    if getattr(P, "caixa_max", None) and (novo_c[2] - novo_c[0] > P.caixa_max[0]
+                                                          or novo_c[3] - novo_c[1] > P.caixa_max[1]):
+                        continue                       # a faixa dos furos também precisa caber na caixa
                     if not all(qx + R < a_ or qx - R > c_ or qy + R < b_ or qy - R > d_ for a_, b_, c_, d_ in caixas_de["baixo"]):
                         continue
                     if not all(math.hypot(qx - fx, qy - fy) >= 12 for fx, fy in fs_):
