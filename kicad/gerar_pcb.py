@@ -816,10 +816,12 @@ TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; esp
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
-TRASEIRA.cima_proprio = False    # True: andar de cima com contorno próprio (sem a reserva do antigo módulo), dentro do de
+TRASEIRA.cima_proprio = True     # True: andar de cima com contorno próprio (sem a reserva do antigo módulo), dentro do de
                                   # baixo. 2026-12-09: só fica menor (89 × 58) com 4 furos novos no andar de baixo, e aí a rota
                                   # dele não fechou em 2 camadas (faltou 1 ligação); desligado até decidir
 TRASEIRA.furos_novos_baixo = True  # com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
+TRASEIRA.rota_fixa = (1.0, 1, 2)   # 2026-12-09: andar de cima 84 × 60 só fecha na disposição 2 (folga 1,0, 2 camadas);
+                                  # rota rápida do cache conferida pelo DRC (sem erro, 0 pads sem ligação)
 TRASEIRA.vibracao_baixo = True   # furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
                                   # conector (dentro da placa, 6–7 furos davam 566–785 Hz e a rota deixava de fechar em 2 camadas)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)

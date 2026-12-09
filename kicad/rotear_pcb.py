@@ -98,6 +98,19 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
     import io
     import gerar_pcb
     P = P or gerar_pcb.TRASEIRA
+    fixa = getattr(P, "rota_fixa", None)
+    if fixa:
+        # rota escolhida e conferida à mão (folga, disposição, camadas): a rota rápida dessa candidata, do cache, vai
+        # direto para a placa, sem rodar o Freerouting de novo; quem aprova é o DRC (as "violações" que o Freerouting
+        # conta somem na limpeza e no plano refeito)
+        folga, escolha, camadas = fixa
+        os.environ["IMPORTAR_TESTE"] = "1"
+        try:
+            _rotear_caixa(P, PASSES_TESTE, (), folga, (camadas,), escolha, teste=True)
+        finally:
+            os.environ.pop("IMPORTAR_TESTE", None)
+        print(f"  rota fixa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas (rota rápida do cache)")
+        return (0, 0)
     folgas = folgas or getattr(P, "folgas", None) or gerar_pcb.FOLGAS or (1.2, 1.5, 1.8, 2.2, 1.35, 1.65, 2.0)
     # primeiro só 2 camadas em todos os espaçamentos; se nenhum fechar, as placas que precisarem vão para 4
     fases = ((gerar_pcb.CAMADAS_FORCADAS,),) if gerar_pcb.CAMADAS_FORCADAS else ((2,), gerar_pcb.CAMADAS_TENTATIVAS)
@@ -317,7 +330,7 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
             melhor = (nota, chave, ses)
         if nota == (0, 0):
             break
-    if teste:
+    if teste and not os.environ.get("IMPORTAR_TESTE"):   # IMPORTAR_TESTE=1: a rota rápida vai para a placa (remendo à mão)
         return melhor[0]
     _, chave, ses = melhor                  # fica a melhor tentativa, não a última
     assert pcbnew.ImportSpecctraSES(board, ses), "falha ao importar SES"
@@ -462,7 +475,7 @@ def reforco_cobre(board, P):
             z = pcbnew.ZONE(board)
             z.SetLayer(camada); z.SetNet(net)
             z.SetAssignedPriority(10)                 # acima do plano de GND
-            z.SetMinThickness(pcbnew.FromMM(0.3)); z.SetLocalClearance(folga)
+            z.SetMinThickness(pcbnew.FromMM(0.4)); z.SetLocalClearance(folga)   # 0,3 deixava lasca (copper_sliver) no reforço da BUZINA
             z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
             z.Outline().Append(corredor)              # cópia (SetOutline toma posse do objeto Python e quebra ao salvar)
             z.SetZoneName(f"reforco-{rede}")
