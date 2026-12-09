@@ -407,7 +407,12 @@ class Gerador:
                 self.sensores.append(("lampada", ref, f"I(B{ref})", w))
                 self.org(ref, f"lâmpada incandescente aproximada: quente = 12,8²/P, fria = 1/10 disso (corrente de partida)")
             elif lib == "Device:Buzzer":
-                self.L(f"R{ref} {nm['+']} {nm['-']} 4"); self.org(ref, "buzina como resistência (≈3 A em 12 V, típico)")
+                lb = float(self.cen.get("l_buzina", 0) or 0)     # indutância da bobina (H): desligamento indutivo
+                if lb > 0:
+                    self.L(f"R{ref} {nm['+']} m_{ref} 3\nL{ref} m_{ref} {nm['-']} {fmt(lb)} Rpar=1k")
+                    self.org(ref, f"buzina como resistência de 3 Ω + {lb * 1e3:g} mH (bobina; o interruptor interno não entra)")
+                else:
+                    self.L(f"R{ref} {nm['+']} {nm['-']} 4"); self.org(ref, "buzina como resistência (≈3 A em 12 V, típico)")
             elif lib == "Motor:Fan":
                 self.L(f"R{ref} {nm['+']} m_{ref} 4.7\nL{ref} m_{ref} {nm['-']} 2m"); self.sensores.append(("carga", ref, f"I(L{ref})", 35))
                 self.org(ref, "ventoinha 35 W como resistência + indutância (sem força contraeletromotriz: partida otimista)")
@@ -572,6 +577,7 @@ class Gerador:
                 corpo.append(f".meas tran {ref}_imed AVG {expr} FROM {fmt(tfim * 0.6)} TO {fmt(tfim)}")
             if tipo == "profet":
                 corpo.append(f".meas tran {ref}_tj MAX V(tj_{ref})")
+                corpo.append(f".meas tran {ref}_i2t INTEG ({expr})*({expr})")   # A²s: aquecimento das trilhas no evento
             if tipo == "entrada_esp":
                 # o primeiro 1 ms é a partida numérica (uic: tudo começa em 0 V de uma vez), não um evento do circuito
                 corpo.append(f".meas tran esp_{ref}_vmax MAX {expr} FROM 1m TO {fmt(tfim)}")

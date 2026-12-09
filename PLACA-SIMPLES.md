@@ -199,3 +199,51 @@ coube (102 × 57 mm) e não fechou em 1 oz (14–16 violações no andar de baix
 Montagem: placas presas pelos furos com ilhós de silicone M3 e 1–2 mm de folga até a parede; tira de borracha de ~1,5 mm
 (EPDM ou neoprene adesivo) nas paredes só como para-choque, com recorte na parede dos conectores. Placa apertada contra a
 borracha passaria a vibração da caixa. Conferir na caixa comprada os ressaltos dos parafusos da tampa e a inclinação das paredes.
+
+## Testes de energia (2026-12-09)
+
+`python3 simulacao/ltspice/energia.py`: LTspice com os modelos da Infineon, com a BTS7008-2EPA simulada como dois canais da
+1EPP (8 mΩ por canal, os mesmos limites) e com bateria a 14,2–14,4 V. Os dados vêm da folha de dados da 2EPA (rev. 1.20):
+
+- grampo de 35–44 V;
+- E_AS de 75 mJ (pulso único a 15 A, Tj 150 °C) e E_AR de 25 mJ (repetitivo a 7,5 A);
+- disparo de sobrecarga de 77–99 A (65–85 A a 150 °C);
+- corte térmico a 150–200 °C ou com 80 K de salto;
+- 5 religamentos, depois 2 ciclos com intervalo de 70 ms, e então trava até a entrada ficar baixa por 70 ms.
+
+Para as trilhas, aquecimento adiabático ΔT = I²t·ρ/(A²·c) com 1 oz. Uma trilha de 0,5 mm sobe 16 K por A²s e derrete
+com ~26 A²s; uma de 1,7 mm sobe 1,4 K por A²s e derrete com ~295 A²s.
+
+| Teste | Resultado | |
+|---|---|---|
+| Curto direto (10 mΩ na ponta do fio), nas 6 saídas | pico de 104–116 A, a chave corta em µs e trava depois dos religamentos; Tj máx. 158–169 °C; I²t ≤ 2 A²s (trilha de 0,5 mm: +25 K) | ok |
+| Curto de 0,15 Ω | 70–74 A, abaixo do disparo; corta por temperatura com I²t de 5–11 A²s | ok |
+| Curto de 0,3 Ω | ~42 A, cortes térmicos repetidos; I²t de ~130 A²s em 0,35 s | **derrete a trilha de 0,5 mm** (SETA_E/D, ACC) |
+| Curto de 0,6–1 Ω, 4 s | ventoinha: 16 A **contínuos**, Tj 89 °C, **nunca corta**; seta (piscando): 7–11 A médios, Tj 71–150 °C, até 1160 A²s em 4 s | **a trilha vira o fusível** |
+| Ventoinha desligando (2 mH, 3 A) | 15 mJ no grampo, abaixo dos 25 mJ repetitivos | ok |
+| Buzina desligando (3 Ω + 10/20/50 mH) | 0,19/0,37/0,93 J no grampo, contra os 75 mJ da folha; Tj simulada de 178/229/312 °C | **acima do limite** |
+| Surto: SMBJ36A (600 W em 10/1000 µs ≈ 0,9 J; conduz a partir de 40 V) | o load dump suprimido (≤ 35 V) nem chega a fazê-lo conduzir. O load dump sem supressão (ISO 16750 5a: 65–87 V, 2 Ω, 40–400 ms) passa da capacidade dele | o TVS entra em curto e queima o fusível principal (falha segura); o regulador da moto é quem segura |
+
+Duas simulações não convergiram (0,45 Ω na seta e 0,6 Ω na ventoinha, de 4 s); os pontos vizinhos cobrem os dois casos.
+
+**Conclusão.** Contra curto direto a placa está protegida. O ponto fraco é o curto com resistência: um fio esfolado
+encostando no quadro, conector oxidado ou motor da ventoinha travado. A corrente fica em 10–40 A, abaixo do disparo de
+77–99 A, e a BTS7008 (8 mΩ) quase não esquenta, então não corta ou demora segundos. As trilhas de saída foram
+dimensionadas para a corrente normal (correntes.py) e não para essa falha.
+
+Opções, em ordem de preferência:
+
+1. **Chaves menores onde a carga é pequena.** A família PROFET +2 2EPA tem a mesma pinagem e o mesmo encapsulamento.
+   - U2 (setas, 1,7 A) e U4 (ACC 0,6 A + ventoinha 3 A) passariam para uma versão de resistência maior, como a
+     BTS7040-2EPA (40 mΩ). O disparo de sobrecarga dessa versão ainda precisa ser confirmado na folha de dados.
+   - Com mais resistência, a corrente de curto cai e a chave esquenta mais rápido: corta por temperatura em
+     milissegundos.
+   - Custa mais um tipo de peça (US$ 3 de taxa).
+2. **Alargar as saídas finas**, de 0,5 mm (SETA_E/D, ACC) e 0,75 mm (LUZ_FREIO) para ≥ 1,5 mm. Melhora 9×, mas não
+   resolve o curto de 1 Ω contínuo (16 A em 1,5 mm de 1 oz é uns +300 K em regime).
+3. **Fusível de lâmina por saída no chicote**, como nas motos originais. Protege o fio. Para proteger também a trilha,
+   precisa da opção 2.
+4. **Buzina:** um diodo de roda livre (SS54 ou similar) entre BUZINA e GND, com o catodo em BUZINA, na placa ou nos
+   terminais da buzina. A energia da bobina passa a ficar no diodo e não na chave. A buzina para uns milissegundos mais
+   tarde, o que não se nota. A indutância real da buzina ainda precisa ser medida: com um multímetro com escala de
+   indutância, ou ligando-a e medindo o tempo de queda.
