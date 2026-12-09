@@ -816,6 +816,10 @@ TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; esp
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
+TRASEIRA.cima_proprio = False    # True: andar de cima com contorno próprio (sem a reserva do antigo módulo), dentro do de
+                                  # baixo. 2026-12-09: só fica menor (89 × 58) com 4 furos novos no andar de baixo, e aí a rota
+                                  # dele não fechou em 2 camadas (faltou 1 ligação); desligado até decidir
+TRASEIRA.furos_novos_baixo = True  # com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
 TRASEIRA.vibracao_baixo = True   # furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
                                   # conector (dentro da placa, 6–7 furos davam 566–785 Hz e a rota deixava de fechar em 2 camadas)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
@@ -1129,11 +1133,12 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                            bloco_conectores("CHICOTE", list(baixo_rs), "B", furo))
     opcoes = {f: list(distribuicoes(con[f], f == "baixo")) for f in con}
 
-    def andar(f, Wt, hx=None, furos_topo=None, obst=()):
+    def andar(f, Wt, hx=None, furos_topo=None, obst=(), reserva=True):
         """Disposições do andar f na largura Wt, da mais baixa para a mais alta: [(altura, disposição)].
         Encaixe na largura toda: as colunas de conectores das laterais, a interligação e (em cima) o módulo entram como
         obstáculos presos à borda de cima, então os blocos podem descer por baixo de uma coluna curta; a fileira de
-        conectores de baixo desliza até onde o perfil dos blocos deixa a placa mais baixa."""
+        conectores de baixo desliza até onde o perfil dos blocos deixa a placa mais baixa.
+        reserva=False (placa simples, andar de cima já com tamanho próprio): sem a reserva no alto do primeiro bloco."""
         res = []
         G = 1.5
         cands = []
@@ -1144,6 +1149,8 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                 for hb_ in ((e["w"] + G) if e else 0.0, Wt - ((d["w"] + G) if d else 0.0) - wo):   # da direita
                     for xb_ in (hb_, hb_ + wo - LADO_FURO):                 # furo embaixo de uma das pontas
                         cands.append((e, d, bb, hb_, xb_, None))
+            elif f == "cima" and not reserva and not blocos_and["cima"][0].get("modulo"):
+                cands.append((e, d, bb, None, None, None))
             elif f == "cima":
                 for mv in blocos_and["cima"][0]["variantes"]:              # formatos do bloco do módulo
                     cands.append((e, d, bb, None, None, mv))
@@ -1158,7 +1165,10 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             blocos_f, pos0 = blocos_and[f], []
             # um furo de fixação reservado logo abaixo de uma ponta da interligação (sem ele os furos ficavam todos
             # embaixo e a borda de cima das placas ficava em balanço); os outros são procurados depois
-            if f == "cima":                                # interligação e furo onde o andar de baixo pôs; módulo ao lado
+            if f == "cima" and mod_v is None:              # sem reserva: só a interligação e o furo do andar de baixo
+                hx_f, ft = hx, furos_topo
+                hb, xb = hx, ft[0]
+            elif f == "cima":                              # interligação e furo onde o andar de baixo pôs; módulo ao lado
                 mod = mod_v
                 hx_f, ft = hx, furos_topo
                 hb, xb = hx, ft[0]
@@ -1640,6 +1650,184 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
         furos[:], novo_c = escolher_furos(cb0, livre, R, bloqueio=bloqueio, aceitar=aceitar)
         contornos = {"baixo": list(novo_c), "cima": list(novo_c)}
         so_de = {"baixo": [], "cima": []}
+    if dois and getattr(P, "cima_proprio", False):
+        # andar de cima com contorno próprio (placa simples). Tudo acima (disposição, furos, contorno do andar de baixo)
+        # sai como na v3, com a reserva no alto: o andar de baixo mantém disposição e contorno. Aqui o andar de cima é
+        # encaixado de novo sem a reserva, na menor área com um apoio perto de cada canto (furo existente ou novo, que
+        # o andar de baixo também ganha) e 1º modo de vibração acima do alvo. Placa compacta não tem lugar livre no
+        # meio para um apoio: se faltar, uma vaga de furo (onde o andar de baixo não tem peça, perto do ventre do modo)
+        # entra como obstáculo e os blocos são encaixados em volta dela. Furos que ficam fora dele: só do andar de baixo
+        import vibracao
+        cb_ = contornos["baixo"]
+        jx0, jy0, jx1, jy1 = bb_mm(fps[J91]) if J91 else (cb_[0], cb_[1], cb_[0], cb_[1])
+        furos0, so_b0 = list(furos), list(so_de["baixo"])
+        alvo_v = vibracao.alvo_hz()
+        # sem furo novo no andar de baixo (a rota dele está no limite: com 4 furos novos deixou de fechar, 2026-12-09):
+        # os apoios do andar de cima são furos que ele já tem, e esses furos entram como vagas no encaixe
+        so_existentes = not getattr(P, "furos_novos_baixo", False)
+        CUSTO_FURO_NOVO = getattr(P, "custo_furo_novo", 40.0)     # mm² de placa que um furo novo no andar de baixo "vale"
+
+        def area(c):
+            return (c[2] - c[0]) * (c[3] - c[1])
+
+        def com(c, f_):
+            return [min(c[0], f_[0] - R - 0.3), min(c[1], f_[1] - R - 0.3), max(c[2], f_[0] + R + 0.3), max(c[3], f_[1] + R + 0.3)]
+
+        def livre_em(px, py, caixas_):
+            return all(px + R < a_ or px - R > c_ or py + R < b_ or py - R > d_ for a_, b_, c_, d_ in caixas_) \
+                and cb_[0] + R <= px <= cb_[2] - R and cb_[1] + R <= py <= cb_[3] - R
+
+        def encaixes(vagas):
+            """Encaixes do andar de cima com estas vagas de furo internas: [(custo, disposição, contorno, apoios)]."""
+            obst = [(x_ - R - 0.3, y_ - R - 0.3, x_ + R + 0.3, y_ + R + 0.3) for x_, y_ in vagas]
+            res = []
+            for Wu in [Wt - 1.0 * k for k in range(0, int(Wt / 2))]:
+                for Lu, dc in andar("cima", Wu, disp_c["hx"], disp_c["furos_topo"], obst, reserva=False):
+                    if Lu > Ltot + 1e-6:
+                        continue
+                    blocos_n = [(bx - 0.5, by - 0.5, bx + b["w"] + 0.5, by + b["h"] + 0.5) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
+                    cx = [(bx, by, bx + b["w"], by + b["h"]) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
+                    c0 = [max(cb_[0], min(c[0] for c in cx) - 2), cb_[1], min(cb_[2], max(c[2] for c in cx) + 2),
+                          min(cb_[3], max(c[3] for c in cx) + 2)]
+                    for v_ in vagas:                       # a placa vai até a vaga (o furo fica dentro dela)
+                        c0 = com(c0, v_)
+                    c0 = [max(c0[0], cb_[0]), max(c0[1], cb_[1]), min(c0[2], cb_[2]), min(c0[3], cb_[3])]
+                    if any(not (c0[0] + R - 0.5 <= x_ <= c0[2] - R + 0.5 and c0[1] + R - 0.5 <= y_ <= c0[3] - R + 0.5) for x_, y_ in vagas):
+                        continue                           # a vaga não cabe dentro do andar de baixo                           # a vaga ficou fora da placa: não serve de apoio interno
+                    tudo = caixas_de["baixo"] + blocos_n
+                    existentes = [f_ for f_ in furos0 + so_b0 if livre_em(*f_, tudo)]
+                    c, apoios = list(c0), list(vagas)
+                    for qx, qy in ((c0[0], c0[1]), (c0[2], c0[1]), (c0[0], c0[3]), (c0[2], c0[3])):
+                        perto = [f_ for f_ in existentes if abs(f_[0] - qx) <= 20 and abs(f_[1] - qy) <= 20]
+                        grade = [] if so_existentes else [(float(qx + i_), float(qy + j_)) for i_ in range(-20, 21)
+                                                          for j_ in range(-20, 21) if livre_em(qx + i_, qy + j_, tudo)]
+                        cands_ = [(area(com(c, f_)) - area(c) - 30.0, f_) for f_ in perto] + [(area(com(c, f_)) - area(c), f_) for f_ in grade]
+                        cands_ = [t for t in cands_ if all(math.hypot(t[1][0] - a_[0], t[1][1] - a_[1]) >= 12 for a_ in apoios)
+                                  and all(t[1] == e_ or math.hypot(t[1][0] - e_[0], t[1][1] - e_[1]) >= 12 for e_ in furos0 + so_b0)]
+                        if cands_:
+                            _, f_ = min(cands_, key=lambda t: (t[0], abs(t[1][0] - qx) + abs(t[1][1] - qy)))
+                            apoios.append(f_)
+                            c = com(c, f_)
+                    if len(apoios) < 3:
+                        continue
+                    c = [max(c[0], cb_[0]), max(c[1], cb_[1]), min(c[2], cb_[2]), min(c[3], cb_[3])]
+                    dentro = list(dict.fromkeys(apoios + [f_ for f_ in existentes
+                                                          if c[0] + R <= f_[0] <= c[2] - R and c[1] + R <= f_[1] <= c[3] - R]))
+                    novos = sum(1 for f_ in dentro if f_ not in furos0 + so_b0)
+                    res.append((area(c) + CUSTO_FURO_NOVO * novos, dc, c, dentro))
+            res.sort(key=lambda t: t[0])
+            return res
+
+        def aplicar_cima(dc):
+            for b, bx, by in dc["pos"]:
+                for ref, ang, ix, iy in b["itens"]:
+                    fps[ref].SetOrientationDegrees(ang)
+                    fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
+
+        def avaliar(dc, c, dentro):
+            """Põe as peças, acrescenta apoios no ventre até o alvo (ou FUROS_MAX) e devolve (Hz, contorno, furos, ventre)."""
+            aplicar_cima(dc)
+            caixas_c = [bb_furo(fp) for fp in fc.values()]
+            tudo = caixas_de["baixo"] + caixas_c
+            pecas_c = [vibracao.peca(str(fp.GetFPID().GetLibItemName()), r_, bb_mm(fp)) for r_, fp in fc.items()]
+            c, fs = list(c), list(dentro)
+            while True:
+                fn, ventre = vibracao.primeiro_modo(c, fs, pecas_c, ventre=True)
+                if fn >= alvo_v or len(fs) >= FUROS_MAX:
+                    return fn, c, fs, ventre
+                cands_ = []
+                for qx in ([] if so_existentes else [c[0] - 2 * R + i_ for i_ in range(int(c[2] - c[0] + 4 * R) + 1)]):
+                    for qy in [c[1] - 2 * R + j_ for j_ in range(int(c[3] - c[1] + 4 * R) + 1)]:
+                        if livre_em(qx, qy, tudo) and all(math.hypot(qx - fx, qy - fy) >= 12 for fx, fy in fs + furos0 + so_b0):
+                            cands_.append((math.hypot(qx - ventre[0], qy - ventre[1]) + (area(com(c, (qx, qy))) - area(c)) / 20.0, (qx, qy)))
+                for f_ in furos0 + so_b0:              # furo que o andar de baixo já tem: sem custo de furo novo
+                    if f_ not in fs and livre_em(*f_, tudo) and all(math.hypot(f_[0] - fx, f_[1] - fy) >= 12 for fx, fy in fs):
+                        cands_.append((math.hypot(f_[0] - ventre[0], f_[1] - ventre[1]) + (area(com(c, f_)) - area(c)) / 20.0 - 5.0, f_))
+                if not cands_:
+                    return fn, c, fs, ventre
+                _, f_ = min(cands_)
+                fs.append(f_)
+                c = com(c, f_)
+                c = [max(c[0], cb_[0]), max(c[1], cb_[1]), min(c[2], cb_[2]), min(c[3], cb_[3])]
+
+        def melhor_que(a_, b_):                    # passa do alvo > menor área > mais Hz
+            return b_ is None or (a_[0], -a_[1] if a_[0] else a_[2]) > (b_[0], -b_[1] if b_[0] else b_[2])
+        melhor_n = None
+        if so_existentes:
+            # vagas = os furos existentes até uma certa altura (dos mais altos para baixo): cada corte dá uma placa
+            exist_ = sorted(set(furos0 + so_b0), key=lambda f_: f_[1])
+            for k_ in range(len(exist_) + 1):
+                vagas = exist_[:k_]
+                for _, dc, c, dentro in encaixes(vagas)[:3]:
+                    fn, c, fs, _ = avaliar(dc, c, dentro)
+                    cand = (fn >= alvo_v, area(c), fn, dc, c, fs)
+                    print(f"    andar de cima com {k_} furos existentes como vaga: {c[2] - c[0]:.0f} × {c[3] - c[1]:.0f} mm, "
+                          f"{len(fs)} apoios, {fn:.0f} Hz")
+                    if melhor_que(cand, melhor_n):
+                        melhor_n = cand
+                    break
+        tent = [] if so_existentes else encaixes([])
+        if tent:
+            _, dc, c, dentro = tent[0]
+            fn, c, fs, ventre = avaliar(dc, c, dentro)
+            melhor_n = (fn >= alvo_v, area(c), fn, dc, c, fs)
+            if fn < alvo_v:
+                # vagas internas: onde o andar de baixo não tem peça, das mais perto do ventre
+                pts = [(math.hypot(x_ - ventre[0], y_ - ventre[1]), (float(x_), float(y_)))
+                       for x_ in range(int(c[0] + 12), int(c[2] - 12) + 1, 2) for y_ in range(int(c[1] + 12), int(c[3] - 12) + 1, 2)
+                       if livre_em(x_, y_, caixas_de["baixo"]) and all(math.hypot(x_ - e_[0], y_ - e_[1]) >= 12 for e_ in furos0 + so_b0)]
+                pts += [(math.hypot(f_[0] - ventre[0], f_[1] - ventre[1]) - 5.0, f_) for f_ in furos0 + so_b0
+                        if c[0] + 12 <= f_[0] <= c[2] - 12 and c[1] + 12 <= f_[1] <= c[3] - 12]
+                vistos = []
+                for _, p_ in sorted(pts):
+                    if any(math.hypot(p_[0] - v_[0], p_[1] - v_[1]) < 6 for v_ in vistos):
+                        continue
+                    vistos.append(p_)
+                    if len(vistos) > 8:
+                        break
+                    tent = encaixes([p_])
+                    if not tent:
+                        continue
+                    _, dc, c, dentro = tent[0]
+                    fn, c, fs, _ = avaliar(dc, c, dentro)
+                    cand = (fn >= alvo_v, area(c), fn, dc, c, fs)
+                    print(f"    andar de cima, vaga interna em ({p_[0]:.0f}, {p_[1]:.0f}): {c[2] - c[0]:.0f} × {c[3] - c[1]:.0f} mm, {len(fs)} furos, {fn:.0f} Hz")
+                    if melhor_que(cand, melhor_n):
+                        melhor_n = cand
+        if melhor_n is None:
+            print("  andar de cima: nenhum encaixe próprio com 3 apoios; fica com o contorno da v3")
+            aplicar_cima(disp_c)
+        else:
+            ok_v, _, fn, dc, c, fs = melhor_n
+            aplicar_cima(dc)
+            for d_ in list(Bc.GetDrawings()):              # molduras e títulos do andar de cima, refeitos
+                if d_.GetLayer() == pcbnew.F_SilkS:
+                    Bc.Remove(d_)
+            contorno_c = [(b["titulo"], bx, by, b["w"], b["h"]) for b, bx, by in dc["pos"] if not b.get("fantasma")]
+            molduras(Bc, contorno_c)
+            contornos["cima"] = c
+            novos_ = [f_ for f_ in fs if f_ not in furos0 + so_b0]
+            so_de["baixo"] = [f_ for f_ in furos0 + so_b0 if f_ not in fs]
+            so_de["cima"] = []
+            furos = list(fs)
+            caixas_de["cima"] = [bb_furo(fp) for fp in fc.values()]
+            print(f"  andar de cima com contorno próprio: {c[2] - c[0]:.1f} × {c[3] - c[1]:.1f} mm, {len(fs)} furos dos dois andares"
+                  f" ({len(novos_)} novos no andar de baixo), 1º modo {fn:.0f} Hz (alvo {alvo_v:.0f}"
+                  f"{'' if ok_v else ', NÃO ALCANÇADO'})")
+    # um andar dentro do outro: se sobrar, sobra só um (nunca cada um para um lado). O que menos precisa crescer vira a
+    # união dos dois (normalmente nada muda: o de cima já sai dentro do de baixo)
+    if dois:
+        cb_, cc_ = contornos["baixo"], contornos["cima"]
+        def contem(a, b):
+            return a[0] <= b[0] + 1e-6 and a[1] <= b[1] + 1e-6 and a[2] >= b[2] - 1e-6 and a[3] >= b[3] - 1e-6
+        if not (contem(cb_, cc_) or contem(cc_, cb_)):
+            un = [min(cb_[0], cc_[0]), min(cb_[1], cc_[1]), max(cb_[2], cc_[2]), max(cb_[3], cc_[3])]
+            def area(c):
+                return (c[2] - c[0]) * (c[3] - c[1])
+            qual = "baixo" if area(un) - area(cb_) <= area(un) - area(cc_) else "cima"
+            print(f"  andar de {qual} cresce para {un[2] - un[0]:.1f} × {un[3] - un[1]:.1f} mm: um andar dentro do outro")
+            contornos[qual][:] = un
+        print(f"  contornos: baixo {cb_[2] - cb_[0]:.1f} × {cb_[3] - cb_[1]:.1f} mm, cima {cc_[2] - cc_[0]:.1f} × {cc_[3] - cc_[1]:.1f} mm")
     # conferência final: nenhum furo (com o espaçador, raio livre R) em cima de peça do andar dele
     for lista, quais in ((furos, ("baixo", "cima")),) + tuple((so_de[q], (q,)) for q in so_de):
         for fx, fy in list(lista):
