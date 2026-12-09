@@ -396,6 +396,15 @@ def resolver(board, rede, fonte, cargas):
         for c0, c1 in zip(cobres, cobres[1:]):   # o corpo da via liga as camadas vizinhas, em série
             elementos.append((no(("via", v.m_Uuid.AsString(), c0)), no(("via", v.m_Uuid.AsString(), c1)), R,
                               f"via furo {d:.2f} mm", area_mm2 / MIL ** 2, False, esp_placa / (len(cobres) - 1), 1.0))
+    # via dentro de um pad (via-in-pad): liga direto ao pad em cada face onde ele existe. Sem isto, uma trilha que
+    # chega pela outra face e desce pela via sobre o pad (U2/U4 na face de baixo, 2026-12-09) não ligava a nada e a
+    # rede saía do relatório como se não existisse
+    for v in vias:
+        for p_ in todos_pads:
+            for c_ in cobres:
+                if p_.IsOnLayer(c_) and v.IsOnLayer(c_) and p_.HitTest(v.GetPosition()):
+                    elementos.append((no(("via", v.m_Uuid.AsString(), c_)),
+                                      no(("pad", p_.GetParentFootprint().GetReference(), p_.GetNumber())), 1e-6, None, 0, False, 0, 1.0))
     # fonte e cargas
     fonte_nos = [no(("pad", p.GetParentFootprint().GetReference(), p.GetNumber())) for p in pads_de(fonte)]
     injecoes = {}
@@ -486,6 +495,8 @@ def verificar_placa(arq, tabela, outras=None):
                     elems[k] = e
         elems = list(elems.values())
         if not elems:
+            ok = False
+            linhas.append(f"ATENÇÃO {rede}: nenhum caminho de cobre da fonte ({fonte}) às cargas ({', '.join(sem) or '?'})")
             continue
         quente = max(elems, key=lambda e: e["dt"])
         queda = sum(e["queda_mv"] for e in elems if e["i"] > 0.5 * total) if total else 0
@@ -545,9 +556,6 @@ def main():
         print("\n".join("  " + l for l in linhas) or "  (sem redes de potência)")
     return 0 if tudo else 1
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 # Corrente mínima de projeto: o trecho da bateria (antes das chaves) só é limitado pelo fusível principal; a placa
@@ -617,3 +625,7 @@ def larguras(frente, pre=False):
             w = max(w, SAIDA_MIN)
         saida[rede] = (w, i > via, i)
     return saida
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
