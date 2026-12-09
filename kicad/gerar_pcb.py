@@ -1167,7 +1167,13 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                 else:
                     mx = hb + wo + G                       # vai para a direita
                 fixos.append((mx, mx + mod["w"], mod["h"] + G))
-                pos0.append((mod, mx, 0.0))
+                if mod.get("modulo"):
+                    pos0.append((mod, mx, 0.0))
+                else:
+                    # placa simples (sem ESP32): o primeiro bloco faz só a reserva no alto, como antes, e é encaixado
+                    # de novo com os outros. A reserva fica (é ela que dá a disposição que fecha a rota, 2026-12-09);
+                    # some só a moldura vazia que aparecia com o nome do bloco
+                    pos0.append((dict(mod, itens=[], fantasma=True), mx, 0.0))
                 blocos_f = blocos_f[1:]
             elif hx is None:                               # andar de baixo escolhe (visto por baixo)
                 hb, xb = hb_c, xb_c
@@ -1365,7 +1371,8 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                 fps[ref].SetOrientationDegrees(ang)
                 fps[ref].SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + ix), pcbnew.FromMM(by + iy)))
                 colocados.add(ref)
-            contorno[f].append((b["titulo"], bx, by, b["w"], b["h"]))
+            if not b.get("fantasma"):
+                contorno[f].append((b["titulo"], bx, by, b["w"], b["h"]))
     contorno_b, contorno_c = contorno["baixo"], contorno["cima"]
     colocados |= {J90, J91} - {None}
     faltam = set(fps) - colocados
@@ -1383,10 +1390,10 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             t = pcbnew.PCB_TEXT(board)
             t.SetText(titulo)
             t.SetLayer(pcbnew.F_SilkS)
-            t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0)))
+            t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.9), pcbnew.FromMM(0.9)))
             t.SetTextThickness(pcbnew.FromMM(0.15))
             t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
-            t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + 1.6)))
+            t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(bx + 1), pcbnew.FromMM(by + 1.0)))   # 1,6 caía na referência da 1ª peça
             for it in (r, t):
                 board.Add(it)
                 itens.append(it)
