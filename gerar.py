@@ -30,6 +30,7 @@ if not verificar.verificar():
     raise SystemExit("A netlist diverge das fontes do projeto.")
 import rotear_pcb  # noqa: E402
 import correntes  # noqa: E402
+import serigrafia  # noqa: E402
 
 
 def processar_placa(placa):
@@ -46,6 +47,8 @@ def processar_placa(placa):
             nota_rota = None
         aprovado = nota_rota == (0, 0)
         for andar in placa.andares():           # cada caixa tem duas placas empilhadas
+            n_m, n_r = serigrafia.arrumar(andar.pcb)   # molduras fora dos furos, referências fora de pads e vias
+            print(f"Serigrafia ({andar.titulo}): {n_m} molduras cortadas nos furos, {n_r} referências mudadas de lugar")
             ok, relatorio = rotear_pcb.drc(andar)
             print(f"DRC ({andar.titulo}):", relatorio)
             if nota_rota is not None:          # corrente nas trilhas, vias e chaves (kicad/correntes.py); só avisa por ora
