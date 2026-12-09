@@ -180,6 +180,7 @@ CUSTOM = {
     "BTS7008-1EPP": simbolo_profet("BTS7008-1EPP"),
     "BTG7007A-1EPW": simbolo_wireguard("BTG7007A-1EPW"),
     "BTS7008-2EPA": simbolo_profet2("BTS7008-2EPA"),
+    "BTS7040-2EPA": simbolo_profet2("BTS7040-2EPA"),
     # LM393: dois comparadores de coletor aberto num símbolo só (o da biblioteca tem três unidades)
     "LM393": simbolo_custom("LM393", "U", 12.7, ["OUTA", "INA-", "INA+", "GND"], ["INB+", "INB-", "OUTB", "VCC"]),
 }
@@ -341,13 +342,14 @@ comp = PCB.comp
 OUT0, OUT1 = ("12", "13", "14"), ("8", "9", "10")
 
 
-def profet2(ref, out0, out1, in0, in1, rgnd, cvs, rden):
-    """PROFET+2 de dois canais BTS7008-2EPA (2 × 8 mΩ, 7,5 A nominais por canal): VS na BAT+, RGND e CVS do datasheet,
-    DEN e DSEL juntos num 10 kΩ ao GND (diagnóstico sem uso), IS aberto (datasheet: "if not used: left open")."""
+def profet2(ref, out0, out1, in0, in1, rgnd, cvs, rden, peca="BTS7008-2EPA"):
+    """PROFET+2 de dois canais, mesma pinagem e encapsulamento: BTS7008-2EPA (2 × 8 mΩ, 7,5 A nominais, desarme 77–99 A)
+    ou BTS7040-2EPA (2 × 19 mΩ, 3,5 A nominais, desarme 40–52 A). VS na BAT+, RGND e CVS do datasheet, DEN e DSEL
+    juntos num 10 kΩ ao GND (diagnóstico sem uso), IS aberto (datasheet: "if not used: left open")."""
     pinos = {"15": "BAT+", "1": f"{ref}_GND", "2": in0, "6": in1, "3": f"{ref}_DEN", "5": f"{ref}_DEN", "4": None, "7": None}
     pinos.update({n: out0 for n in OUT0})
     pinos.update({n: out1 for n in OUT1})
-    comp(ref, "Agrale:BTS7008-2EPA", "BTS7008-2EPA", 0, 0, pinos)
+    comp(ref, f"Agrale:{peca}", peca, 0, 0, pinos)
     comp(rgnd, "Device:R", "47", 0, 0, {"1": f"{ref}_GND", "2": "GND"})
     comp(cvs, "Device:C", "100nF", 0, 0, {"1": "BAT+", "2": "GND"})
     comp(rden, "Device:R", "10k", 0, 0, {"1": f"{ref}_DEN", "2": "GND"})
@@ -378,13 +380,20 @@ comp("J3", "Connector_Generic:Conn_01x02", "Mega-Fit 2 vias: cabo da bateria (BA
 # ---------------------------------------------------------------- proteção
 comp("D1", "Device:D_TVS", "SMBJ36A", 0, 0, {"1": "BAT+", "2": "GND"})              # transientes; unidirecional: bateria invertida queima o fusível principal
 comp("F1", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "BAT+", "2": "AUX"})       # AUX: botão de ignição e sensor de presença
-# ---------------------------------------------------------------- chaves (4 × BTS7008-2EPA, todas na BAT+)
+# ---------------------------------------------------------------- chaves (PROFET+2 de dois canais, todas na BAT+)
+# 2026-12-09 (testes de energia, PLACA-SIMPLES.md): setas e ventoinha/ACC na BTS7040-2EPA. Com a de 8 mΩ um curto de
+# 0,3–1 Ω (fio esfolado, ventoinha travada) puxava 15–40 A sem desarmar (disparo 77–99 A) e a trilha virava o fusível;
+# a de 19 mΩ desarma com 40–52 A e esquenta 2,4× mais, cortando por temperatura bem antes. Faróis e freio/buzina seguem
+# na de 8 mΩ (lâmpadas de 55/60 W: partida a frio de ~27 A, perto do disparo da menor).
 # Sem chave geral: com todos os IN em zero (chave desligada) cada chip dorme (µA). Cada IN aceita o fio de 12 V direto por
 # 15 kΩ: grampo interno de ~7 V e até 2 mA (datasheet, tabela 7); (29 V − 6,5 V)/15 kΩ = 1,5 mA no pior transiente.
 profet2("U1", "FAROL_BAIXO", "FAROL_ALTO", "BAIXO_IN", "ALTO_IN", "R1", "C1", "R5")
-profet2("U2", "SETA_E", "SETA_D", "SETA_E_IN", "SETA_D_IN", "R2", "C2", "R6")
+profet2("U2", "SETA_E", "SETA_D", "SETA_E_IN", "SETA_D_IN", "R2", "C2", "R6", peca="BTS7040-2EPA")
 profet2("U3", "LUZ_FREIO", "BUZINA", "FREIO_IN", "BUZ_IN", "R3", "C3", "R7")
-profet2("U4", "COOLER", "ACC", "FAN_IN", "ACC_IN", "R4", "C4", "R8")
+profet2("U4", "COOLER", "ACC", "FAN_IN", "ACC_IN", "R4", "C4", "R8", peca="BTS7040-2EPA")
+# roda livre da buzina: a bobina (10–50 mH) despejava 0,2–0,9 J no grampo da U3 ao soltar o botão (limite E_AS 75 mJ);
+# com o diodo a energia fica nele e na própria bobina. SS56 (60 V, 5 A): acima do grampo do TVS na BAT+
+comp("D9", "Device:D_Schottky", "SS56", 0, 0, {"1": "BUZINA", "2": "GND"})
 r("R10", "15k", "CHAVE", "BAIXO_IN")        # farol baixo: aceso com a chave...
 r("R11", "15k", "SEL_ALTO", "ALTO_IN")      # alto: seletor do punho (o lampejador, se houver, liga o mesmo fio)
 r("R26", "10k", "SEL_ALTO", "BAIXO_G")      # ...e apagado pelo Q1 quando o alto liga
@@ -503,7 +512,7 @@ ENTRADAS, ENTRADAS_EQUIVALENTES = [], {}
 GRUPOS_FOLHA = [
     ("Conectores", ["J1", "J2", "J3"]),
     ("Proteção e 5 V da lógica", ["D1", "F1", "D2", "D3", "R28", "C5", "D4", "U5", "C6", "#FLG01", "#FLG02"]),
-    ("Chaves PROFET+2 (BTS7008-2EPA)", ["U1", "U2", "U3", "U4", "R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4", "R5", "R6", "R7", "R8"]),
+    ("Chaves PROFET+2 (BTS7008-2EPA e BTS7040-2EPA)", ["U1", "U2", "U3", "U4", "D9", "R1", "R2", "R3", "R4", "C1", "C2", "C3", "C4", "R5", "R6", "R7", "R8"]),
     ("Entradas dos comandos (15 kΩ direto no IN) e limpeza dos contatos",
      ["R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "Q1"]),
     ("Pisca das quatro setas (NE555) e pisca-alerta", ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34", "Q3", "Q4"]),

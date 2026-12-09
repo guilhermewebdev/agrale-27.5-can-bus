@@ -131,6 +131,18 @@
   "como": "busca 'SS14'",
   "data": "2026-12-04"
  },
+ "D_SMA|SS56": {
+  "lcsc": "C18199169",
+  "fabricante": "SS56",
+  "descricao": "",
+  "pacote": "SMA(DO-214AC)",
+  "basic": false,
+  "preferred": true,
+  "preco_usd": 0.054,
+  "estoque": 997858,
+  "como": "busca 'SS56'",
+  "data": "2026-12-09"
+ },
  "D_SMB|SMBJ36A": {
   "lcsc": "C5331118",
   "fabricante": "SMBJ36A",
@@ -214,6 +226,18 @@
   "estoque": null,
   "como": "código escolhido à mão",
   "data": "2026-12-06"
+ },
+ "Infineon_PG-TSDSO-14-22_DuasSaidas|BTS7040-2EPA": {
+  "lcsc": "C534839",
+  "fabricante": "BTS7040-2EPA",
+  "descricao": "-40℃~+150℃ 19mΩ 2 3.5A 4.1V~28V Active High High Side Switch Overvoltage protection、Under-voltage lockout、Reverse voltag",
+  "pacote": "TSDSO-14",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 1.0835,
+  "estoque": 2389,
+  "como": "código escolhido à mão",
+  "data": "2026-12-09"
  },
  "Infineon_PG-TSDSO-14-22_SaidaUnida|BTG7007A-1EPW": {
   "lcsc": "C22401264",

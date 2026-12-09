@@ -19,7 +19,11 @@ mostrador de combustível com a leitura invertida.
 Faixa do entregue: JLCPCB certificada no Remessa Conforme (R$ 674) ou não (R$ 876). Fora: conectores Mini-Fit, trimpot,
 caixa e peças soldadas à mão (como hoje). A estimativa inicial (US$ 33–41) supunha 2 camadas; ver "Resultado".
 
-## Chaves: 4 × BTS7008-2EPA (duas saídas por chip, um tipo de peça só)
+## Chaves: BTS7008-2EPA e BTS7040-2EPA (duas saídas por chip)
+
+**2026-12-09:** as setas (chip 2) e a ventoinha + ACC (chip 4) passaram para a BTS7040-2EPA (C534839, 2 × 19 mΩ,
+3,5 A nominais, desarme 40–52 A), da mesma família, com a mesma pinagem e encapsulamento. Motivo nos "Testes de energia" abaixo.
+Faróis e freio/buzina ficam na de 8 mΩ: a partida a frio da lâmpada de 55/60 W (~27 A) fica perto do desarme da menor.
 
 PROFET+2 de dois canais (C534830, US$ 0,98, em estoque): 2 × 7,5 A nominais, limite de curto 65–99 A, desligamento
 térmico, religamento automático. **A entrada IN tem grampo interno de ~7 V e aceita até 2 mA** (folha de dados, tabela 7
@@ -136,7 +140,17 @@ caixa de relés.
 - Para baixar mais: cada placa a menos de área não muda o preço (oferta até 100 × 100 mm); o que pesa é o cobre de
   2 oz (US$ 15) e as peças (US$ 17). Montar em casa continua sendo a opção mais barata (ver acima).
 
-## Resultado atual: dois andares, 2 camadas, 1 oz (2026-12-08)
+## Resultado atual (v3, 2026-12-09)
+
+Mudanças em relação à v2: chips 2 e 4 na BTS7040-2EPA, diodo de roda livre D9 (SS56) na buzina e saídas das chaves com
+pelo menos 1,5 mm (eram 0,5 mm nas setas e no ACC). A placa fechou até menor:
+
+- **89 × 80 mm** nos dois andares (eram 96 × 75), 6 furos de fixação, 1º modo 850 Hz embaixo e 958 Hz em cima.
+- 2 camadas, 1 oz, DRC sem erros elétricos, nenhuma ligação sem rota, corrente aprovada.
+- **Orçamento:** US$ 65,64 na JLCPCB (R$ 354); entregue R$ 722–925. São US$ 1,57 a mais: a BTS7040 é peça
+  estendida (taxa de US$ 3 por tipo) e o SS56 é "preferred" (sem taxa).
+
+## Resultado anterior: dois andares, 2 camadas, 1 oz (v2, 2026-12-08)
 
 Substitui a placa única de 2 oz acima: o cobre de 2 oz tira a montagem econômica (montagem padrão: preparação mais cara
 e taxa em todos os ~40 tipos de peça), e a placa única de 1 oz não fechava (BAT+ e saídas acima de +20 °C).
@@ -177,7 +191,8 @@ for exigida: placa de baixo com 2 mm (~+25 %) ou apoio de borracha no meio, entr
 
 O gerador já produz essa placa (folha "Caixa", 147 peças, ERC sem erro, ligações conferidas contra `dados/chicote.json`):
 `./ferramentas.sh python3 gerar.py`. Detalhes do circuito na nota da folha e nos comentários de `kicad/gerar_kicad.py`.
-A firmware e as simulações de `simulacao/` são da versão com ESP32 (`frente-simples`) e não valem para esta placa.
+A firmware é da versão com ESP32 (`frente-simples`) e não vale para esta placa. As simulações de `simulacao/ltspice/`
+leem o esquema atual: `energia.py` (curtos e buzina) e `consumo.py` (para onde vai a energia).
 
 Fontes: folha de dados BTS7008-2EPA, rev. 1.20 (2020-12-14); jlcsearch (tscircuit) para códigos e estoque da JLCPCB,
 2026-12-06; pesquisa de preços de módulos, mostradores e caixas (eBay, Amazon, Mercado Livre, AliExpress), 2026-12-06.
@@ -247,3 +262,39 @@ Opções, em ordem de preferência:
    terminais da buzina. A energia da bobina passa a ficar no diodo e não na chave. A buzina para uns milissegundos mais
    tarde, o que não se nota. A indutância real da buzina ainda precisa ser medida: com um multímetro com escala de
    indutância, ou ligando-a e medindo o tempo de queda.
+
+### Depois das mudanças (v3)
+
+| Teste | Antes | Depois |
+|---|---|---|
+| Buzina desligando (10/20/50 mH) | Tj 178/229/312 °C, 0,2–0,9 J na chave | **Tj 35 °C**: a energia fica no D9 |
+| Curto direto na buzina | Tj 158 °C | Tj 80 °C (o diodo também segura o pico indutivo do fio) |
+| Curto de 0,3–1 Ω nas setas, ventoinha e ACC | 15–42 A sem desarmar; trilha de 0,5 mm derretendo com ~26 A²s | desarme a partir de 40–52 A; a chave de 19 mΩ esquenta 2,4× mais e corta antes; trilha de 1,5 mm aguenta ~230 A²s (9×) |
+
+A BTS7040-2EPA ainda não tem modelo LTspice aqui: na simulação ela aparece como a 7008. Por isso, os números de curto
+dela vêm da folha de dados (rev. 2.00). O modelo pode ser baixado na Infineon (página da peça, Simulation Models) e
+posto em `simulacao/ltspice/modelos-infineon/`.
+
+Um curto contínuo de ~1 Ω (14–16 A) ainda pode ficar abaixo de tudo, até da proteção térmica da chave de 19 mΩ: com
+~5 W ela corta em segundos, não em milissegundos. Para cobrir também isso, só um fusível de lâmina por saída no chicote
+(5 A nas setas, 7,5 A na ventoinha/ACC), como na moto original.
+
+## Para onde vai a energia ("ladrão de joules", 2026-12-09)
+
+`python3 simulacao/ltspice/consumo.py`: corrente da bateria e potência média de cada peça da placa.
+
+**Chave desligada:** a placa puxa **~2 µA** da bateria (folhas de dados: chaves dormindo a 0,03–0,6 µA, fuga das
+saídas ≤ 0,5 µA por canal, TVS em nA a 12,8 V). Uma bateria de 5 Ah levaria décadas para esvaziar só pela placa. O
+único consumo permanente que a placa não controla é o **sensor de presença**, alimentado pelo AUX (BAT+ pelo F1). O
+gasto dele é desconhecido: vale medir com o multímetro em série no fio AUX, com a moto desligada.
+
+**Chave ligada** (14,2 V, farol baixo, ACC e ventoinha; 6,8 A da bateria, ~97 W nas cargas): **~0,56 W ficam na
+placa**, ou seja, 99,4 % vai para as cargas. Não há ladrão; os maiores gastos são:
+
+| Peça | Potência | Por quê | Dá para tirar? |
+|---|---|---|---|
+| R40 + R41 (2 × 2,2 kΩ) | 178 mW | alimentam o sensor de temperatura do motor (~13 mA): o sensor original tem poucos ohms a quente (3,1 Ω a 90 °C), e com menos corrente o sinal some | não sem perder leitura. Cada um trabalha a ~71 % dos 125 mW do 0805; com 85 °C dentro da caixa ainda fica abaixo do limite reduzido (~100 mW) |
+| R60 (2,2 kΩ) | 82 mW | alimenta o sensor de combustível (0–190 Ω) | idem |
+| U5 (78L05) + R28 | 116 mW | 5 V da lógica tirados de 14 V (linear, ~10 mA) | uma fonte chaveada economizaria ~0,1 W, mas custa mais peças: não compensa |
+| chaves (condução) | ~155 mW | farol 2,9 A × 8 mΩ; ventoinha 3 A × 19 mΩ (na v3 ~0,17–0,3 W) | é o normal; +18 °C no chip |
+| resto (resistores de entrada, comparadores, pisca) | < 30 mW | | |

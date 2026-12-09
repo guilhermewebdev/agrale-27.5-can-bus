@@ -41,6 +41,8 @@ DIODOS = {  # valor do KiCad -> (modelo, origem)
               "biblioteca padrão do LTspice (Vishay)"),
     "SS14": (".model SS14 D(Is=20u Rs=40m N=1.1 Cjo=110p M=.4 BV=40 IBV=.5m Iave=1 Vpk=40 type=Schottky)",
              "genérico ajustado ao datasheet (1 A, 40 V, Vf≈0,5 V)"),
+    "SS56": (".model SS56 D(Is=60u Rs=15m N=1.2 Cjo=300p M=.4 BV=60 IBV=.5m Iave=5 Vpk=60 type=Schottky)",
+             "genérico ajustado ao datasheet (5 A, 60 V, Vf≈0,7 V @ 5 A)"),
     "SMBJ18A": (".model SMBJ18A D(Ron=.4 Roff=50Meg Vfwd=.8 epsilon=.5 Vrev=21 revepsilon=.5 Vpk=18 type=TVS)",
                 "genérico ajustado ao datasheet (VBR 20–22 V, VC 29,2 V @ 20,5 A)"),
     "SMBJ33A": (".model SMBJ33A D(Ron=1.47 Roff=50Meg Vfwd=.8 epsilon=.5 Vrev=36.7 revepsilon=.5 Vpk=33 type=TVS)",
@@ -366,7 +368,9 @@ class Gerador:
                 else:
                     self.L(f"M{ref} {nm['D']} {nm['G']} {nm['S']} {nm['S']} {mod}")
                 self.org(ref, "MOSFET genérico (VDMOS) com Vth, Rds(on) e capacitâncias do datasheet")
-            elif lib == "Agrale:BTS7008-2EPA":
+            elif lib in ("Agrale:BTS7008-2EPA", "Agrale:BTS7040-2EPA"):
+                # BTS7040-2EPA: sem modelo aqui (baixar na Infineon); entra como a 7008, o que subestima a resistência
+                # (19 contra 8 mΩ) e superestima o desarme (40–52 contra 77–99 A): os testes de curto dela são por conta
                 # sem modelo do chip de dois canais: cada canal é o da BTS7008-1EPP (mesmo transistor de 8 mΩ, mesma
                 # proteção), com VS, GND e DEN em comum. A junção é uma só no chip real: aqui cada canal aquece sozinho
                 sub, arq, ordem, tem_term = PROFET["BTS7008-1EPP"]
@@ -379,7 +383,8 @@ class Gerador:
                     self.L(f"X{ref}_{k} " + " ".join(pinos[p] for p in ordem.split()) + f" {sub}{term}")
                     self.L(f"Vi_{ref}_{k} o_{ref}_{k} {nm['OUT' + k]} 0")
                     self.sensores.append(("profet", f"{ref}_{k}", f"I(Vi_{ref}_{k})", "BTS7008-1EPP"))
-                self.org(ref, "dois canais, cada um pelo modelo oficial Infineon da BTS7008-1EPP (criptografado)")
+                self.org(ref, "dois canais, cada um pelo modelo oficial Infineon da BTS7008-1EPP (criptografado)"
+                         + (" [peça real: BTS7040-2EPA, sem modelo: curto aproximado]" if "7040" in lib else ""))
             elif lib.startswith("Agrale:BT"):
                 v = self.cen.get("trocar", {}).get(ref, v)
                 sub, arq, ordem, tem_term = PROFET[v]

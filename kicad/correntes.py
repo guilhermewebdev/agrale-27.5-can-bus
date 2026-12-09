@@ -44,7 +44,7 @@ T_AMBIENTE = 60.0     # dentro da caixa, ao sol e perto do motor (°C)
 TJ_MAX = 125.0        # junção das chaves com folga (o limite absoluto é 150 °C)
 RTH_JA = {2: 55.0, 4: 40.0}   # K/W da PG-TSDSO-14 com a área de cobre destas placas (estimativa; 2s2p JEDEC ≈ 30)
 # resistência de condução a quente (≈ 150 °C, ~1,8 × a de 25 °C; datasheets Infineon)
-RDSON_QUENTE = {"BTS7008-2EPA": 0.016, "BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW": 0.0126}
+RDSON_QUENTE = {"BTS7008-2EPA": 0.016, "BTS7040-2EPA": 0.036, "BTS7004-1EPP": 0.0072, "BTS7008-1EPP": 0.0144, "BTG7007A-1EPW": 0.0126}
 
 PISCA = math.sqrt(0.5)
 
@@ -80,7 +80,7 @@ TRASEIRA = {
     "BAT+":        ("J3.1", {"U1": ("FAROL_BAIXO", "FAROL_ALTO"), "U2": ("SETA_E", "SETA_D"), "U3": ("LUZ_FREIO", "BUZINA"),
                              "U4": ("COOLER", "ACC"), "F1": carga(0.5, nome="AUX")}),
 }
-CHAVES = {f"U{k}": "BTS7008-2EPA" for k in (1, 2, 3, 4)}
+CHAVES = {"U1": "BTS7008-2EPA", "U2": "BTS7040-2EPA", "U3": "BTS7008-2EPA", "U4": "BTS7040-2EPA"}
 
 
 def i_alim(tabela, c, outras=None):
@@ -555,6 +555,8 @@ if __name__ == "__main__":
 MINIMO = {"BAT+": 25.0}
 MALHA_MM = 0.5           # mm: célula da malha que representa as áreas de cobre no cálculo
 REFORCO_MAX = 10.0       # mm: largura máxima do corredor de cobre de reforço em volta das trilhas
+SAIDA_MIN = 1.5          # mm, saídas das chaves na traseira (testes de energia, 2026-12-09): com 0,5 mm um curto de
+                         # 0,3–1 Ω, abaixo do desarme, derretia a trilha antes de a chave cortar por temperatura
 LARGURA_MAX_ROTA = 1.5   # mm: 2,0 e 3,0 deixaram 14-19 ligações sem rota no andar de baixo da traseira; a corrente que
                          # não cabe na trilha vai pelas faixas largas de cobre (correntes.faixas) e pelo reforço
 LARGURA_MAX_FRENTE = 1.5  # mm: a frente (2 camadas, GND roteado por trilha) não fecha com a FRENTE_12V a 2 mm (~29 sem
@@ -611,5 +613,7 @@ def larguras(frente, pre=False):
         # numa face só quando uma via não leva a corrente: o roteador põe as trocas de face em lugares apertados, onde
         # não cabem vias em paralelo. Com 3 mm de largura e o J3 longe das chaves a traseira não fechava; com 1,5 mm e
         # o J3 junto de U3/U6 os caminhos ficaram curtos
+        if not frente and str(tabela[rede][0]).startswith("U"):
+            w = max(w, SAIDA_MIN)
         saida[rede] = (w, i > via, i)
     return saida

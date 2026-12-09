@@ -370,7 +370,7 @@ def footprint_de(c):
         return "D_SMA"
     if lib == "Device:D_Zener" and "5254" in val:
         return "D_SOD-123"          # MMSZ5254B (preferred na JLCPCB, sem taxa) só existe em SOD-123
-    if lib == "Agrale:BTS7008-2EPA":
+    if lib in ("Agrale:BTS7008-2EPA", "Agrale:BTS7040-2EPA"):
         return "Infineon_PG-TSDSO-14-22_DuasSaidas"
     if lib == "Agrale:LM393":
         return "SOIC-8_3.9x4.9mm_P1.27mm"
@@ -412,7 +412,7 @@ def blocos():
     potencia = [
         [("BATERIA", 50, ["D1", "F1", "U4", "R4", "C4", "R8", "U1", "R1", "C1", "R5", "R10", "R11", "R26", "R27", "Q1", "R18", "R19"])],
         [("CHAVES", 50, ["U2", "R2", "C2", "R6", "R12", "R13", "R14", "R15", "Q3", "Q4",
-                         "U3", "R3", "C3", "R7", "R16", "R17"])],
+                         "U3", "R3", "C3", "R7", "R16", "R17", "D9"])],
     ]
     logica = [
         [("SETAS", 30, ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34",
