@@ -1,6 +1,6 @@
 # Agrale — projeto elétrico
 
-> **Versão atual (tag `v2`):** placa simples, uma caixa atrás sem ESP32 nem rede, em dois andares de 2 camadas e 1 oz (`kicad/agrale-baixo/-cima.kicad_pcb`); ver [PLACA-SIMPLES.md](PLACA-SIMPLES.md). A versão com duas caixas ligadas por rede CAN ([REDE-CAN.md](REDE-CAN.md)) ficou no commit `f34327a` da main; a versão com uma caixa só e ESP32 é a tag `v1`. Para gerar tudo e atualizar o visualizador: `./gerar.sh`.
+> **Versão atual (tag `v3`):** placa simples, uma caixa atrás sem ESP32 nem rede, em dois andares de 2 camadas e 1 oz, 89 × 80 mm (`kicad/agrale-baixo/-cima.kicad_pcb`); setas e ventoinha/ACC na BTS7040-2EPA, roda livre na buzina e saídas de pelo menos 1,5 mm depois dos testes de energia; ver [PLACA-SIMPLES.md](PLACA-SIMPLES.md). A `v2` é a mesma placa antes dessas mudanças (96 × 75 mm). A versão com duas caixas ligadas por rede CAN ([REDE-CAN.md](REDE-CAN.md)) ficou no commit `f34327a` da main; a versão com uma caixa só e ESP32 é a tag `v1`. Para gerar tudo e atualizar o visualizador: `./gerar.sh`.
 
 Tudo é gerado a partir das fontes com um comando:
 
