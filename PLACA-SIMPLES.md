@@ -181,3 +181,21 @@ A firmware e as simulações de `simulacao/` são da versão com ESP32 (`frente-
 
 Fontes: folha de dados BTS7008-2EPA, rev. 1.20 (2020-12-14); jlcsearch (tscircuit) para códigos e estoque da JLCPCB,
 2026-12-06; pesquisa de preços de módulos, mostradores e caixas (eBay, Amazon, Mercado Livre, AliExpress), 2026-12-06.
+
+## Caixa de alumínio (2026-12-08)
+
+Medidas internas das Hammond de alumínio fundido (desenhos da Hammond nos distribuidores; as cópias do AliExpress seguem
+as mesmas medidas). Os plugues ficam dentro da caixa (~25 mm do lado dos conectores: plugue encaixado + curva dos fios).
+
+| Caixa | Por fora | Por dentro (aprox.) | Placa v2 (96 × 75 mm) |
+|---|---|---|---|
+| **Hammond 1590, 120 × 120 × 38** (recomendada) | 120 × 120 × 38 | ~113 × 113 × 33,5 | cabe com os plugues dentro (97 × 100 mm), ~6 mm por lado |
+| Hammond 1590BB2 | 120 × 94 × 38 | ~113 × 87 × 33,5 | só com os conectores passando pela parede (plugues por fora) |
+| Hammond 1590N1 / 1590B | 121 × 66 × 35 / 112 × 60 × 31 | 116 × 60 × 34 / ~103 × 53 × 27 | não cabem |
+
+Tentativa de caber na 1590BB2 com os plugues dentro (`caixa_max = (107, 59)` em `kicad/gerar_pcb.py`): só a menor folga
+coube (102 × 57 mm) e não fechou em 1 oz (14–16 violações no andar de baixo, BAT+ +43 °C, ventoinha +39 °C). Ficou a v2.
+
+Montagem: placas presas pelos furos com ilhós de silicone M3 e 1–2 mm de folga até a parede; tira de borracha de ~1,5 mm
+(EPDM ou neoprene adesivo) nas paredes só como para-choque, com recorte na parede dos conectores. Placa apertada contra a
+borracha passaria a vibração da caixa. Conferir na caixa comprada os ressaltos dos parafusos da tampa e a inclinação das paredes.
