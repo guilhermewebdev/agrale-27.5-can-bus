@@ -959,5 +959,18 @@
   "estoque": null,
   "como": "código escolhido à mão",
   "data": "2026-12-04"
+ },
+ "Potentiometer_Bourns_3224W_Vertical|50k multivoltas (3224W SMD)": {
+  "lcsc": "C48484",
+  "fabricante": "3224W-1-503E",
+  "descricao": "Trimpot 50 kΩ 11 voltas SMD selado, Bourns 3224W",
+  "pacote": "SMD-3P,5x4.8mm",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 1.3228,
+  "estoque": 3119,
+  "como": "escolhido à mão (calibração do sensor de temperatura, 2026-12-10)",
+  "data": "2026-12-10",
+  "fixo": true
  }
 }

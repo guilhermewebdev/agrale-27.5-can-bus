@@ -405,7 +405,7 @@ r("R14", "15k", "SW_SETA_D", "SETA_D_IN")
 r("R15", "15k", "SW_ALERTA", "SETA_D_IN")
 r("R16", "15k", "FREIO_D", "FREIO_IN")      # manete; o pedal traseiro liga a lâmpada direto (ACC -> LUZ_FREIO)
 r("R17", "15k", "SW_BUZINA", "BUZ_IN")
-r("R18", "15k", "CHAVE", "FAN_IN")          # ventoinha: o comparador U7A puxa para zero com o motor frio
+r("R18", "15k", "FAN_V", "FAN_IN")          # ventoinha: o comparador U7A puxa para zero com o motor frio (FAN_V: chave + pós-funcionamento)
 r("R19", "15k", "CHAVE", "ACC_IN")          # ACC: posição, lanterna, placa, painel, mostrador e o comum dos punhos
 # limpeza dos contatos dos punhos (~4 mA) e entrada definida com o contato aberto
 for ref, net in (("R20", "SEL_ALTO"), ("R21", "SW_SETA_E"), ("R22", "SW_SETA_D"), ("R23", "SW_BUZINA"), ("R24", "FREIO_D"),
@@ -415,6 +415,7 @@ for ref, net in (("R20", "SEL_ALTO"), ("R21", "SW_SETA_E"), ("R22", "SW_SETA_D")
 # chave ou pisca-alerta (este funciona com a chave desligada, alimentado pelo AUX no punho)
 comp("D2", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "CHAVE"})
 comp("D3", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "SW_ALERTA"})
+comp("D14", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "FAN_V"})   # pós-funcionamento da ventoinha
 r("R28", "330", "VLOG", "VLOG_F")           # divide a dissipação com o regulador (~10 mA) e segura picos com C5
 comp("C5", "Device:C", "1µF 50V", 0, 0, {"1": "VLOG_F", "2": "GND"})
 comp("D4", "Device:D_Zener", "MMSZ5254B", 0, 0, {"1": "VLOG_F", "2": "GND"})   # 27 V: o 78L05 aguenta 30 V; picos acima vão para R28
@@ -443,18 +444,25 @@ r("R34", "10k", "+5V", "PISCA_N")
 comp("Q3", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND", "3": "SETA_E_IN"})
 comp("Q4", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND", "3": "SETA_D_IN"})
 # ---------------------------------------------------------------- ventoinha, sensor solto e superaquecimento
-# termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000), alimentado da CHAVE por 1,1 kΩ
-# (~13 mA). Os limites saem de divisores da mesma CHAVE: a medição é proporcional, a tensão da bateria não importa.
-r("R40", "2.2k", "CHAVE", "NTC", pacote="0805")       # ~94 mW cada a 14,4 V (0805: 125 mW, basic)
-r("R41", "2.2k", "CHAVE", "NTC", pacote="0805")
+# termômetro de baixa resistência (medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C; B ≈ 5000), alimentado por FAN_V com 1,1 kΩ
+# (~13 mA). Os limites saem de uma escada da mesma FAN_V: a medição é proporcional, a tensão da bateria não importa.
+# 2026-12-10: liga a 98 °C, desliga a 93 °C, alerta a 108 °C (como os interruptores térmicos de moto; tampa
+# pressurizada ferve ~120 °C). RV1 é a CALIBRAÇÃO do sensor: está no topo da escada, então mexe nos três limites juntos
+# (±25 % da resistência do sensor: ponto de ligar de ~89 a ~106 °C, ~1,5 °C por volta das 11).
+r("R40", "2.2k", "FAN_V", "NTC", pacote="0805")       # ~94 mW cada a 14,4 V (0805: 125 mW, basic)
+r("R41", "2.2k", "FAN_V", "NTC", pacote="0805")
 r("R42", "0Ω", "NTC_RET", "GND")             # retorno próprio do sensor, ligado ao GND só aqui
 r("R43", "10k", "NTC", "NTC_F")
 comp("C10", "Device:C", "100nF", 0, 0, {"1": "NTC_F", "2": "GND"})
-# limite da ventoinha (trimpot RV1, soldado à mão): R do sensor = 1,1 kΩ × (150 Ω + RV1)/100 kΩ -> ~57 °C a ~104 °C
-r("R44", "100k", "CHAVE", "VTH")
-r("R45", "150", "VTH", "TRIM_A")
-comp("RV1", "Device:R_Potentiometer_Trim", "1k multivoltas (3224W SMD)", 0, 0, {"1": "TRIM_A", "2": "GND", "3": "GND"})
-r("R46", "1.5M", "FAN_IN", "VTH")           # histerese: ligada, só desliga ~3 °C abaixo
+# escada: FAN_V -R44- RV1 (reostato) - VTH_L -R45- VWARN -R52- GND. Meio do RV1: liga 98,5 °C, desliga 93 °C, alerta 108,6 °C
+r("R44", "56k", "FAN_V", "TRIM_A")
+comp("RV1", "Device:R_Potentiometer_Trim", "50k multivoltas (3224W SMD)", 0, 0, {"1": "TRIM_A", "2": "VTH_L", "3": "VTH_L"})
+r("R45", "51", "VTH_L", "VWARN")
+r("R52", "120", "VWARN", "GND")
+# histerese só no limite da ventoinha: R97 isola VTH da escada (e casa com R43 a corrente de polarização do LM393);
+# ligada, FAN_IN (~6,5 V) por R46 sobe VTH ~6,5 mV: desliga ~5 °C abaixo. O alerta não se mexe.
+r("R97", "10k", "VTH_L", "VTH")
+r("R46", "10M", "FAN_IN", "VTH")
 # U7A: quente (NTC_F < VTH) -> saída solta -> FAN_IN sobe por R18 -> ventoinha liga. U7B: sensor solto (NTC_DIV alto)
 # puxa NTC_F para zero: a ventoinha liga e a luz de alerta acende (U8A)
 lm393("U7", ("FAN_IN", "NTC_F", "VTH"), ("NTC_F", "NTC_DIV", "VOPEN"), "C11")
@@ -462,8 +470,23 @@ r("R47", "47k", "NTC", "NTC_DIV")
 r("R48", "10k", "NTC_DIV", "GND")
 r("R49", "20k", "+5V", "VOPEN")             # 1,67 V: sensor acima de ~1,2 kΩ (aberto; −20 °C dá ~1,24 kΩ e ainda passa)
 r("R50", "10k", "VOPEN", "GND")
-r("R51", "100k", "CHAVE", "VWARN")          # superaquecimento: ~100 °C (2,2 Ω), fixo
-r("R52", "200", "VWARN", "GND")
+# ---------------------------------------------------------------- pós-funcionamento da ventoinha (depois da chave)
+# FAN_V = CHAVE (D13) ou AUX por Q22 durante ~3–7 min depois de desligar a chave: o termômetro, a escada, a entrada da
+# ventoinha e o 5 V da lógica (D14) continuam vivos; a ventoinha gira se passar de 98 °C (o calor parado sobe a
+# temperatura logo depois de desligar) e para a 93 °C ou no fim do tempo. Luz de alerta, mostrador e reserva não acendem
+# (são alimentados pelo ACC, que segue a chave). Temporizador: C21 carrega pela CHAVE (D15/R102, divisor ½: Vgs ≤ 15 V)
+# e descarrega por R103 (τ ≈ 130–220 s com o C21 real); Q23 segura Q22 ligado até TMR cair abaixo do limiar.
+# Depois: Q22 desligado, consumo < 1 µA. R105 (0 Ω) é o jumper: tirar desliga o pós-funcionamento.
+comp("D13", "Device:D_Schottky", "BAT54", 0, 0, {"1": "FAN_V", "2": "CHAVE"})
+comp("Q22", "Transistor_FET:AO3401A", "AO3401A", 0, 0, {"1": "POS_G", "2": "AUX", "3": "POS_D"})
+r("R105", "0Ω", "POS_D", "FAN_V")
+r("R98", "47k", "AUX", "POS_G")             # Vgs = −0,32 × AUX: −9 V no pior transiente (AO3401A: ±12 V)
+r("R99", "100k", "POS_G", "TMR_D")
+comp("Q23", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "TMR", "2": "GND", "3": "TMR_D"})
+comp("D15", "Device:D_Schottky", "BAT54", 0, 0, {"1": "TMR_C", "2": "CHAVE"})
+r("R102", "10M", "TMR_C", "TMR")
+r("R103", "10M", "TMR", "GND")
+comp("C21", "Device:C", "22µF 25V", 0, 0, {"1": "TMR", "2": "GND"})
 # ---------------------------------------------------------------- luz de alerta: bateria fora da faixa ou motor quente
 # U8B: bateria abaixo de ~12,9 V (não carrega; acende também com a chave ligada e o motor parado = teste da lâmpada)
 # U9A: acima de ~15,9 V (regulador em curto). Média de ~8 s (R53/R54/C14): quedas da marcha lenta não acendem.
@@ -546,7 +569,8 @@ GRUPOS_FOLHA = [
     ("Entradas dos comandos (15 kΩ direto no IN) e limpeza dos contatos",
      ["R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "Q1"]),
     ("Pisca das quatro setas (NE555) e pisca-alerta", ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34", "Q3", "Q4"]),
-    ("Ventoinha, sensor solto e superaquecimento", ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R51", "R52"]),
+    ("Ventoinha (calibração RV1), sensor solto e superaquecimento", ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R52", "R97"]),
+    ("Pós-funcionamento da ventoinha (depois da chave)", ["D13", "D14", "Q22", "R105", "R98", "R99", "Q23", "D15", "R102", "R103", "C21"]),
     ("Luz de alerta: bateria fora da faixa ou motor quente", ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"]),
     ("Farol só com o motor girando (fase do estator)", ["R90", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"]),
     ("Mostrador de combustível (escada de 8 degraus, invertida) e luz de reserva",
@@ -555,7 +579,8 @@ GRUPOS_FOLHA = [
 ]
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
-    "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README). "
+    "Calibração do sensor (RV1, ~1,5 °C por volta): sensor numa panela d'água com termômetro de cozinha; na temperatura T, girar RV1 até "
+    "a ventoinha ligar e depois voltar (98 − T)/1,5 voltas no sentido contrário (ver PLACA-SIMPLES.md). "
     "Depois, travar o parafuso do RV1 com uma gota de trava-rosca fraca ou esmalte (vibração; 3224W: até ~1 % sob 20 G).",
     "Pisca-alerta: o punho atual não tem; a entrada J2.13 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
     "Farol: J2.16 recebe uma fase do estator (fio de 0,5 mm² emendado no amarelo que vai ao regulador). Sem esse fio o farol não acende.",
@@ -571,9 +596,10 @@ NOTA_PCB = (
     "Pisca: NE555 (U6), parado sem seta pedida; primeira piscada imediata, ~91 por minuto, ritmo fixo; Q3/Q4 apagam as entradas de U2 na fase apagada. "
     "Pisca-alerta (SW_ALERTA, J2.13): liga as duas setas pelo mesmo pisca e alimenta a lógica por D3 (funciona com a chave desligada se o "
     "interruptor for alimentado pelo AUX). Lógica em 5 V pelo 78L05 (U5), da CHAVE por D2/R28. "
-    "Ventoinha: U7A compara o termômetro (13 mA da CHAVE por R40/R41) com o limite do trimpot RV1 (~57–104 °C), histerese R46; U7B liga a "
-    "ventoinha com o sensor solto. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
-    "de ~100 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
+    "Ventoinha: U7A compara o termômetro (13 mA de FAN_V por R40/R41) com a escada R44/RV1/R45/R52: liga a 98 °C, desliga a 93 °C "
+    "(histerese R97/R46); RV1 calibra o sensor e move os três limites juntos. U7B liga a ventoinha com o sensor solto. Pós-funcionamento: "
+    "FAN_V segue viva por Q22 ~3–7 min depois da chave (temporizador C21/R103, Q23); R105 0 Ω tirado desliga. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
+    "de ~108 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
     "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 20–32 Ω (R80–R87, R100/R101, Q10–Q17; cheio = 190 Ω, 100 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
     "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2), mostrador (F3) e reserva (F4). "
     "Conectores de ângulo reto com trava na borda: J1 potência (Mini-Fit Jr. 12 vias), J2 sinais (Micro-Fit 3.0 16 vias, fios até "

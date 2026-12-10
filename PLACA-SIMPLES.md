@@ -315,3 +315,32 @@ placa**, ou seja, 99,4 % vai para as cargas. Não há ladrão; os maiores gastos
 - **Mostrador marca 100 % cheio.** 23,75 Ω (190 Ω / 8) não existe em basic 1206 (só 10, 20 e 22 Ω): degraus de
   20, 32, 22, 20, 22, 22, 32, 20 Ω (os de 32 = 22 + 10 em série, R100/R101) somam 190 Ω; nessa ordem cada degrau fica
   no máximo 4,5 Ω (2,4 % da escala) fora do ideal, abaixo da precisão do mostrador. Sem taxa de extended.
+
+## Ventoinha: calibração e pós-funcionamento (2026-12-10)
+
+- **Limites:** liga a ~98 °C, desliga a ~93 °C (como os interruptores térmicos de moto), luz de alerta a ~108 °C
+  (o líquido com tampa pressurizada ferve por volta de 120 °C). Antes: ponto de ligar no trimpot (57–104 °C),
+  histerese de 3 °C e alerta fixo a 100 °C.
+- **O trimpot RV1 (50 kΩ, 11 voltas) agora calibra o sensor**, em vez de escolher onde a ventoinha liga. Ele fica no
+  topo da escada de onde saem os limites, então os três (liga, desliga, alerta) andam juntos: compensa um sensor que
+  lê ±25 % fora (ponto de ligar de ~89 a ~106 °C, ~1,5 °C por volta). A diferença de 5 °C e o intervalo até o alerta
+  ficam fixos em resistores. Com o RV1 no meio, os limites são os de cima.
+- **Calibrar na garagem:**
+  1. Tirar o sensor (com o líquido drenado) e deixá-lo ligado ao chicote, mergulhado numa panela d'água com um
+     termômetro de cozinha digital (±1 °C).
+  2. Chave ligada. Esquentar a água até uma temperatura T estável entre ~85 e ~95 °C (abaixo da fervura do lugar,
+     que cai ~1 °C a cada 300 m de altitude).
+  3. Girar o RV1 devagar até a ventoinha ligar. Nesse ponto a placa está lendo T como 98 °C.
+  4. Voltar (98 − T) / 1,5 voltas no sentido contrário. Exemplo: T = 89 °C → 6 voltas.
+  5. Conferir: aquecer até 98 °C, a ventoinha liga; deixar esfriar, ela desliga perto de 93 °C. Travar o parafuso
+     com uma gota de esmalte.
+- **Pós-funcionamento:** depois de desligar a chave, a parte da ventoinha (termômetro, escada, entrada da chave
+  eletrônica e o 5 V da lógica) continua alimentada pela bateria (AUX) por ~3–7 min. A ventoinha gira se passar de
+  98 °C nesse tempo (logo depois de desligar a temperatura sobe, porque a bomba d'água para) e para a 93 °C ou no fim.
+  Luz de alerta, mostrador e reserva continuam apagados (dependem do ACC, que segue a chave).
+  - Temporizador: C21 (22 µF) carrega pela chave e descarrega por 10 MΩ; Q23 mantém Q22 ligado enquanto ele não
+    esvazia. O tempo é aproximado (capacitor cerâmico perde capacidade com a tensão; limiar do transistor varia).
+  - Consumo: ~25 mA durante o intervalo (~2 mAh por desligada) e no máximo ~0,25 Ah se a ventoinha girar o tempo
+    todo. Depois, Q22 desligado: < 1 µA a mais, nenhum consumo novo.
+  - R105 (0 Ω) é o jumper: tirá-lo com o ferro desliga o pós-funcionamento.
+  - Peças: 11 basic e o trimpot trocado de 1 kΩ para 50 kΩ (mesma família, continua um tipo extended só).
