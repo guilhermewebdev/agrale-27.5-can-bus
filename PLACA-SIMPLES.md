@@ -403,3 +403,68 @@ Disposição só (sem rota, `kicad/.rota/varrer_disp.py`), depois rota completa 
 | Folga 0,8 (embaixo 2,24 mm), disposição 3 | 91,6 × 71,3 mm | cima fecha; embaixo 4 sem rota (SETA_D, LUZ_FREIO, ACC: U2/U3 longe do J1) |
 
 O tamanho vem da fileira de conectores (~82 mm) mais os furos que a vibração pede nas bordas. O ganho possível em 2 camadas é de ~3 mm por lado (−6 % de área), e o andar de baixo deixa de fechar. Fica a atual.
+
+## Testes de robustez (2026-12-10)
+
+Scripts: `simulacao/testes_robustez.py` (ngspice, mesmo circuito dos testes de comportamento; partes `transientes`,
+`sem_bateria`, `fmea`, `temperatura`, `monte_carlo [n]`) e `simulacao/ltspice/robustez.py` (LTspice com os modelos
+Infineon: bateria invertida, partida a frio, curto parcial longo + temperatura do fio). Cada peça é conferida contra o
+máximo absoluto do datasheet (tensões, VGS, tensão reversa dos diodos, potência dos resistores com sobrecarga de 2,5×
+por até 2 s). Nada foi mudado no projeto: os achados abaixo esperam decisão.
+
+### Achados que pedem mudança (por gravidade)
+
+| # | Achado | Teste | Proposta |
+|---|---|---|---|
+| 1 | **Pós-funcionamento não desliga a quente**: a 85 °C a fuga do BAT54 (D16, ~3 µA) segura TMR em ~5 V; FAN_V fica viva e puxa **17 mA da bateria para sempre** (bateria de 7 Ah vazia em ~2 semanas) | temperatura, fuga do BAT54 a 85 °C | tirar D16 (sem ele TMR ≤ CHAVE/2 ≈ 8 V, VGS do AO3400 ok) e D15 → 1N4148W (C81598, básica, fuga de nA): 3,1–9,1 min nos extremos |
+| 2 | **Limites da ventoinha e do alerta dominados pelo offset do LM393**: o sensor dá só ~1 mV/°C perto de 100 °C e o LM393 tem até ±5 mV; em 200 placas, ligar de 95,7 a 105 °C e **alerta − ligar de −1 a +22 °C** (o alerta pode acender antes da ventoinha) | Monte Carlo | RV1 calibra só um comparador. Comparador de offset ≤ 1 mV ou um amplificador ×10 antes da escada; ou mais corrente no sensor |
+| 3 | **Mostrador de combustível depende da corrente de entrada do LM393**: 8 entradas pendem em COMB_F atrás de 220 kΩ (R62); com Ib > 40 nA o tanque cheio mostra ~170 Ω em vez de 190 (o LM393 pode ter até 250 nA) | Monte Carlo | R62 220k → 22k com C15 de 10 → 100 µF (mesma média de ~2 s) |
+| 4 | **Alerta de bateria preso à precisão do 78L05 (±4–5 %)**: limite baixo de 12,25 a 13,4 V, alto de 15,1 a 16,6 V | Monte Carlo | referência TL431A (0,5–1 %, SOT-23) no lugar do 5 V como referência dos comparadores |
+| 5 | **Load dump de 35 V (ISO 16750-2) estoura peças de 30 V**: Q23 AO3400 e Q8 AO3401A com 34 V (máx. 30); D3/D6/D7 BAT54 com 34 V reversos (máx. 30); pulso 2a (+50 V/2 Ω): 46 V nelas | transientes | Q23 → BSS138 (50 V, C40912); Q8 → P-MOS ≥ 40 V; BAT54 → 1N4148W (75 V, C81598 básica) |
+| 6 | **Resistores pequenos demais para sobretensão**: com 24 V (partida auxiliada, 60 s) R40/R41/R60 ~0,24 W (0805: 0,125 W) e R21–R24 3,3k 0603 0,17 W (0,1 W); no load dump 0,5 W e 0,36 W | transientes | R40/R41/R60 em 1206 ou 2512; R21–R24 → 10k ou 0805 |
+| 7 | **Farol acende na partida**: a partida dá 5–10 V de pico no estator e o detector liga com ~3,5–4 V | partida_iso | limiar mais alto (~12 V de pico) ou detectar pela frequência (bomba de carga) |
+| 8 | **Retorno do termômetro (NTC_RET) encostado no 12 V**: curto direto à massa pelo R42 0 Ω, ~200 A (queima a trilha ou o fusível principal) | fmea | PTC (como F1–F4) ou resistor de 10 Ω no lugar do R42 |
+| 9 | **Fio do mostrador (MOST_SIG) encostado no 12 V**: tanque vazio → 18 A pela escada; R80 com 9,5 W de pico (1206: 0,25 W) antes do F3 abrir; meio tanque: R80–R83 com 0,5 W por tempo indefinido (abaixo do disparo do PTC) | fmea | diodo série na saída do mostrador (só fecha para a massa) ou resistores em 2512 |
+| 10 | **Curto parcial de ~1 Ω no farol ou na ventoinha não desliga nada**: 16 A contínuos (abaixo do disparo de sobrecarga da BTS7008/7040), Tj 117 °C aos 30 s sem desligar; o fio de 1 mm² no chicote enrolado chega a ~148 °C (FLRY-B: 105 °C) — derrete a isolação antes de a chave se proteger. Com 1,5 Ω: 11,8 A, ~90 °C (ok); ACC e freio (0,75 mm²) com 1,5 Ω: 95–101 °C (no limite) | LTspice, curto longo + modelo térmico do fio | fio de 1,5 mm² no farol e na ventoinha (16 A no feixe → ~96 °C), ou comparador na corrente de diagnóstico (IS) que trava a saída acima de ~12 A |
+
+### O que passou
+
+- **Transientes**: 14,4 V normal ok; pulso 1 (−100 V/10 Ω): entradas do LM393 até −1,2 V, corrente limitada, aceitável.
+  PROFETs aguentam todos (grampo interno), TVS segura o load dump.
+- **Sem bateria (motor carregando direto pelo regulador)**: nenhum limite estourado; em marcha lenta a lógica reinicia
+  (5 V cai a 0,5 V) e o farol pisca; em giro médio e alto funciona, com a luz de alerta acesa parte do tempo (correto: tensão sem bateria).
+- **FMEA** (15 casos): fio do estator solto apaga o farol, sem aviso próprio; estator no 12 V acende o farol parado
+  (13 A pelo fio, ok); regulador desligado (80 V de pico no estator) ok; sensor de combustível aberto ou no 12 V mostra
+  vazio e acende a reserva (seguro); em curto mostra cheio (inerente ao sensor); NTC no 12 V liga a ventoinha e o alerta;
+  fios das lâmpadas de alerta e reserva em curto: 17–18 A até o PTC abrir (AO3400 aguenta 30 A pulsado);
+  seletor de farol ou CHAVE–AUX em curto: só muda a função.
+- **Temperatura**: PTCs a 85 °C (manutenção cai a 0,26 A): F3 a 74 %, F4 a 65 %, F1 23 %, F2 8 %; R40/R41 a 92 % da
+  potência a 85 °C (justo: mais um motivo para o item 6). Os outros 16 testes de comportamento passam com a fuga dos
+  BAT54 a 85 °C (só o pós-funcionamento falha, item 1).
+- **Monte Carlo** (200 placas: R 1 %, C 10 %, 78L05 ±4 %, offset e Ib do LM393, VGS(th) dos MOSFETs): setas 82–98
+  piscadas/min, ciclo 50 %; pós-funcionamento 2,8–7,5 min (especificação 2,5–8,5); vazio e reserva a 170 Ω sempre certos.
+- **Partida a frio (−20 °C, 14,4 V, LTspice)**: farol 28 A de pico, setas/freio 16–17 A, buzina 11 A; bateria 47 A de
+  pico com tudo junto: abaixo do disparo das chaves (BTS7008 ~77 A) e do fusível principal (25 A só por centenas de ms).
+- **Choque de 50 g** (meio seno de 11 ms, quase estático porque o 1º modo é ≫ 1/11 ms): 13 µm no andar de baixo
+  (963 Hz) e 17 µm no de cima (854 Hz), menos de 7 % do deslocamento admissível de Steinberg.
+- **Vibração pela ISO 16750-3** (veículo a combustão, além do perfil de moto elétrica): teste IV, carroceria
+  (2,8 g rms): pior peça a 12–13 % do admissível nos dois andares — ok. Teste I, montado no motor (18 g rms): 149–162 %
+  (J90/J91, o par de pinos entre andares) — **a caixa não pode ficar presa ao motor**; no quadro, sob o banco, está no
+  caso IV.
+- **ESD** (8 kV, 150 pF/330 Ω): todas as entradas do J2 passam por ≥ 2,2 kΩ ou por PTC antes de um semicondutor; só as
+  saídas de lâmpada (IND_ALERTA, RESERVA, MOST_SIG) chegam ao dreno de um AO3400 por um PTC: aceitável (energia ~5 mJ, quase
+  toda no 330 Ω), mas um capacitor de 10 nF/50 V em cada uma é barato se for refazer a placa.
+
+### Bateria invertida
+
+O SMBJ36A (D1, unidirecional) e o SS56 da buzina (D9, pelo diodo de corpo da chave) conduzem direto e abrem o fusível
+principal de 25 A. Corrente estimada ~250–300 A (bateria 15 mΩ + fios): o fusível precisa de ~500 A²s para fundir, e o
+SMBJ36A suporta ~40 A²s (100 A por 8,3 ms) — **o TVS provavelmente morre em curto** (falha segura: o fusível abre, mas a
+placa precisa de reparo). O LTspice não converge nesse caso, então a conta é analítica. Mitigação sem mudar a placa: o cabo da
+bateria entra pelo Mega-Fit de 2 vias (polarizado); o risco fica só na troca da bateria (terminais vermelho/preto).
+
+### Estoque (LCSC, 2026-12-10)
+
+O jlcsearch não traz mais o estoque das peças passivas básicas (só preço). Com estoque informado: PTC 13 484, AO3401A
+785 340, AO3400 876 487, 78L05 303 874, NE555 174 420, LM393 217 158, 2N7002 5,1 milhões, 3224W 3 119, BTS7008-2EPA 4 966,
+BTS7040-2EPA 2 381 — todos ≫ as 2 placas. Conferir o resto na tela do pedido.

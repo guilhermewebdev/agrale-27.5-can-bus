@@ -35,3 +35,4 @@ simulacao/ltspice/exemplos/*.log
 simulacao/ltspice/exemplos/*.raw
 simulacao/ltspice/exemplos/*.db
 chicote-montagem/guia-bancada.html
+simulacao/saida/

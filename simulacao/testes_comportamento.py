@@ -60,8 +60,9 @@ def valor(txt):
 MODELOS = """
 .model dbat54 D(IS=1e-7 RS=1 N=1.05 BV=30 IBV=1e-6 CJO=10p)
 .model dss56 D(IS=5e-6 RS=0.02 N=1.1 BV=60 CJO=300p)
+.model d4148 D(IS=2.5e-9 RS=0.6 N=1.9 BV=100 IBV=1e-7 CJO=2p)
 .model dz27 D(IS=1e-12 RS=2 N=1.2 BV=27 IBV=1e-3)
-.model dtvs D(IS=1e-12 RS=0.1 N=1.2 BV=40 IBV=1e-3)
+.model dtvs D(IS=1e-12 RS=1.7 N=1.2 BV=40 IBV=1e-3)   ; SMBJ36A: 40 V no início, 58,1 V com 10,3 A
 .model dcorpo D(IS=1e-12 RS=0.05 N=1.2)
 .model n2n7002 NMOS(LEVEL=1 VTO={vth7002} KP=0.25)
 .model nao3400 NMOS(LEVEL=1 VTO={vth3400} KP=15)
@@ -76,6 +77,9 @@ MODELOS = """
 * saída de coletor aberto: condutância de até 1/60 Ω quando inm > inp (transição suave de ~0,1 mV, sem degrau)
 Bctl c gnd V = 0.5 * (1 + tanh((V(inm,gnd) - V(inp,gnd) - {ofs393}) * 2e4)) * 0.5 * (1 + tanh((V(vcc,gnd) - 2.5) * 10))
 Bout out gnd I = V(out,gnd) * (V(c,gnd) / 60 + 1e-9)
+* corrente de polarização das entradas (PNP: sai do pino), só com o chip alimentado; 0 nos testes nominais
+Bib1 gnd inm I = {ib393} * 0.5 * (1 + tanh((V(vcc,gnd) - 2.5) * 10))
+Bib2 gnd inp I = {ib393} * 0.5 * (1 + tanh((V(vcc,gnd) - 2.5) * 10))
 .ends
 
 .subckt ne555 gnd trig out rst cv thr dis vcc
@@ -91,7 +95,7 @@ Rtrig trig gnd 1e9
 .ends
 
 .subckt l78l05 in gnd out
-Bv o gnd V = max(0, min(5.0, V(in,gnd) - 1.7))
+Bv o gnd V = max(0, min({v5}, V(in,gnd) - 1.7))
 Ro o out 0.5
 Rq in gnd 2k
 .ends
@@ -119,8 +123,8 @@ def placa(tab, variantes):
             linhas.append(f"C{ref} {p(pinos['1'])} {p(pinos['2'])} {valor(c['valor']) * f:g}")
         elif lib == "Device:Polyfuse":
             linhas.append(f"R{ref} {p(pinos['1'])} {p(pinos['2'])} 0.7")
-        elif lib in ("Device:D_Schottky", "Device:D_Zener", "Device:D_TVS"):
-            mod = {"BAT54": "dbat54", "SS56": "dss56", "MMSZ5254B": "dz27", "SMBJ36A": "dtvs"}[c["valor"]]
+        elif lib in ("Device:D_Schottky", "Device:D_Zener", "Device:D_TVS", "Device:D"):
+            mod = {"BAT54": "dbat54", "SS56": "dss56", "MMSZ5254B": "dz27", "SMBJ36A": "dtvs", "1N4148W": "d4148"}[c["valor"]]
             linhas.append(f"D{ref} {p(pinos['2'])} {p(pinos['1'])} {mod}")      # pino 1 = catodo
         elif lib.startswith("Transistor_FET:"):
             d, gt, s = p(pinos["3"]), p(pinos["1"]), p(pinos["2"])
@@ -177,20 +181,24 @@ class Cena:
     """Uma situação da moto: bateria, chave, comandos, motor, temperatura, combustível e o tempo de simulação."""
 
     def __init__(self, nome, t_fim, passo=None, vbat=12.6, chave=(), motor=(), temp=None, combustivel=150.0,
-                 comandos=None, variantes=None, params=None, estator_hz=60, estator_v=15.0):
+                 comandos=None, variantes=None, params=None, estator_hz=60, estator_v=15.0, tabela=None, bateria=None,
+                 extras=()):
         self.nome, self.t_fim, self.passo = nome, t_fim, passo or t_fim / 2000
         self.vbat = vbat if isinstance(vbat, list) else [(0, vbat), (1e5, vbat)]
         self.chave, self.motor, self.comandos = chave, motor, comandos or {}
         self.temp = temp if isinstance(temp, list) else [(0, temp if temp is not None else 60), (1e5, temp if temp is not None else 60)]
         self.combustivel, self.variantes = combustivel, variantes or {}
-        self.params = {"vth7002": 1.6, "vth3400": 1.05, "ofs393": 0.0, "ron": 0.01} | (params or {})
+        self.params = {"vth7002": 1.6, "vth3400": 1.05, "ofs393": 0.0, "ron": 0.01, "v5": 5.0, "ib393": 0.0} | (params or {})
+        # tabela: lista PCB alternativa (Monte Carlo); bateria: linhas no lugar de Vbat/Rbat; extras: falhas e geradores
+        self.tabela, self.bateria, self.extras = tabela, bateria, list(extras)
         self.estator_hz, self.estator_v = estator_hz, estator_v
 
     def netlist(self, vetores, saida):
         L = [f"* {self.nome}", ".param " + " ".join(f"{k}={v:g}" for k, v in self.params.items()), MODELOS]
-        L += placa(g.PCB, self.variantes)
-        L += [f"Vbat bat 0 {pwl(self.vbat)}", "Rbat bat n_BATp 0.02",
-              f"Vchave kchave 0 {pwl(degrau(*self.chave))}", "Schave n_AUX n_CHAVE kchave 0 swamb"]
+        L += placa(self.tabela or g.PCB, self.variantes)
+        L += self.bateria or [f"Vbat bat 0 {pwl(self.vbat)}", "Rbat bat n_BATp 0.02"]
+        L += self.extras
+        L += [f"Vchave kchave 0 {pwl(degrau(*self.chave))}", "Schave n_AUX n_CHAVE kchave 0 swamb"]
         # punhos: comum no ACC (o pisca-alerta, se houver, é alimentado pelo AUX)
         for rede, inter in self.comandos.items():
             orig = "n_AUX" if rede == "SW_ALERTA" else "n_ACC"
