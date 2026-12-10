@@ -49,7 +49,11 @@ def processar_placa(placa):
             print(f"Trilhas ({placa.titulo}): não roteadas —", e)
             gerar_pcb.gerar(placa)
             nota_rota = None
-        aprovado = nota_rota == (0, 0)
+        # aprovação pela DRC da placa final (sem erro grave, nenhum pad sem ligação, placa igual ao esquema): o placar do
+        # Freerouting conta violações que a limpeza pela DRC e o fechamento das ligações curtas resolvem depois
+        aprovado = nota_rota is not None
+        if nota_rota not in (None, (0, 0)):
+            print(f"  (Freerouting terminou com {nota_rota[0]} violações e {nota_rota[1]} sem rota; vale a DRC da placa final)")
         for andar in placa.andares():           # cada caixa tem duas placas empilhadas
             n_m, n_r = serigrafia.arrumar(andar.pcb)   # molduras fora dos furos, referências fora de pads e vias
             print(f"Serigrafia ({andar.titulo}): {n_m} molduras cortadas nos furos, {n_r} referências mudadas de lugar")
@@ -60,7 +64,7 @@ def processar_placa(placa):
                 ruins = [l for l in linhas_i if l.startswith("ATENÇÃO")]
                 print(f"Corrente ({andar.titulo}): " + ("OK" if ok_i else f"{len(ruins)} itens acima do limite") +
                       "".join(f"\n  {l}" for l in ruins))
-            if ok and nota_rota == (0, 0):
+            if ok and nota_rota is not None:
                 gerar_fabricacao.gerar(andar)
             aprovado = aprovado and ok
     return aprovado, saida.getvalue()

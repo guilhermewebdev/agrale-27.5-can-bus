@@ -304,7 +304,7 @@
      5
     ]
    ],
-   "bitola": 0.75,
+   "bitola": 1.0,
    "bitola_pinos": {
     "X_PAINEL2.2": 0.5,
     "X_PAINEL1.5": 0.5
@@ -403,7 +403,7 @@
      10
     ]
    ],
-   "bitola": 0.75
+   "bitola": 1.0
   },
   "CDI_CORTE": {
    "cor": "BKWH",
@@ -495,7 +495,10 @@
      11
     ]
    ],
-   "bitola": 1.0
+   "bitola": 1.5,
+   "bitola_pinos": {
+    "J1.11": 1.0
+   }
   },
   "ESTATOR_A": {
    "cor": "YE",
@@ -548,9 +551,10 @@
      2
     ]
    ],
-   "bitola": 1.0,
+   "bitola": 1.5,
    "bitola_pinos": {
-    "X_PAINEL1.3": 0.5
+    "X_PAINEL1.3": 0.5,
+    "J1.2": 1.0
    }
   },
   "FAROL_BAIXO": {
@@ -565,7 +569,10 @@
      1
     ]
    ],
-   "bitola": 1.0
+   "bitola": 1.5,
+   "bitola_pinos": {
+    "J1.1": 1.0
+   }
   },
   "GND": {
    "cor": "BK",
@@ -728,7 +735,7 @@
      9
     ]
    ],
-   "bitola": 0.75
+   "bitola": 1.0
   },
   "MOST_SIG": {
    "cor": "BNWH",

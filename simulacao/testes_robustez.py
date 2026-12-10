@@ -70,7 +70,7 @@ PARALELO = max(1, min(4, (os.cpu_count() or 2) - 1))
 
 
 # ------------------------------------------------------------------------------------------- limites máximos
-POT_R = {"0402": 0.063, "0603": 0.1, "0805": 0.125, "1206": 0.25}   # W contínuos (sobrecarga curta: 2,5× por até 2 s)
+POT_R = {"0402": 0.063, "0603": 0.1, "0805": 0.125, "1206": 0.25, "2010": 0.5}   # W contínuos (sobrecarga curta: 2,5× por até 2 s)
 
 
 def limites(tab=None):
@@ -83,12 +83,22 @@ def limites(tab=None):
             d, gt, s = p["3"], p["1"], p["2"]
             if "AO3401" in lib:
                 out += [(f"{ref} AO3401A VSD", (s, d), -1.2, 30), (f"{ref} AO3401A VGS", (gt, s), -12, 12)]
+            elif "Si2319" in lib:
+                out += [(f"{ref} SI2319CDS VSD", (s, d), -1.2, 40), (f"{ref} SI2319CDS VGS", (gt, s), -20, 20)]
+            elif "BSS138" in lib:
+                out += [(f"{ref} BSS138 VDS", (d, s), -1.2, 50), (f"{ref} BSS138 VGS", (gt, s), -20, 20)]
             elif "AO3400" in lib:
                 out += [(f"{ref} AO3400 VDS", (d, s), -1.2, 30), (f"{ref} AO3400 VGS", (gt, s), -12, 12)]
             else:
                 out += [(f"{ref} 2N7002 VDS", (d, s), -1.2, 60), (f"{ref} 2N7002 VGS", (gt, s), -20, 20)]
-        elif lib == "Device:D_Schottky":
-            out.append((f"{ref} {v} reversa", (p["1"], p["2"]), -1.0, 30 if v == "BAT54" else 60))
+        elif lib in ("Device:D_Schottky", "Device:D"):
+            out.append((f"{ref} {v} reversa", (p["1"], p["2"]), -1.0, {"BAT54": 30, "B5819W": 40, "1N4148W": 75}.get(v, 60)))
+        elif lib == "Comparator:LMV331":
+            out.append((f"{ref} LMV331 VCC", (p["5"], p["2"]), -0.3, 5.5))
+        elif lib == "Amplifier_Operational:MCP6001-OT":
+            out.append((f"{ref} TLV333 VCC", (p["5"], p["2"]), -0.3, 7))
+        elif lib == "Reference_Voltage:TL431DBZ":
+            out.append((f"{ref} TL431 K-A", (p["1"], p["3"]), -0.5, 36))
         elif lib == "Agrale:LM393":
             out.append((f"{ref} LM393 VCC", (p["8"], p["4"]), -0.3, 36))
             out += [(f"{ref} LM393 entrada {k}", (p[k], p["4"]), -0.3, 36) for k in ("2", "3", "5", "6")]
@@ -225,7 +235,7 @@ def transientes():
             vb = [(0, 12.6), (1.0, 12.6), (1.005, 4.5), (1.02, 4.5), (1.07, 6.5), (3.07, 6.5), (3.17, 12.6), (1e5, 13.8)]
             cmd = {"SW_SETA_E": [(0.3, 1e4)]}
             c = Cena(nome, t_fim, passo=passo, vbat=vb, chave=[(0.1, 1e4)], motor=[(1.0, 1e4)], temp=101, comandos=cmd,
-                     estator_hz=20)
+                     estator_hz=20, estator_v="bateria")
         elif nome.startswith("pulso"):
             c = cena_leve(nome, t_fim, passo, **kw)
         else:
@@ -358,17 +368,22 @@ def sortear(rng):
             c["valor"] = f"{valor(c['valor']) * 1e9 * (1 + rng.gauss(0, 0.10 / 3)):.6g}n"
         tab.append(c)
     params = {"v5": 5.0 * (1 + rng.uniform(-0.04, 0.04)), "ofs393": rng.gauss(0, 0.005 / 3),
-              "ib393": rng.uniform(5e-9, 100e-9), "vth3400": rng.uniform(0.65, 1.45), "vth7002": rng.uniform(1.0, 2.5)}
+              "ib393": rng.uniform(5e-9, 250e-9), "vth3400": rng.uniform(0.65, 1.45), "vth7002": rng.uniform(1.0, 2.5),
+              "vth138": rng.uniform(0.8, 1.5), "vref431": 2.495 * (1 + rng.gauss(0, 0.01 / 3))}
     return tab, params
 
 
 def limiares_bateria(tab, params):
-    """Limiares do alerta de bateria (V na CHAVE) pela conta: divisor R53/R54 contra as referências do 78L05."""
+    """Limiares do alerta de bateria (V na CHAVE) pela conta: divisor R53/R54 contra as referências (TL431 se houver)."""
     v = {c["ref"]: valor(c["valor"]) for c in tab if c["lib"] == "Device:R"}
     k = v["R54"] / (v["R53"] + v["R54"])
     rth = v["R53"] * v["R54"] / (v["R53"] + v["R54"])
-    tot = v["R55"] + v["R56"] + v["R57"]
-    hi, lo = params["v5"] * (v["R56"] + v["R57"]) / tot, params["v5"] * v["R57"] / tot
+    if any(c["lib"] == "Reference_Voltage:TL431DBZ" for c in tab):
+        hi = params["vref431"]
+        lo = hi * v["R57"] / (v["R56"] + v["R57"])
+    else:
+        tot = v["R55"] + v["R56"] + v["R57"]
+        hi, lo = params["v5"] * (v["R56"] + v["R57"]) / tot, params["v5"] * v["R57"] / tot
     dv = params["ib393"] * rth          # corrente de entrada do LM393 sobe o VB_F
     return (hi - dv + params["ofs393"]) / k, (lo - dv + params["ofs393"]) / k
 
@@ -438,6 +453,13 @@ def monte_carlo(n=200):
     especs = {"liga": (96, 100), "desliga": (91, 95), "alerta": (105.5, 110.5), "bat_alta": (15.5, 16.4),
               "bat_baixa": (12.5, 13.2), "seta_ppm": (80, 100), "seta_ciclo": (0.40, 0.60), "most_cheio": (184.3, 195.7),
               "most_meio": (80, 110), "most_vazio": (0, 5), "pos_min": (2.5, 8.5)}
+    # o RV1 calibra o ponto de ligar de cada placa; o que ele não corrige é a distância entre os três limites
+    especs |= {"alerta_liga": (8, 12), "histerese": (3.5, 6)}
+    for r in rs:
+        if r.get("alerta") is not None and r.get("liga") is not None:
+            r["alerta_liga"] = r["alerta"] - r["liga"]
+        if r.get("desliga") is not None and r.get("liga") is not None:
+            r["histerese"] = r["liga"] - r["desliga"]
     print(f"\n[Monte Carlo] {n} placas sorteadas em {res['segundos']} s")
     for k, (lo, hi) in especs.items():
         xs = [r[k] for r in rs if r.get(k) is not None]
@@ -492,9 +514,10 @@ def temperatura():
     res["ptc_85C"] = {k: f"{i:.2f} A de {hold85:.2f} A ({i / hold85:.0%})" for k, i in cargas.items()}
     for k, v in res["ptc_85C"].items():
         print(f"  PTC a 85 °C: {k}: {v}")
-    # R40/R41 (0805, 125 mW até 70 °C, zero a 155 °C)
-    p = 14.4 ** 2 / 2200            # cada um tem o FAN_V inteiro sobre ele (o sensor tem poucos ohms)
-    pmax85 = 0.125 * (155 - 85) / (155 - 70)
+    # R40/R41 (potência do pacote até 70 °C, zero a 155 °C)
+    r40 = next(c for c in g.PCB if c["ref"] == "R40")
+    p = 14.4 ** 2 / valor(r40["valor"])      # cada um tem o FAN_V inteiro sobre ele (o sensor tem poucos ohms)
+    pmax85 = POT_R[r40.get("pacote", "0603")] * (155 - 85) / (155 - 70)
     res["R40_R41_85C"] = f"{p * 1e3:.0f} mW de {pmax85 * 1e3:.0f} mW ({p / pmax85:.0%})"
     print(f"  R40/R41 a 85 °C: {res['R40_R41_85C']}")
     return res

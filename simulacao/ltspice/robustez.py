@@ -33,8 +33,9 @@ CENS = {
     "frio_baixo": dict(descricao="−20 °C, 14,4 V: farol baixo, ventoinha e ACC (lâmpadas frias)", vbat=14.4, tamb=-20,
                        tfim=0.6, tmotor=101),
 }
-for saida, r, bit in (("FAROL_BAIXO", 1.0, 1.0), ("FAROL_BAIXO", 1.5, 1.0), ("COOLER", 1.0, 1.0), ("COOLER", 1.5, 1.0),
-                      ("ACC", 1.5, 0.75), ("ACC", 2.5, 0.75), ("LUZ_FREIO", 1.5, 0.75)):
+# bitolas do chicote depois do critério CURTO_MOLE (chicote-montagem/bitolas.py, 2026-12-10)
+for saida, r, bit in (("FAROL_BAIXO", 1.0, 1.5), ("FAROL_BAIXO", 1.5, 1.5), ("COOLER", 1.0, 1.5), ("COOLER", 1.5, 1.5),
+                      ("ACC", 1.5, 1.0), ("ACC", 2.5, 1.0), ("LUZ_FREIO", 1.5, 1.0)):
     CENS[f"longo_{saida}_{r:g}"] = dict(descricao=f"Curto de {r:g} Ω em {saida} por 30 s (fio de {bit} mm²)",
                                         chaves=LIGA[saida], curto=(saida, 0.10, r), tfim=30.0, vbat=14.2, bitola=bit,
                                         tmotor=101)

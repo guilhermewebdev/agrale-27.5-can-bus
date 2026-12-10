@@ -61,12 +61,16 @@ MODELOS = """
 .model dbat54 D(IS=1e-7 RS=1 N=1.05 BV=30 IBV=1e-6 CJO=10p)
 .model dss56 D(IS=5e-6 RS=0.02 N=1.1 BV=60 CJO=300p)
 .model d4148 D(IS=2.5e-9 RS=0.6 N=1.9 BV=100 IBV=1e-7 CJO=2p)
+.model db5819 D(IS=3e-6 RS=0.05 N=1.05 BV=45 IBV=1e-3 CJO=100p)
+.model dz8v2 D(IS=1e-12 RS=15 N=1.2 BV=8.2 IBV=1e-5)
 .model dz27 D(IS=1e-12 RS=2 N=1.2 BV=27 IBV=1e-3)
 .model dtvs D(IS=1e-12 RS=1.7 N=1.2 BV=40 IBV=1e-3)   ; SMBJ36A: 40 V no início, 58,1 V com 10,3 A
 .model dcorpo D(IS=1e-12 RS=0.05 N=1.2)
 .model n2n7002 NMOS(LEVEL=1 VTO={vth7002} KP=0.25)
 .model nao3400 NMOS(LEVEL=1 VTO={vth3400} KP=15)
 .model pao3401 PMOS(LEVEL=1 VTO=-0.9 KP=8)
+.model psi2319 PMOS(LEVEL=1 VTO=-1.6 KP=6)
+.model nbss138 NMOS(LEVEL=1 VTO={vth138} KP=0.5)
 .model swprofet SW(VT=1.4 VH=0.05 RON={ron} ROFF=1e8)
 .model swcmp SW(VT=0.5 VH=0.01 RON=60 ROFF=1e9)
 .model sw555 SW(VT=0.5 VH=0.1666667 RON=10 ROFF=1e9)
@@ -92,6 +96,23 @@ Sout out gnd q gnd sw555
 Sor out gnd p gnd swrst
 Rcv cv gnd 10k
 Rtrig trig gnd 1e9
+.ends
+
+.subckt opamp out inp inm vcc gnd
+* amplificador rail-to-rail (TLV333): ganho ~1e5 no meio (tanh, sem cantos), polo de ~350 Hz, saída de 0 ao VCC com ~50 Ω
+Ba a gnd V = V(vcc,gnd) * 0.5 * (1 + tanh(4e4 * (V(inp,gnd) - V(inm,gnd))))
+Ra a b 1k
+Ca b gnd 450n
+Eo o gnd b gnd 1
+Ro o out 50
+Co out gnd 100p
+.ends
+
+.subckt tl431 k a ref
+* referência em paralelo: puxa corrente de K para A quando REF passa de {vref431}
+Bk k a I = 1e-5 + max(0, V(ref,a) - {vref431}) * 20
+Rref ref a 1e9
+Ck k a 1n
 .ends
 
 .subckt l78l05 in gnd out
@@ -124,14 +145,15 @@ def placa(tab, variantes):
         elif lib == "Device:Polyfuse":
             linhas.append(f"R{ref} {p(pinos['1'])} {p(pinos['2'])} 0.7")
         elif lib in ("Device:D_Schottky", "Device:D_Zener", "Device:D_TVS", "Device:D"):
-            mod = {"BAT54": "dbat54", "SS56": "dss56", "MMSZ5254B": "dz27", "SMBJ36A": "dtvs", "1N4148W": "d4148"}[c["valor"]]
+            mod = {"BAT54": "dbat54", "SS56": "dss56", "MMSZ5254B": "dz27", "SMBJ36A": "dtvs", "1N4148W": "d4148",
+                   "B5819W": "db5819", "BZT52C8V2": "dz8v2"}[c["valor"]]
             linhas.append(f"D{ref} {p(pinos['2'])} {p(pinos['1'])} {mod}")      # pino 1 = catodo
         elif lib.startswith("Transistor_FET:"):
             d, gt, s = p(pinos["3"]), p(pinos["1"]), p(pinos["2"])
-            if "AO3401" in lib:
-                linhas += [f"M{ref} {d} {gt} {s} {s} pao3401", f"D{ref}c {d} {s} dcorpo"]
+            if "AO3401" in lib or "Si2319" in lib:
+                linhas += [f"M{ref} {d} {gt} {s} {s} {'pao3401' if 'AO3401' in lib else 'psi2319'}", f"D{ref}c {d} {s} dcorpo"]
             else:
-                mod = "nao3400" if "AO3400" in lib else "n2n7002"
+                mod = "nao3400" if "AO3400" in lib else "nbss138" if "BSS138" in lib else "n2n7002"
                 linhas += [f"M{ref} {d} {gt} {s} {s} {mod}", f"D{ref}c {s} {d} dcorpo"]
         elif lib == "Device:R_Potentiometer_Trim":
             tot, pos = valor(c["valor"]), variantes.get(ref, 0.5)
@@ -140,6 +162,12 @@ def placa(tab, variantes):
         elif lib == "Agrale:LM393":
             linhas += [f"X{ref}a {p(pinos['1'])} {p(pinos['2'])} {p(pinos['3'])} {p(pinos['8'])} 0 lm393h",
                        f"X{ref}b {p(pinos['7'])} {p(pinos['6'])} {p(pinos['5'])} {p(pinos['8'])} 0 lm393h"]
+        elif lib == "Comparator:LMV331":        # mesma saída de coletor aberto do LM393
+            linhas.append(f"X{ref} {p(pinos['4'])} {p(pinos['3'])} {p(pinos['1'])} {p(pinos['5'])} 0 lm393h")
+        elif lib == "Amplifier_Operational:MCP6001-OT":
+            linhas.append(f"X{ref} {p(pinos['1'])} {p(pinos['3'])} {p(pinos['4'])} {p(pinos['5'])} 0 opamp")
+        elif lib == "Reference_Voltage:TL431DBZ":
+            linhas.append(f"X{ref} {p(pinos['1'])} {p(pinos['3'])} {p(pinos['2'])} tl431")
         elif lib == "Timer:NE555D":
             ordem = [pinos[k] for k in ("1", "2", "3", "4", "5", "6", "7", "8")]
             linhas.append(f"X{ref} " + " ".join(p(x) for x in ordem) + " ne555")
@@ -188,10 +216,15 @@ class Cena:
         self.chave, self.motor, self.comandos = chave, motor, comandos or {}
         self.temp = temp if isinstance(temp, list) else [(0, temp if temp is not None else 60), (1e5, temp if temp is not None else 60)]
         self.combustivel, self.variantes = combustivel, variantes or {}
-        self.params = {"vth7002": 1.6, "vth3400": 1.05, "ofs393": 0.0, "ron": 0.01, "v5": 5.0, "ib393": 0.0} | (params or {})
+        self.params = {"vth7002": 1.6, "vth3400": 1.05, "ofs393": 0.0, "ron": 0.01, "v5": 5.0, "ib393": 0.0,
+                       "vth138": 1.2, "vref431": 2.495} | (params or {})
         # tabela: lista PCB alternativa (Monte Carlo); bateria: linhas no lugar de Vbat/Rbat; extras: falhas e geradores
         self.tabela, self.bateria, self.extras = tabela, bateria, list(extras)
         self.estator_hz, self.estator_v = estator_hz, estator_v
+
+    def _teto(self):
+        """Pico da fase do estator: fixo, ou "bateria" = o retificador segura a fase na bateria + 0,7 V (até 15 V)."""
+        return "min(15, V(n_BATp) + 0.7)" if self.estator_v == "bateria" else f"{self.estator_v:g}"
 
     def netlist(self, vetores, saida):
         L = [f"* {self.nome}", ".param " + " ".join(f"{k}={v:g}" for k, v in self.params.items()), MODELOS]
@@ -215,7 +248,7 @@ class Cena:
               f"Rcomb n_COMB_SENS n_COMB_RET {max(self.combustivel, 1e-3):g}"]
         # estator: fase com o regulador shunt (−0,7 a 15 V) só com o motor girando
         L += [f"Vmotor kmotor 0 {pwl(degrau(*self.motor))}",
-              f"Best est 0 V = V(kmotor) * max(-0.7, min({self.estator_v:g}, 40 * sin(2 * 3.14159265 * {self.estator_hz:g} * time)))",
+              f"Best est 0 V = V(kmotor) * max(-0.7, min({self._teto()}, 40 * sin(2 * 3.14159265 * {self.estator_hz:g} * time)))",
               "Rest est n_ESTATOR_A 1"]
         L += [".options method=gear reltol=1e-3 abstol=1e-9 itl4=200",
               f".tran {self.passo:g} {self.t_fim:g} 0 {self.passo:g} uic",
@@ -348,12 +381,17 @@ def t_chave_motor_parado():
 
 
 @teste("farol_com_motor", "Motor girando: farol baixo acende em até 0,5 s; o seletor troca para o alto (baixo apaga) e volta; "
-       "o motor morre e o farol apaga em até 1 s; de 10 a 16 V e de 40 a 300 Hz no estator")
+       "o motor morre e o farol apaga em até 1 s; de 11,5 a 16 V e de 40 a 300 Hz no estator (fase até a bateria + 0,7 V, "
+       "no máximo 15 V); na partida (bateria a 9,5 V, fase até 10,2 V, 20 Hz) o farol fica apagado")
 def t_farol():
     res = []
-    for vb, hz in ((10.0, 40), (12.6, 60), (14.4, 300), (16.0, 100)):
+    c = Cena("farol na partida", 3, passo=1e-3, vbat=9.5, chave=[(0.1, 3)], motor=[(1.0, 3)], estator_hz=20, estator_v=10.2)
+    t, y = simular(c, [v_in("baixo")])
+    todos_em(t, y[v_in("baixo")], 0.3, 3, 0, "farol baixo na partida")
+    res.append("partida: apagado")
+    for vb, hz in ((11.5, 40), (12.6, 60), (14.4, 300), (16.0, 100)):
         c = Cena(f"farol {vb} V {hz} Hz", 6, passo=min(2e-4, 0.05 / hz), vbat=vb, chave=[(0.1, 6)], motor=[(1.0, 4.5)],
-                 comandos={"SEL_ALTO": [(2.5, 3.5)]}, estator_hz=hz)
+                 comandos={"SEL_ALTO": [(2.5, 3.5)]}, estator_hz=hz, estator_v=min(15.0, vb + 0.7))
         t, y = simular(c, [v_in("baixo"), v_in("alto")])
         vb_, va = y[v_in("baixo")], y[v_in("alto")]
         todos_em(t, vb_, 0.3, 0.99, 0, "farol baixo antes da partida")
@@ -529,12 +567,12 @@ def pos_funcionamento(temp, variantes=None, params=None, t_chave=900, t_depois=7
 
 
 @teste("pos_funcionamento", "Depois de desligar a chave quente (101 °C): a ventoinha segue ligada e para no fim do tempo, entre "
-       "2,5 e 8,5 min nos extremos (limiar do AO3400 de 0,65 a 1,45 V; capacitor de 60 a 100 % do nominal) e 3,5–6 min no "
+       "2,5 e 8,5 min nos extremos (limiar do BSS138 de 0,8 a 1,5 V; capacitor de 60 a 100 % do nominal) e 3,5–6 min no "
        "típico; ACC e alerta apagados no intervalo; depois, FAN_V morta e consumo < 5 µA")
 def t_pos():
     res = []
-    for vth, fc, lim in ((1.05, 0.8, (3.5, 6)), (0.65, 1.0, (2.5, 8.5)), (1.45, 0.6, (2.5, 8.5))):
-        c, t, y = pos_funcionamento(101, variantes={"C21": fc}, params={"vth3400": vth})
+    for vth, fc, lim in ((1.2, 0.8, (3.5, 6)), (0.8, 1.0, (2.5, 8.5)), (1.5, 0.6, (2.5, 8.5))):
+        c, t, y = pos_funcionamento(101, variantes={"C21": fc}, params={"vth138": vth})
         fan = y[v_in("ventoinha")]
         todos_em(t, fan, 905, 905 + 140, 1, "ventoinha logo depois de desligar a chave")
         todos_em(t, y[v_in("acc")], 902, 1600, 0, "ACC depois de desligar a chave")
@@ -564,8 +602,8 @@ def t_pos_aquece():
     conferir(cai, "ventoinha não desligou ao esfriar")
     tl, td = temp_em(c, sobe[0]), temp_em(c, cai[0])
     conferir(abs(tl - 98) <= 2 and abs(td - 93) <= 2.5, f"depois da chave liga a {tl:.1f} °C e desliga a {td:.1f} °C")
-    for vth, fc in ((1.05, 0.8), (0.65, 1.0), (1.45, 0.6)):
-        c2, t2, y2 = pos_funcionamento(70, variantes={"C21": fc}, params={"vth3400": vth})
+    for vth, fc in ((1.2, 0.8), (0.8, 1.0), (1.5, 0.6)):
+        c2, t2, y2 = pos_funcionamento(70, variantes={"C21": fc}, params={"vth138": vth})
         todos_em(t2, y2[v_in("ventoinha")], 902, c2.t_fim, 0, f"ventoinha fria até o fim do intervalo (limiar {vth} V, C21 × {fc})")
     return f"liga a {tl:.1f} °C, desliga a {td:.1f} °C depois da chave; fria: não liga"
 

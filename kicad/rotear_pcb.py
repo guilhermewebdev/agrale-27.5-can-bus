@@ -344,6 +344,9 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         if v.Type() == pcbnew.PCB_VIA_T and v.GetWidth(pcbnew.F_Cu) - v.GetDrillValue() < pcbnew.FromMM(0.2):
             v.SetDrill(v.GetWidth(pcbnew.F_Cu) // 2)
     remover_pontas_soltas(board)
+    curtas = fechar_curtas(board)
+    if curtas and not teste:
+        print(f"  ligações curtas fechadas ({P.titulo}): " + "; ".join(curtas))
     for z in faixas:
         board.Remove(z)
     reforco_cobre(board, P)
@@ -364,6 +367,112 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
           + (f"; sem rota: {_sem_rota(log, plano)}, violações: {m[-1][1]}" if m else ""))
     return melhor[0]
 
+
+
+def fechar_curtas(board, max_mm=6.0, folga_mm=0.25):
+    """Pedaço de rede que o Freerouting deixou separado (pad, trilha ou via sem caminho até o resto da rede) a poucos mm
+    de uma trilha ou pad dela, na mesma face: trecho reto até lá, se não encostar em cobre de outra rede (2026-12-10:
+    o C1.1 ficou a 1,5 mm da trilha de BAT+ e era a única ligação sem rota). Devolve os textos para o relatório."""
+    FM, mm = pcbnew.FromMM, pcbnew.ToMM
+    caras = (pcbnew.F_Cu, pcbnew.B_Cu)
+
+    def forma(obj, lay, folga=0):
+        sp = pcbnew.SHAPE_POLY_SET()
+        obj.TransformShapeToPolygon(sp, lay, int(folga), FM(0.005), pcbnew.ERROR_INSIDE)
+        return sp
+
+    def tocam(a, b):
+        """As duas formas se tocam? (formas vazias: não)"""
+        if not a.OutlineCount() or not b.OutlineCount() or not a.BBox().Intersects(b.BBox()):
+            return False
+        return any(a.Collide(b.Outline(k), 0) for k in range(b.OutlineCount()))
+    por_rede = {}
+    for fp in board.GetFootprints():
+        for pd in fp.Pads():
+            if pd.GetNetCode() > 0:
+                por_rede.setdefault(pd.GetNetCode(), []).append(pd)
+    for t in board.GetTracks():
+        if t.GetNetCode() > 0:
+            por_rede.setdefault(t.GetNetCode(), []).append(t)
+    feitos = []
+    for nc, objs in por_rede.items():
+        if len(objs) < 2:
+            continue
+        formas = {(i, lay): forma(o, lay) for i, o in enumerate(objs) for lay in caras if o.IsOnLayer(lay)}
+        pai = list(range(len(objs)))
+
+        def raiz(a):
+            while pai[a] != a:
+                pai[a] = pai[pai[a]]
+                a = pai[a]
+            return a
+        chaves = list(formas)
+        for a in range(len(chaves)):
+            for b in range(a + 1, len(chaves)):
+                (i, la), (j, lb) = chaves[a], chaves[b]
+                if la == lb and raiz(i) != raiz(j) and tocam(formas[chaves[a]], formas[chaves[b]]):
+                    pai[raiz(i)] = raiz(j)
+        grupos = {}
+        for i in range(len(objs)):
+            grupos.setdefault(raiz(i), []).append(i)
+        if len(grupos) < 2:
+            continue
+        if os.environ.get("DEPURAR_CURTAS"):
+            print("  [curtas]", board.FindNet(nc).GetNetname(), [len(g) for g in grupos.values()])
+        principal = max(grupos.values(), key=lambda g: sum(1 for i in g if isinstance(objs[i], pcbnew.PAD)) * 1000 + len(g))
+        for g in grupos.values():
+            if g is principal:
+                continue
+            melhor = None
+            for i in g:
+                o = objs[i]
+                pontos = [o.GetPosition()] if not isinstance(o, pcbnew.PCB_TRACK) or o.Type() == pcbnew.PCB_VIA_T else [o.GetStart(), o.GetEnd()]
+                for lay in caras:
+                    if not o.IsOnLayer(lay):
+                        continue
+                    for j in principal:
+                        q = objs[j]
+                        if not q.IsOnLayer(lay):
+                            continue
+                        for p in pontos:
+                            if isinstance(q, pcbnew.PCB_TRACK) and q.Type() != pcbnew.PCB_VIA_T:
+                                a_, b_ = q.GetStart(), q.GetEnd()
+                                dx, dy = b_.x - a_.x, b_.y - a_.y
+                                L2 = dx * dx + dy * dy
+                                u = 0 if not L2 else max(0.0, min(1.0, ((p.x - a_.x) * dx + (p.y - a_.y) * dy) / L2))
+                                alvo = pcbnew.VECTOR2I(int(a_.x + u * dx), int(a_.y + u * dy))
+                            else:
+                                alvo = q.GetPosition()
+                            d = (alvo - p).EuclideanNorm()
+                            if d <= FM(max_mm) and (melhor is None or d < melhor[0]):
+                                melhor = (d, p, alvo, lay)
+            if melhor is None:
+                continue
+            d, p, alvo, lay = melhor
+            for w in (1.0, 0.75, 0.5, 0.35):
+                tr = pcbnew.PCB_TRACK(board)
+                tr.SetStart(p); tr.SetEnd(alvo); tr.SetWidth(FM(w)); tr.SetLayer(lay); tr.SetNetCode(nc)
+                faixa = forma(tr, lay, FM(folga_mm))
+                bate = False
+                for fp in board.GetFootprints():
+                    for pd in fp.Pads():
+                        if pd.GetNetCode() != nc and pd.IsOnLayer(lay) and pd.GetBoundingBox().Intersects(faixa.BBox()) \
+                                and tocam(faixa, forma(pd, lay)):
+                            bate = True
+                            break
+                    if bate:
+                        break
+                for t in board.GetTracks() if not bate else ():
+                    if t.GetNetCode() != nc and t.IsOnLayer(lay) and t.GetBoundingBox().Intersects(faixa.BBox()) \
+                            and tocam(faixa, forma(t, lay)):
+                        bate = True
+                        break
+                if not bate:
+                    board.Add(tr)
+                    feitos.append(f"{board.FindNet(nc).GetNetname().split('/')[-1]} ({mm(p.x):.1f}, {mm(p.y):.1f}) "
+                                  f"{mm(d):.1f} mm × {w:g} mm")
+                    break
+    return feitos
 
 
 def gotas(board):

@@ -411,12 +411,13 @@ r("R19", "15k", "CHAVE", "ACC_IN")          # ACC: posição, lanterna, placa, p
 # limpeza dos contatos dos punhos (~4 mA) e entrada definida com o contato aberto
 for ref, net in (("R20", "SEL_ALTO"), ("R21", "SW_SETA_E"), ("R22", "SW_SETA_D"), ("R23", "SW_BUZINA"), ("R24", "FREIO_D"),
                  ("R25", "SW_ALERTA")):
-    r(ref, "3.3k", net, "GND")
+    r(ref, "3.3k", net, "GND", pacote="1206")   # 24 V por 60 s (partida auxiliada): 0,17 W (0603 só 0,1 W; robustez 2026-12-10)
 # ---------------------------------------------------------------- 5 V da lógica (comparadores, pisca, portas)
 # chave ou pisca-alerta (este funciona com a chave desligada, alimentado pelo AUX no punho)
-comp("D2", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "CHAVE"})
-comp("D3", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "SW_ALERTA"})
-comp("D14", "Device:D_Schottky", "BAT54", 0, 0, {"1": "VLOG", "2": "FAN_V"})   # pós-funcionamento da ventoinha
+# B5819W (40 V): o BAT54 (30 V) levava ~34 V reversos no load dump de 35 V (robustez, 2026-12-10)
+comp("D2", "Device:D_Schottky", "B5819W", 0, 0, {"1": "VLOG", "2": "CHAVE"})
+comp("D3", "Device:D_Schottky", "B5819W", 0, 0, {"1": "VLOG", "2": "SW_ALERTA"})
+comp("D14", "Device:D_Schottky", "B5819W", 0, 0, {"1": "VLOG", "2": "FAN_V"})   # pós-funcionamento da ventoinha
 r("R28", "330", "VLOG", "VLOG_F")           # divide a dissipação com o regulador (~10 mA) e segura picos com C5
 comp("C5", "Device:C", "1µF 50V", 0, 0, {"1": "VLOG_F", "2": "GND"})
 comp("D4", "Device:D_Zener", "MMSZ5254B", 0, 0, {"1": "VLOG_F", "2": "GND"})   # 27 V: o 78L05 aguenta 30 V; picos acima vão para R28
@@ -436,7 +437,7 @@ comp("C7", "Device:C", "1µF", 0, 0, {"1": "PISCA_C", "2": "GND"})
 comp("C8", "Device:C", "10nF", 0, 0, {"1": "PISCA_CV", "2": "GND"})
 comp("C9", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 for ref, net in (("D5", "SW_SETA_E"), ("D6", "SW_SETA_D"), ("D7", "SW_ALERTA")):
-    comp(ref, "Device:D_Schottky", "BAT54", 0, 0, {"1": "PISCA_EN", "2": net})
+    comp(ref, "Device:D", "1N4148W", 0, 0, {"1": "PISCA_EN", "2": net})   # 75 V (BAT54: 30 V, estourava no load dump)
 r("R32", "22k", "PISCA_EN", "PISCA_RST")    # 12–14,4 V -> 3,8–4,5 V no RESET
 r("R33", "10k", "PISCA_RST", "GND")
 comp("D8", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+5V", "2": "PISCA_RST"})   # grampo
@@ -450,20 +451,32 @@ comp("Q4", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "PISCA_N", "2": "GND",
 # 2026-12-10: liga a 98 °C, desliga a 93 °C, alerta a 108 °C (como os interruptores térmicos de moto; tampa
 # pressurizada ferve ~120 °C). RV1 é a CALIBRAÇÃO do sensor: está no topo da escada, então mexe nos três limites juntos
 # (±25 % da resistência do sensor: ponto de ligar de ~89 a ~106 °C, ~1,5 °C por volta das 11).
-r("R40", "2.2k", "FAN_V", "NTC", pacote="0805")       # ~94 mW cada a 14,4 V (0805: 125 mW, basic)
-r("R41", "2.2k", "FAN_V", "NTC", pacote="0805")
-r("R42", "0Ω", "NTC_RET", "GND")             # retorno próprio do sensor, ligado ao GND só aqui
+# 2026-12-10 (robustez): o sinal do sensor (~1 mV/°C perto de 100 °C) era da ordem do offset do LM393 (até ±5 mV): de
+# placa para placa o ponto de ligar ia de 96 a 105 °C e o alerta podia acender antes da ventoinha. Agora U14 (TLV333,
+# deriva zero, offset ~2 µV) amplifica 21× a tensão do sensor medida contra o próprio retorno (NTC_RET), e a corrente
+# caiu à metade (4,7k || 4,7k): menos calor nos resistores, sinal 10× maior nos comparadores.
+r("R40", "4.7k", "FAN_V", "NTC", pacote="1206")       # ~44 mW cada a 14,4 V, 0,26 W no load dump de 35 V (1206: 0,25 W)
+r("R41", "4.7k", "FAN_V", "NTC", pacote="1206")
+# retorno do sensor pelo PTC: com o fio do retorno encostado no 12 V o R42 de 0 Ω virava um curto de ~200 A à massa.
+# A queda no PTC (< 1 Ω) não entra na medida: o amplificador mede contra o NTC_RET
+comp("F5", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "NTC_RET", "2": "GND"})
 r("R43", "10k", "NTC", "NTC_F")
 comp("C10", "Device:C", "100nF", 0, 0, {"1": "NTC_F", "2": "GND"})
+# NTC_A = 21 × (NTC_F − NTC_RET) + NTC_RET = 21 × (queda no sensor) + (queda no PTC)
+comp("U14", "Amplifier_Operational:MCP6001-OT", "TLV333", 0, 0, {"1": "NTC_A", "2": "GND", "3": "NTC_F", "4": "NTC_G", "5": "+5V"})
+r("R106", "20k", "NTC_A", "NTC_G")
+r("R107", "1k", "NTC_G", "NTC_RET")
+comp("C23", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 # escada: FAN_V -R44- RV1 (reostato) - VTH_L -R45- VWARN -R52- GND. Meio do RV1: liga 98,5 °C, desliga 93 °C, alerta 108,6 °C
+# (R45/R52 10× os de antes: o sinal amplificado é ~9,8× maior)
 r("R44", "56k", "FAN_V", "TRIM_A")
 comp("RV1", "Device:R_Potentiometer_Trim", "50k multivoltas (3224W SMD)", 0, 0, {"1": "TRIM_A", "2": "VTH_L", "3": "VTH_L"})
-r("R45", "51", "VTH_L", "VWARN")
-r("R52", "120", "VWARN", "GND")
+r("R45", "510", "VTH_L", "VWARN")
+r("R52", "1.2k", "VWARN", "GND")
 # histerese só no limite da ventoinha: R97 isola VTH da escada (e casa com R43 a corrente de polarização do LM393);
-# ligada, FAN_IN (~4,9 V, do 5 V por R18) por R46 sobe VTH ~4,9 mV: desliga ~4,5 °C abaixo. O alerta não se mexe.
+# ligada, FAN_IN (~4,9 V, do 5 V por R18) por R46 sobe VTH ~49 mV: desliga ~4,5 °C abaixo. O alerta não se mexe.
 r("R97", "10k", "VTH_L", "VTH")
-r("R46", "10M", "FAN_IN", "VTH")
+r("R46", "1M", "FAN_IN", "VTH")
 # partida: VTH sobe em ~10 ms (R97/C22) e NTC_F em ~1 ms (R43/C10): ao ligar a chave a placa começa lendo "frio" e a
 # histerese não prende a ventoinha ligada entre 93 e 98 °C (achado pelos testes de comportamento, 2026-12-10)
 comp("C22", "Device:C", "1µF", 0, 0, {"1": "VTH", "2": "GND"})
@@ -471,7 +484,7 @@ comp("C22", "Device:C", "1µF", 0, 0, {"1": "VTH", "2": "GND"})
 # solta SENS_AB -> Q24 encosta NTC_F no terra (~3 mV, abaixo dos limites de ~20–30 mV): a ventoinha liga e a luz de
 # alerta acende (U8A). Antes a própria saída do U7B puxava NTC_F por R43, mas sobravam ≥ 80 mV (V_OL do LM393 e
 # o divisor R43/saída) e a ventoinha não ligava (achado pelos testes de comportamento, 2026-12-10)
-lm393("U7", ("FAN_IN", "NTC_F", "VTH"), ("SENS_AB", "VOPEN", "NTC_DIV"), "C11")
+lm393("U7", ("FAN_IN", "NTC_A", "VTH"), ("SENS_AB", "VOPEN", "NTC_DIV"), "C11")
 r("R104", "100k", "+5V", "SENS_AB")
 comp("Q24", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "SENS_AB", "2": "GND", "3": "NTC_F"})
 r("R47", "47k", "NTC", "NTC_DIV")
@@ -483,32 +496,39 @@ r("R50", "10k", "VOPEN", "GND")
 # ventoinha e o 5 V da lógica (D14) continuam vivos; a ventoinha gira se passar de 98 °C (o calor parado sobe a
 # temperatura logo depois de desligar) e para a 93 °C ou no fim do tempo. Luz de alerta, mostrador e reserva não acendem
 # (são alimentados pelo ACC, que segue a chave). Temporizador: C21 carrega pela CHAVE (D15/R102, divisor ½: Vgs ≤ 15 V)
-# e descarrega por R103 (τ ≈ 130–220 s com o C21 real); D16 limita TMR no 5 V (AO3400: gate até ±12 V; e o ponto de
-# partida não depende da bateria); Q23 (AO3400, limiar 0,65–1,45 V: o 2N7002, de 1,0 a 2,5 V, dava de 1,6 a 8 min)
-# segura Q22 ligado até TMR cair abaixo do limiar: ~2,8 a ~7,5 min nos extremos, ~4,5 min típico.
+# e descarrega por R103 (τ ≈ 130–220 s com o C21 real); Q23 (BSS138, 50 V, limiar 0,8–1,5 V: o 2N7002, de 1,0 a 2,5 V,
+# dava de 1,6 a 8 min) segura Q22 ligado até TMR cair abaixo do limiar.
+# 2026-12-10 (robustez): sem o D16 (BAT54 do TMR ao 5 V): a 85 °C a fuga dele segurava TMR em ~5 V e FAN_V nunca
+# morria (17 mA da bateria para sempre). TMR vai até CHAVE/2 (≤ 17,5 V no load dump; BSS138: VGS ±20 V). D13/D15 em
+# 1N4148W (75 V, fuga de nA: o BAT54 tinha 30 V e µA a quente). Q23 de AO3400 (30 V) para BSS138: levava 34 V.
 # Depois: Q22 desligado, consumo < 1 µA. R105 (0 Ω) é o jumper: tirar desliga o pós-funcionamento.
-comp("D13", "Device:D_Schottky", "BAT54", 0, 0, {"1": "FAN_V", "2": "CHAVE"})
+comp("D13", "Device:D", "1N4148W", 0, 0, {"1": "FAN_V", "2": "CHAVE"})
 comp("Q22", "Transistor_FET:AO3401A", "AO3401A", 0, 0, {"1": "POS_G", "2": "AUX", "3": "POS_D"})
 r("R105", "0Ω", "POS_D", "FAN_V")
-r("R98", "47k", "AUX", "POS_G")             # Vgs = −0,32 × AUX: −9 V no pior transiente (AO3401A: ±12 V)
+r("R98", "27k", "AUX", "POS_G")             # Vgs = −0,21 × AUX: −10,6 V no pulso 2a de 50 V (AO3401A: ±12 V); −1,9 V a 9 V
 r("R99", "100k", "POS_G", "TMR_D")
-comp("Q23", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "TMR", "2": "GND", "3": "TMR_D"})
-comp("D16", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+5V", "2": "TMR"})
-comp("D15", "Device:D_Schottky", "BAT54", 0, 0, {"1": "TMR_C", "2": "CHAVE"})
+comp("Q23", "Transistor_FET:BSS138", "BSS138", 0, 0, {"1": "TMR", "2": "GND", "3": "TMR_D"})
+comp("D15", "Device:D", "1N4148W", 0, 0, {"1": "TMR_C", "2": "CHAVE"})
 r("R102", "10M", "TMR_C", "TMR")
 r("R103", "10M", "TMR", "GND")
 comp("C21", "Device:C", "22µF 25V", 0, 0, {"1": "TMR", "2": "GND"})
+# realimentação positiva: quando Q22 começa a desligar, FAN_V cai e puxa TMR junto (~4 % do degrau), e o fim é
+# um corte seco. Sem ele (BSS138, ganho menor que o AO3400) FAN_V descia em ~10 s e o 5 V passava pela faixa de
+# 1,4–2,5 V em que a entrada da ventoinha fica indefinida (testes de comportamento, 2026-12-10)
+comp("C26", "Device:C", "1µF 50V", 0, 0, {"1": "FAN_V", "2": "TMR_FB"})
+r("R113", "1k", "TMR_FB", "TMR")             # limita o pico de carga do C26 ao ligar a chave e nos pulsos (era > 10 A no D13/R105)
 # ---------------------------------------------------------------- luz de alerta: bateria fora da faixa ou motor quente
 # U8B: bateria abaixo de ~12,9 V (não carrega; acende também com a chave ligada e o motor parado = teste da lâmpada)
 # U9A: acima de ~15,9 V (regulador em curto). Média de ~8 s (R53/R54/C14): quedas da marcha lenta não acendem.
-# Referência pelo 78L05 (±4 %).
-lm393("U8", ("FAULT_N", "VWARN", "NTC_F"), ("FAULT_N", "VREF_LO", "VB_F"), "C12")
+# Referência: TL431 (±1 %) — pelo 78L05 (±4 %) os limites iam de 12,25 a 13,4 V e de 15,1 a 16,6 V (robustez, 2026-12-10).
+lm393("U8", ("FAULT_N", "VWARN", "NTC_A"), ("FAULT_N", "VREF_LO", "VB_F"), "C12")
 lm393("U9", ("FAULT_N", "VB_F", "VREF_HI"), ("MOTOR_N", "MOTOR_F", "VMOT"), "C13")   # U9B: motor parado (farol)
-r("R53", "1M", "CHAVE", "VB_F")
+r("R53", "1.2M", "CHAVE", "VB_F")          # VB_F = 0,155 × CHAVE: 16,1 V = 2,495 V
 r("R54", "220k", "VB_F", "GND")
 comp("C14", "Device:C", "47µF 10V", 0, 0, {"1": "VB_F", "2": "GND"})
-r("R55", "43k", "+5V", "VREF_HI")
-r("R56", "11k", "VREF_HI", "VREF_LO")
+r("R55", "2.2k", "+5V", "VREF_HI")         # ~1,1 mA no TL431
+comp("U15", "Reference_Voltage:TL431DBZ", "TL431", 0, 0, {"1": "VREF_HI", "2": "VREF_HI", "3": "GND"})   # 2,495 V
+r("R56", "11k", "VREF_HI", "VREF_LO")       # 13,05 V na conta; ~12,9 V com a corrente de entrada típica do LM393
 r("R57", "47k", "VREF_LO", "GND")
 r("R58", "10k", "+5V", "FAULT_N")           # comparadores puxam para zero em falha -> Q5 solta -> Q6 acende a luz
 comp("Q5", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAULT_N", "2": "GND", "3": "ALERTA_G"})
@@ -523,8 +543,12 @@ comp("F2", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "ALERTA_Q", "2": "IND_
 # D10 corta o semiciclo negativo, D11 carrega C20 (detector de pico, descarga por R92 em ~0,2 s) e D12 grampeia no 5 V.
 # U9B: MOTOR_F abaixo de VMOT (~1,6 V, histerese por R95) = motor parado -> MOTOR_N solto (R96) -> Q20/Q21 seguram em
 # zero as entradas do farol baixo e do alto. O farol acende ~0,1–0,3 s depois do motor pegar e apaga se ele morrer.
+# 2026-12-10 (robustez): na partida o estator dá 5–10 V de pico e o detector ligava com ~4 V (o farol acendia). D18
+# (8,2 V) em série sobe o limiar para ~11–12 V de pico: com o motor funcionando a fase passa da bateria + 0,7 V
+# (≥ 13 V), na partida a bateria cai para 8–10 V e a fase não passa dela.
 r("R90", "47k", "ESTATOR_A", "MOTOR_M")
-r("R91", "47k", "MOTOR_M", "MOTOR_A")
+comp("D18", "Device:D_Zener", "BZT52C8V2", 0, 0, {"1": "MOTOR_M", "2": "MOTOR_Z"})
+r("R91", "47k", "MOTOR_Z", "MOTOR_A")
 comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "MOTOR_A", "2": "GND"})
 comp("D11", "Device:D_Schottky", "BAT54", 0, 0, {"1": "MOTOR_F", "2": "MOTOR_A"})
 comp("D12", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+5V", "2": "MOTOR_F"})
@@ -542,10 +566,14 @@ comp("Q21", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "MOTOR_N", "2": "GND"
 # mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê a soma dos degraus atingidos.
 # Degraus de 23,75 Ω (190 Ω / 8) não existem em basic 1206 (só 10, 20 e 22 Ω): 3 × 20 + 3 × 22 + 2 × (22 + 10) = 190 Ω,
 # cheio = 100 %; nessa ordem cada degrau fica no máximo 4,5 Ω (2,4 % da escala) fora do ideal.
-r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="0805")
-r("R61", "0Ω", "COMB_RET", "GND")
-r("R62", "220k", "COMB_SENS", "COMB_F")     # média de ~2 s (combustível balançando)
-comp("C15", "Device:C", "10µF", 0, 0, {"1": "COMB_F", "2": "GND"})
+r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="2010")   # 24 V por 60 s: 0,26 W (2010: 0,5 W; o 0805 era de 0,125 W)
+comp("F6", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "COMB_RET", "2": "GND"})   # retorno no 12 V não vira curto
+# média de ~2 s (combustível balançando). 2026-12-10 (robustez): R62 era 220k com 10 µF e a corrente de entrada das 8
+# entradas do LM393 (até 250 nA cada) desviava o mostrador (cheio lido como ~170 Ω); 22k erra 10× menos (≤ 1/3 de degrau)
+r("R62", "22k", "COMB_SENS", "COMB_F")
+comp("C15", "Device:C", "47µF 10V", 0, 0, {"1": "COMB_F", "2": "GND"})
+comp("C27", "Device:C", "47µF 10V", 0, 0, {"1": "COMB_F", "2": "GND"})   # 22k × 94 µF ≈ 2 s
+comp("D17", "Device:D", "1N4148W", 0, 0, {"1": "+5V", "2": "COMB_F"})   # sensor aberto: COMB_F ≤ 5,7 V (C15 de 10 V); fuga de nA (BAT54 a quente: µA × 47k = 1 degrau)
 r("R63", "91k", "CHAVE", "TH1")
 for k in range(1, 8):
     r(f"R{63 + k}", "1k", f"TH{k}", f"TH{k + 1}")
@@ -555,8 +583,20 @@ for i, u in enumerate(("U10", "U11", "U12", "U13")):
     lm393(u, (f"ESC{a - 1}", f"TH{a}", "COMB_F"), (f"ESC{b - 1}", f"TH{b}", "COMB_F"), f"C{16 + i}")
 DEGRAUS, DEGRAU_10_REFS = (20, 32, 22, 20, 22, 22, 32, 20), ["R100", "R101"]
 DEGRAU_10 = list(DEGRAU_10_REFS)
+# 2026-12-10 (robustez): com o fio do mostrador encostado no 12 V a escada ficava direto na ACC (sem a bobina): com 1–4
+# degraus ligados, 0,6–10 W em resistores de 0,25 W, abaixo do disparo do F3. U16 compara MOST_Q com a ACC: no
+# funcionamento normal a bobina (~70 Ω) deixa MOST_Q ≤ ~73 % da ACC; acima de ~92 % é curto, e U16 derruba ESC_V (a
+# alimentação dos pull-ups dos portões): todos os Q da escada abrem e ela fica com os 190 Ω em série (≤ 0,15 W cada).
+r("R108", "100k", "MOST_Q", "MS_DIV")
+r("R109", "22k", "MS_DIV", "GND")
+comp("C24", "Device:C", "100nF", 0, 0, {"1": "MS_DIV", "2": "GND"})
+r("R110", "100k", "ACC", "MS_REF")
+r("R111", "20k", "MS_REF", "GND")
+comp("U16", "Comparator:LMV331", "LMV331", 0, 0, {"1": "MS_REF", "2": "GND", "3": "MS_DIV", "4": "ESC_V", "5": "+5V"})
+comp("C25", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
+r("R112", "1k", "+5V", "ESC_V")
 for j in range(8):
-    r(f"R{72 + j}", "100k", "+5V", f"ESC{j}")
+    r(f"R{72 + j}", "100k", "ESC_V", f"ESC{j}")
     topo = "MOST_Q" if j == 0 else f"T{j}"
     baixo = "GND" if j == 7 else f"T{j + 1}"
     if DEGRAUS[j] == 32:   # 22 + 10 em série
@@ -570,7 +610,7 @@ comp("F3", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "MOST_Q", "2": "MOST_S
 comp("Q7", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "ESC1", "2": "GND", "3": "RES_D"})
 r("R88", "10k", "RES_D", "RES_G")
 r("R89", "10k", "ACC", "RES_G")
-comp("Q8", "Transistor_FET:AO3401A", "AO3401A", 0, 0, {"1": "RES_G", "2": "ACC", "3": "RES_Q"})
+comp("Q8", "Transistor_FET:Si2319CDS", "SI2319CDS", 0, 0, {"1": "RES_G", "2": "ACC", "3": "RES_Q"})   # 40 V, VGS ±20 V (AO3401A: 30 V / ±12 V)
 comp("F4", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "RES_Q", "2": "RESERVA"})
 ENTRADAS, ENTRADAS_EQUIVALENTES = [], {}
 GRUPOS_FOLHA = [
@@ -580,13 +620,13 @@ GRUPOS_FOLHA = [
     ("Entradas dos comandos (15 kΩ direto no IN) e limpeza dos contatos",
      ["R10", "R11", "R12", "R13", "R14", "R15", "R16", "R17", "R18", "R19", "R20", "R21", "R22", "R23", "R24", "R25", "R26", "R27", "Q1"]),
     ("Pisca das quatro setas (NE555) e pisca-alerta", ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34", "Q3", "Q4"]),
-    ("Ventoinha (calibração RV1), sensor solto e superaquecimento", ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R52", "R97", "C22", "R104", "Q24"]),
-    ("Pós-funcionamento da ventoinha (depois da chave)", ["D13", "D14", "Q22", "R105", "R98", "R99", "Q23", "D15", "D16", "R102", "R103", "C21"]),
-    ("Luz de alerta: bateria fora da faixa ou motor quente", ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"]),
-    ("Farol só com o motor girando (fase do estator)", ["R90", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"]),
+    ("Ventoinha (calibração RV1), sensor solto e superaquecimento", ["U7", "C11", "RV1", "R40", "R41", "F5", "R43", "C10", "U14", "R106", "R107", "C23", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R52", "R97", "C22", "R104", "Q24"]),
+    ("Pós-funcionamento da ventoinha (depois da chave)", ["D13", "D14", "Q22", "R105", "R98", "R99", "Q23", "D15", "R102", "R103", "C21", "C26", "R113"]),
+    ("Luz de alerta: bateria fora da faixa ou motor quente", ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "U15", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"]),
+    ("Farol só com o motor girando (fase do estator)", ["R90", "D18", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"]),
     ("Mostrador de combustível (escada de 8 degraus, invertida) e luz de reserva",
-     ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"] + [f"R{64 + k}" for k in range(7)] + ["R71"]
-     + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + DEGRAU_10_REFS + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"]),
+     ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "F6", "R62", "C27", "D17", "R63"] + [f"R{64 + k}" for k in range(7)] + ["R71"]
+     + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + DEGRAU_10_REFS + [f"Q{10 + j}" for j in range(8)] + ["F3", "R108", "R109", "C24", "R110", "R111", "U16", "C25", "R112", "Q7", "R88", "R89", "Q8", "F4"]),
 ]
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",

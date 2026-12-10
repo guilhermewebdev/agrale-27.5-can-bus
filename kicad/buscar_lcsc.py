@@ -37,6 +37,13 @@ FIXOS = {
     "D_SMB|SMBJ36A": "C5331118",        # SMBJ36A unidirecional (a busca por texto não acha o SMBJ33A)
     "SOT-23|AO3400": "C20917",          # AO3400A (Alpha & Omega), basic
     "SOT-23|2N7002": "C8545",           # 2N7002, basic
+    "SOT-23|BSS138": "C7420339",        # BSS138 50 V (preferred: sem taxa)
+    "SOT-23|SI2319CDS": "C146287",      # SI2319CDS-T1-GE3 (Vishay), P 40 V, VGS ±20 V
+    "SOT-23|TL431": "C23892",           # TL431AIDBZR (TI): pinagem DBZ = símbolo TL431DBZ (1 K, 2 REF, 3 A)
+    "SOT-23-5|TLV333": "C473369",       # TLV333IDBVR (TI), deriva zero
+    "D_SOD-123|B5819W": "C8598",        # B5819W 40 V 1 A, basic
+    "D_SOD-123|1N4148W": "C81598",      # 1N4148W 75 V, basic
+    "D_SOD-323|BZT52C8V2": "C2932770",  # BZT52C8V2S 8,2 V
     "SOT-23-5|LMV331": "C34731",        # LMV331IDBVR (TI)
     "SOT-23-5|MCP6001": "C116490",      # MCP6001T-I/OT (Microchip)
     "SOT-23-6|LMR16006YQ5": "C962072",  # LMR16006YQ5DDCRQ1 (TI): estoque quase zerado na JLCPCB em 2026-12
@@ -48,7 +55,7 @@ PACOTE = {
     "SOT-23": r"^SOT-23(-3)?$|^SOT-23\(TO-236\)$", "SOT-23-5": r"SOT-23-5|SOT-25|SOT-753", "SOT-23-6": r"SOT-23-6|SOT-26",
     "SOT-363": r"SOT-363|SC-70-6|SC-88", "SOIC-8": r"SOIC-8|SOP-8", "SOIC-16": r"SOIC-16|SOP-16", "D_SMA": r"SMA|DO-214AC",
     "D_SMB": r"SMB|DO-214AA", "D_SOD-323": r"SOD-323", "LED_0603": r"0603", "L_1206": r"1206", "L_Sunlord_SWPA4020": r"4020|4x4",
-    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "R_0805": r"0805", "R_1206": r"1206", "Fuse_1812": r"1812",
+    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "R_0805": r"0805", "R_1206": r"1206", "R_2010": r"2010", "D_SOD-123": r"SOD-123", "Fuse_1812": r"1812",
 }
 
 

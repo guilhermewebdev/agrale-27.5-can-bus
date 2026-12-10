@@ -92,6 +92,8 @@ def pre_rotear(board, P):
         return m
 
     def pads_de(nc, alvo):
+        if "|" in alvo:                              # qualquer um destes (o A* vai ao mais perto)
+            return [p for a in alvo.split("|") for p in pads_de(nc, a)]
         ref, _, pino = alvo.partition(".")
         fp = fps.get(ref)
         if fp is None:
@@ -168,7 +170,16 @@ def pre_rotear(board, P):
     arvore = {}                              # rede -> células já cobertas por trilha dela
     # o primeiro ramo de cada rede sai da fonte e vira o tronco: leva a corrente da rede toda, não só a da carga dele
     total = {rede: i for rede, (_, _, i) in correntes.larguras(frente).items()}
-    for rede, fonte, alvo, i_ in sorted(correntes.faixas(frente), key=lambda f: -f[3]):
+    # P.pre_gnd: retornos de terra traçados antes da potência (2026-12-10: o GND da bateria, J3.2, ficava cercado pelas
+    # saídas dos faróis, ACC e BAT+ e não se ligava ao resto do terra); (fonte, alvos "A.n|B.m", corrente)
+    primeiro = [("GND", f, a, i) for f, a, i in getattr(P, "pre_gnd", ())]
+    fila = primeiro + sorted(correntes.faixas(frente), key=lambda f: -f[3])
+    # P.pre_extra: ligações pequenas da mesma rede (capacitor de desacoplamento do BAT+) logo depois do tronco dela,
+    # antes das saídas largas, que senão as cercavam (2026-12-10: C1.1 ficou entre o FAROL_BAIXO e o GND)
+    for rede, fonte, alvo, i in getattr(P, "pre_extra", ()):
+        k = max([n for n, f in enumerate(fila) if f[0] == rede], default=len(fila) - 1)
+        fila.insert(k + 1, (rede, fonte, alvo, i))
+    for rede, fonte, alvo, i_ in fila:
         net = nets.get(rede)
         if net is None:
             continue

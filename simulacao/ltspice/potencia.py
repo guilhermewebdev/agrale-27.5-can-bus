@@ -53,12 +53,20 @@ DIODOS = {  # valor do KiCad -> (modelo, origem)
                   "genérico ajustado ao datasheet (27 V, Zzt 35 Ω)"),
     "BZT52C12": (".model BZT52C12 D(Ron=20 Roff=1G Vfwd=.7 epsilon=.1 Vrev=12 revepsilon=.2 type=Zener)",
                  "genérico ajustado ao datasheet (12 V, Zzt 25 Ω)"),
+    "1N4148W": (".model 1N4148W D(Is=2.5n Rs=.6 N=1.9 Cjo=2p BV=100 IBV=100n Iave=150m Vpk=75 type=silicon)",
+                "genérico ajustado ao datasheet (75 V, Vf≈0,75 V @ 10 mA)"),
+    "B5819W": (".model B5819W D(Is=3u Rs=50m N=1.05 Cjo=100p BV=45 IBV=1m Iave=1 Vpk=40 type=Schottky)",
+               "genérico ajustado ao datasheet (1 A, 40 V, Vf≈0,45 V @ 0,1 A)"),
+    "BZT52C8V2": (".model BZT52C8V2 D(Ron=15 Roff=1G Vfwd=.7 epsilon=.1 Vrev=8.2 revepsilon=.2 type=Zener)",
+                  "genérico ajustado ao datasheet (8,2 V, Zzt 15 Ω)"),
     "LED": (".model LEDG D(Is=1e-20 N=1.7 Rs=8 Cjo=20p type=LED)", "LED genérico (Vf≈2 V a 10 mA)"),
 }
 MOSFETS = {
     "AO3400A": ".model AO3400A VDMOS(Vto=1.05 Kp=60 Rd=8m Rs=6m Rg=3 Rb=10m Cgdmax=400p Cgdmin=40p Cgs=500p Cjo=100p Is=1p Vds=30 Ron=30m)",
     "2N7002": ".model 2N7002 VDMOS(Vto=2.1 Kp=.5 Rd=.6 Rs=.4 Rg=3 Cgdmax=10p Cgdmin=2p Cgs=30p Cjo=20p Is=1p Vds=60 Ron=1.2)",
     "AO3401A": ".model AO3401A VDMOS(pchan Vto=-.9 Kp=30 Rd=15m Rs=15m Rg=5 Cgdmax=300p Cgdmin=50p Cgs=600p Cjo=150p Is=1p Vds=-30 Ron=60m)",
+    "BSS138": ".model BSS138 VDMOS(Vto=1.2 Kp=.5 Rd=.5 Rs=.5 Rg=3 Cgdmax=10p Cgdmin=2p Cgs=25p Cjo=15p Is=1p Vds=50 Ron=1.4)",
+    "SI2319CDS": ".model SI2319CDS VDMOS(pchan Vto=-1.6 Kp=12 Rd=30m Rs=30m Rg=5 Cgdmax=300p Cgdmin=50p Cgs=500p Cjo=150p Is=1p Vds=-40 Ron=110m)",
     "DMP3099L": ".model DMP3099L VDMOS(pchan Vto=-1.6 Kp=8 Rd=20m Rs=20m Rg=5 Cgdmax=300p Cgdmin=50p Cgs=600p Cjo=200p Is=1p Vds=-30 Ron=65m)",
 }
 LAMPADAS = [  # (trecho do nome, potência nominal em W): o esquema não guarda a potência; valores da moto original
@@ -488,6 +496,11 @@ class Gerador:
                 self.L(f"S{ref} {self.n(P['4'])} 0 c_{ref} 0 COMP")
                 self.modelos.add(".model COMP SW(Ron=50 Roff=1G Vt=0 Vh=1m)")
                 self.org(ref, "LMV331 comportamental: saída coletor aberto ideal")
+            elif lib == "Reference_Voltage:TL431DBZ":
+                # referência em paralelo: puxa corrente de K para A quando REF passa de 2,495 V (ganho ~20 A/V)
+                self.L(f"B{ref} {nm['K']} {nm['A']} I=10u+max(0,(V({nm['REF']})-V({nm['A']})-2.495)*20)")
+                self.L(f"C{ref} {nm['K']} {nm['A']} 1n")
+                self.org(ref, "TL431 comportamental (2,495 V)")
             elif lib == "Amplifier_Operational:MCP6001-OT":
                 out = self.n(P["1"])
                 self.L(f"B{ref} a_{ref} 0 V=min(V({nm['V+']}),max(0,1e4*(V({nm['+']})-V({nm['-']}))))")

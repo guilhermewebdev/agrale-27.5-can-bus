@@ -141,7 +141,42 @@ caixa de relés.
 - Para baixar mais: cada placa a menos de área não muda o preço (oferta até 100 × 100 mm); o que pesa é o cobre de
   2 oz (US$ 15) e as peças (US$ 17). Montar em casa continua sendo a opção mais barata (ver acima).
 
-## Resultado atual (v3, 2026-12-09)
+## Resultado atual (correções da robustez + quadro impresso, 2026-12-10; ainda não na main)
+
+Com as correções da robustez (abaixo) o andar de cima ganhou ~20 peças, e as placas passam a ser montadas num quadro
+impresso dentro da caixa (ver "Quadro impresso"):
+
+- **Andar de baixo 91 × 82 mm, andar de cima 75 × 82 mm** (o de cima dentro do de baixo). 2 camadas, 1 oz.
+- DRC sem erros elétricos nos dois andares, nenhum pad sem ligação, placa igual ao esquema, corrente aprovada.
+- Vibração no quadro (borda em borracha): 1º modo 937 Hz embaixo e 1523 Hz em cima (alvo 800), pior peça abaixo de 1 %
+  do admissível. Furos: 3 comuns aos dois andares + 2 só no de baixo (eram 6–7); nenhum poste foi necessário.
+- **Orçamento:** US$ 98,34 na JLCPCB (R$ 531); entregue R$ 1.076–1.278. São US$ 33 a mais que a v4, quase tudo taxa de
+  peça estendida (US$ 3,09 por tipo): no andar de cima BZT52C8V2, 1,2M, 3,3k 1206, 2,2k 2010, SI2319CDS, TL431, LMV331 e
+  TLV333 são estendidas. Trocar por básicas mexe nos limiares já conferidos; fica para decidir.
+- O andar de baixo passa ~11 mm da boca dos conectores (a regra "um andar dentro do outro" o fez crescer até o de cima).
+  As peças dele ficam viradas para o fundo, então o plugue entra por baixo da placa, numa faixa sem peças; com os plugues
+  a área na caixa fica ~91 × 96 mm (a Hammond de 120 × 120 tem ~113 × 113 por dentro).
+
+O que mudou no gerador para fechar a rota:
+
+- `folga_baixo` 2,5 → 3,0: com 2,5 o andar de cima passava do de baixo e SETA_E/SETA_D/ACC não chegavam ao J1.
+- O contorno próprio do andar de cima cortava blocos que passavam do andar de baixo (peças fora da placa: eram os 6 erros
+  `copper_edge_clearance` da rodada anterior); agora esse encaixe é descartado.
+- Pré-roteamento: o GND da bateria (J3.2) vai ao TVS/capacitor da entrada e o desacoplamento do BAT+ (C1–C4) liga ao
+  tronco **antes** das saídas largas, que cercavam o J3.2 e o C1.1 (`pre_gnd`, `pre_extra` em `kicad/gerar_pcb.py`).
+- Depois do Freerouting, `fechar_curtas` liga pedaços de rede separados por até 6 mm com um trecho reto, se o caminho
+  estiver livre; e a aprovação passa a ser a DRC da placa final (o placar do Freerouting conta violações que a limpeza
+  pela DRC resolve depois).
+
+LTspice com a netlist nova (`potencia.py` sem os cenários da caixa da frente, `energia.py`, `consumo.py`,
+`ltspice/robustez.py`): curto duro nas 6 saídas cortado pela chave (pico 105–118 A, Tj ≤ 176 °C, I²t ≤ 5,6 A²s), curtos
+moles e buzina como antes; frio a −20 °C com tudo ligado: 46,7 A de pico; curto de 1 Ω por 30 s no farol ou na
+ventoinha com fio de 1,5 mm²: 16,1 A, fio a 97 °C no feixe (ok); ACC e freio com 1,0 mm² a 75–79 °C. Consumo ligado
+418 mW na placa (R40/R41 4,7k: 38 mW cada); repouso 2 µA. Com a bateria a 9 V o 5 V fica em 3,5–3,7 V (queda do 78L05);
+os testes de comportamento de bateria baixa passam. Bateria invertida e dois curtos moles longos continuam sem convergir
+no LTspice (já era assim; estimativa analítica acima).
+
+## Resultado anterior (v3/v4, 2026-12-09)
 
 Mudanças em relação à v2: chips 2 e 4 na BTS7040-2EPA, diodo de roda livre D9 (SS56) na buzina e saídas das chaves com
 pelo menos 1,5 mm (eram 0,5 mm nas setas e no ACC). A placa fechou até menor:
@@ -212,9 +247,8 @@ as mesmas medidas). Os plugues ficam dentro da caixa (~25 mm do lado dos conecto
 Tentativa de caber na 1590BB2 com os plugues dentro (`caixa_max = (107, 59)` em `kicad/gerar_pcb.py`): só a menor folga
 coube (102 × 57 mm) e não fechou em 1 oz (14–16 violações no andar de baixo, BAT+ +43 °C, ventoinha +39 °C). Ficou a v2.
 
-Montagem: placas presas pelos furos com ilhós de silicone M3 e 1–2 mm de folga até a parede; tira de borracha de ~1,5 mm
-(EPDM ou neoprene adesivo) nas paredes só como para-choque, com recorte na parede dos conectores. Placa apertada contra a
-borracha passaria a vibração da caixa. Conferir na caixa comprada os ressaltos dos parafusos da tampa e a inclinação das paredes.
+Montagem (até 2026-12-10): placas presas pelos furos com ilhós de silicone M3 e 1–2 mm de folga até a parede. Substituída
+pelo quadro impresso (abaixo), que não fura a caixa.
 
 ## Testes de energia (2026-12-09)
 
@@ -468,3 +502,63 @@ bateria entra pelo Mega-Fit de 2 vias (polarizado); o risco fica só na troca da
 O jlcsearch não traz mais o estoque das peças passivas básicas (só preço). Com estoque informado: PTC 13 484, AO3401A
 785 340, AO3400 876 487, 78L05 303 874, NE555 174 420, LM393 217 158, 2N7002 5,1 milhões, 3224W 3 119, BTS7008-2EPA 4 966,
 BTS7040-2EPA 2 381 — todos ≫ as 2 placas. Conferir o resto na tela do pedido.
+
+## Correções da robustez (2026-12-10)
+
+As dez correções da tabela acima, aplicadas em `kicad/gerar_kicad.py` (e o item 10 no chicote):
+
+| # | Mudança | Resultado nos testes |
+|---|---|---|
+| 1 | D16 tirado; D13, D15 → 1N4148W; C26 (1 µF) + R113 (1 kΩ) de FAN_V a TMR: realimentação positiva que corta o pós-funcionamento seco (com o BSS138, de ganho menor, FAN_V descia em ~10 s e o 5 V passava pela faixa em que a entrada da ventoinha fica indefinida) | 3,1–7,6 min em todos os cantos (85 °C com fuga do BAT54, −20 °C, limiar 0,8–1,5 V, C21 50–110 %); depois 1,1 µA |
+| 2 | U14 (TLV333, deriva zero) amplifica 21× a tensão do sensor medida contra o próprio retorno; R40/R41 2,2k 0805 → 4,7k 1206 (metade da corrente); escada R45/R52 51/120 → 510/1,2k; histerese R46 10M → 1M | Monte Carlo (200 placas): liga 98,6–99,8 °C (antes 95,7–105), alerta − liga 8,5–10,3 °C (antes −1 a +22), histerese 4,6–5,0 °C |
+| 3 | R62 220k → 22k; C15 10 µF → 2 × 47 µF/10 V (C15, C27); D17 (1N4148W) grampeia COMB_F no 5 V com o sensor aberto | Mostrador cheio 189–190 Ω em todas as placas, com até 250 nA de corrente de entrada (antes 169–190) |
+| 4 | U15 TL431 (±1 %) como referência do alerta de bateria; R53 1M → 1,2M; R55 43k → 2,2k | Limite baixo 12,6–13,2 V, alto 15,6–16,2 V (antes 12,25–13,4 e 15,1–16,6) |
+| 5 | Q23 AO3400 → BSS138 (50 V); Q8 AO3401A → SI2319CDS (40 V, VGS ±20 V); D2/D3/D14 → B5819W (40 V); D5–D7 → 1N4148W (75 V); R98 47k → 27k (VGS do Q22 ≤ 10,6 V no pulso 2a) | Load dump de 35 V e partida com 24 V sem nenhuma peça acima do máximo |
+| 6 | R20–R25 3,3k 0603 → 1206; R60 0805 → 2010 | 24 V por 60 s e 35 V por 0,4 s dentro da potência |
+| 7 | D18 (BZT52C8V2) em série na leitura do estator: liga com ~11–12 V de pico | Partida ISO (bateria a 6,5 V, fase ≤ 7,2 V): farol apagado; motor funcionando de 11,5 a 16 V: acende em 0,1–0,25 s |
+| 8 | R42 e R61 (0 Ω) → F5 e F6 (PTC 0,5 A) nos retornos do termômetro e do combustível | Retorno do termômetro no 12 V: o PTC abre (antes ~200 A pela placa); a queda no PTC não entra na medida |
+| 9 | U16 (LMV331) compara MOST_Q com a ACC: acima de ~92 % (impossível com a bobina do mostrador em série) derruba ESC_V, os pull-ups dos portões da escada; R72–R79 vão a ESC_V (R112 1 kΩ do 5 V) | Fio do mostrador no 12 V (cheio, meio, vazio): escada inteira em série, 70 mA, nenhum resistor acima da potência (antes até 9,5 W) |
+| 10 | Chicote (`chicote-montagem/bitolas.py`, critério CURTO_MOLE): farol baixo/alto e ventoinha 1,0 → 1,5 mm²; ACC, freio e buzina 0,75 → 1,0 mm². No J1 a ponta fica em 1,0 mm² (terminal Mini-Fit) | Com 16 A contínuos o fio de 1,5 mm² no feixe fica em ~96 °C (FLRY-B: 105 °C) |
+
+Peças novas: TLV333 (C473369), TL431AIDBZR (C23892, pinagem DBZ = símbolo do KiCad), LMV331 (C34731), BSS138
+(C7420339, preferred), SI2319CDS (C146287), BZT52C8V2S (C2932770); básicas: B5819W (C8598), 1N4148W (C81598), mais um
+PTC 1812 e um 47 µF que já estavam na lista. Os 17 testes de comportamento passam nominais e com a fuga dos diodos a 85 °C.
+
+Fica como está, de propósito:
+
+- **Pulso 2a (+50 V, 50 µs)**: as PROFETs (grampo interno, ensaiadas pela Infineon), o Q8 e o D3 passam de 40 V por
+  50 µs; a corrente é limitada (lâmpada de 85 Ω, R25 3,3k) e a energia fica em ~1 mJ.
+- **Pulso 1 (−100 V)**: entradas do LM393 até −1,2 V, com corrente limitada pelos resistores de entrada.
+- **Sem bateria em marcha lenta**: a lógica reinicia e o pisca recomeça a cada queda (não estava na lista; rodar sem bateria
+  não é uso normal).
+- **Bateria invertida**: continua queimando o fusível principal pelo SMBJ36A (ver acima).
+
+## Quadro impresso (2026-12-10)
+
+Para não furar a caixa de alumínio (umidade), as placas ficam num quadro impresso que entra inteiro na Hammond:
+
+- **Cartucho:** base, anel do meio e anel de cima, empilhados com as duas placas e presos por 4 parafusos M3 nos cantos,
+  fora das placas, com insertos de latão prensados a quente na base. A tampa aperta o cartucho contra o fundo: o quadro
+  apoia duro no fundo e, em cima, almofadas de borracha dão a pré-carga (~100 N para segurar choques de ~50 g). Abas no
+  piso encostam nas paredes e encaixam nos ressaltos dos parafusos da tampa. **O único furo é o do prensa-cabo.**
+- **Borracha só nas bordas** das placas (tira de EPDM ou silicone de 1,5 × 3 mm, comprimida ~25 %), e não entre o
+  cartucho e a caixa: com ~150 g sobre borracha o conjunto ressoaria perto de 300 Hz, na faixa do motor.
+- **Faixa de 3 mm sem peças** em volta de cada placa (menos os conectores), para a borracha apertar; trilha com máscara
+  passa por baixo (`vibracao.FAIXA_BORDA`).
+- **Poste do quadro** (`Apoio_Pilar`, ponta de silicone encostando numa área sem peças, sem furo) entra automaticamente
+  no ventre do 1º modo do andar de baixo se a vibração não passar do alvo; nesta placa não foi preciso.
+- Modelo de vibração (`kicad/vibracao.py`, `MONTAGEM = "quadro"`): borda como mola em Z (2 × 2,5 MPa × 3 mm / 1,5 mm =
+  10 N/mm por mm de borda, menos sob os conectores) e postes com Z fixo. Estudo de apoios na placa v4: só 4 furos davam
+  470/691 Hz; com a borda em borracha 686/1299 Hz; com borracha e um poste 849/1560 Hz.
+- Não comprei guia de borda pronta: as guias de cartão comerciais são de náilon com nervuras (sem amortecimento) e a
+  Hammond não tem onde prendê-las. TPU impresso também não serve no lugar da borracha (deformação permanente sob
+  compressão constante e calor).
+- Umidade sem furo: verniz de proteção nas placas, sachê de sílica no quadro, placas longe do fundo e drenos no piso do
+  quadro. Se aparecer condensação, um respiro com membrana (tipo Gore, M12) resolve, mas é um furo.
+
+Gerador: `./ferramentas.sh python3 kicad/quadro.py` lê as placas e escreve `kicad/fabricacao/quadro/quadro.scad`
+(parâmetros da caixa no topo, modelo em `kicad/quadro_modelo.scad`); com `--stl` gera os STL (base, meio, topo,
+espaçadores) pela imagem `openscad/openscad` e a vista explodida em PNG. Impressão em ASA (PETG se a caixa não passar de
+~60 °C), 4 perímetros, 40 % de preenchimento. **É uma primeira versão:** as medidas da caixa são as do desenho da Hammond
+1590 (120 × 120 × 38); conferir na caixa comprada a altura interna, a inclinação das paredes, os ressaltos da tampa e a
+posição do prensa-cabo antes de imprimir.

@@ -57,6 +57,18 @@ PECAS = [  # (prefixo do footprint, massa g, c)
     ("R_0603", 0.002, 2.25), ("C_0603", 0.005, 2.25),
 ]
 FURO = "Furo_Ilhos"
+PILAR = "Apoio_Pilar"                         # poste do quadro impresso encostado na placa (sem furo): só Z fixo
+CONECTORES = ("MiniFit_", "MicroFit_", "MegaFit_", "Fios_Soldados", "Borne_", "USB_C")
+
+# Montagem no quadro impresso (2026-12-10): a placa fica num quadro de ASA dentro da caixa (sem furo na caixa), presa
+# pelos furos dos cantos e com as bordas apertadas entre tiras de borracha EPDM (~50 Shore A, E ≈ 2,5 MPa, 1,5 mm de
+# espessura, FAIXA_BORDA mm de contato, uma tira em cada face): mola em Z ao longo da borda, menos onde há conector.
+# Postes do quadro (Apoio_Pilar) encostam numa área sem peça e seguram Z. MONTAGEM = "furos" volta ao modelo antigo.
+MONTAGEM = "quadro"
+FAIXA_BORDA = 3.0                             # mm de borda sem peça, apertada pela borracha
+E_BORRACHA, ESP_BORRACHA = 2.5, 1.5           # MPa, mm
+K_BORDA = 2 * E_BORRACHA * FAIXA_BORDA / ESP_BORRACHA     # N/mm por mm de borda (as duas tiras)
+R_PILAR = 2.0                                 # mm: ponta de silicone do poste
 
 
 def alvo_hz():
@@ -71,12 +83,12 @@ def peca(nome_fp, ref, caixa):
     return dict(ref=ref, fp=nome_fp, m=tipo[1], c=tipo[2], x0=a, y0=b, w=c - a, h=d - b, cx=(a + c) / 2, cy=(b + d) / 2)
 
 
-def primeiro_modo(contorno, furos, pecas, esp=1.6, ventre=False):
+def primeiro_modo(contorno, furos, pecas, esp=1.6, ventre=False, pilares=()):
     """1º frequência natural (Hz) de uma placa retangular com estes furos e peças (para escolher os furos); com
     ventre=True devolve também o ponto (x, y) que mais se move nesse modo."""
     x0, y0, x1, y1 = contorno
     P = dict(x0=x0, y0=y0, W=x1 - x0, H=y1 - y0, esp=esp, dentro=lambda x, y: True, furos=list(furos),
-             pecas=[p for p in pecas if not p["fp"].startswith(FURO)])
+             pecas=[p for p in pecas if not p["fp"].startswith((FURO, PILAR))], pilares=list(pilares))
     nos, elems = malhar(P)
     with tempfile.TemporaryDirectory() as pasta:
         escrever_inp(P, nos, elems, pasta, n_modos=1)
@@ -121,13 +133,16 @@ def ler_placa(arq):
     W, H = pcbnew.ToMM(caixa.GetWidth()), pcbnew.ToMM(caixa.GetHeight())
     esp = pcbnew.ToMM(b.GetDesignSettings().GetBoardThickness())
     dentro = lambda x, y: contorno.Contains(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
-    furos, pecas = [], []
+    furos, pecas, pilares = [], [], []
     for fp in b.GetFootprints():
         nome = fp.GetFPID().GetLibItemName().wx_str()
         p = fp.GetPosition()
         cx, cy = pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
         if nome.startswith(FURO):
             furos.append((cx, cy))
+            continue
+        if nome.startswith(PILAR):
+            pilares.append((cx, cy))
             continue
         tipo = next((t for t in PECAS if nome.startswith(t[0])), None)
         if tipo is None:
@@ -139,7 +154,7 @@ def ler_placa(arq):
         xa, ya = pcbnew.ToMM(bb.GetX()), pcbnew.ToMM(bb.GetY())
         wa, ha = pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight())
         pecas.append(dict(ref=fp.GetReference(), fp=nome, m=tipo[1], c=tipo[2], x0=xa, y0=ya, w=wa, h=ha, cx=cx, cy=cy))
-    return dict(x0=x0, y0=y0, W=W, H=H, esp=esp, dentro=dentro, furos=furos, pecas=pecas)
+    return dict(x0=x0, y0=y0, W=W, H=H, esp=esp, dentro=dentro, furos=furos, pecas=pecas, pilares=pilares)
 
 
 def malhar(P):
@@ -181,9 +196,24 @@ def escrever_inp(P, nos, elems, pasta, n_modos=N_MODOS):
     apoio = [k + 1 for k, (x, y) in enumerate(xy) if any(math.hypot(x - fx, y - fy) <= RAIO_APOIO for fx, fy in P["furos"])]
     L.append("*NSET, NSET=APOIO")
     L += [", ".join(map(str, apoio[i:i + 12])) for i in range(0, len(apoio), 12)]
+    # postes do quadro (só Z) e borracha da borda (molas em Z nos nós da borda que não estão sob conector)
+    pilar = [k + 1 for k, (x, y) in enumerate(xy) if any(math.hypot(x - px, y - py) <= R_PILAR for px, py in P.get("pilares", ()))]
+    if pilar:
+        L.append("*NSET, NSET=PILAR")
+        L += [", ".join(map(str, pilar[i:i + 12])) for i in range(0, len(pilar), 12)]
+    if MONTAGEM == "quadro":
+        passo = min(P["W"] / max(2, round(P["W"] / MALHA)), P["H"] / max(2, round(P["H"] / MALHA)))
+        con = [pc for pc in P["pecas"] if pc["fp"].startswith(CONECTORES)]
+        borda = [k for k, (x, y) in enumerate(xy)
+                 if min(x - P["x0"], P["x0"] + P["W"] - x, y - P["y0"], P["y0"] + P["H"] - y) < 0.5 * passo
+                 and not any(pc["x0"] - 1 <= x <= pc["x0"] + pc["w"] + 1 and pc["y0"] - 1 <= y <= pc["y0"] + pc["h"] + 1 for pc in con)]
+        base = ne + len(massas) + 1
+        for j, k in enumerate(borda):
+            L += [f"*ELEMENT, TYPE=SPRING1, ELSET=K{j}", f"{base + j}, {k + 1}", f"*SPRING, ELSET=K{j}", "3",
+                  f"{K_BORDA * passo:.6e}"]
     L += ["*MATERIAL, NAME=FR4", "*ELASTIC", f"{E_MPA}, {NU}", "*DENSITY", f"{rho:.4e}",
           "*SHELL SECTION, ELSET=PLACA, MATERIAL=FR4", f"{P['esp']}",
-          "*BOUNDARY", "APOIO, 1, 6",
+          "*BOUNDARY", "APOIO, 1, 6"] + (["PILAR, 3, 3"] if pilar else []) + [
           "*STEP", "*FREQUENCY", f"{n_modos}", "*NODE PRINT, NSET=NALL", "U", "*END STEP"]
     with open(os.path.join(pasta, "placa.inp"), "w") as f:
         f.write("\n".join(L) + "\n")
@@ -293,6 +323,9 @@ def relatorio(R, arq):
     L = [f"# Vibração da placa ({os.path.basename(R['arq'])})", "",
          f"CalculiX: casca S4 de {P['esp']:g} mm, {R['n_elem']} elementos de ~{MALHA:g} mm, FR-4 E = {E_MPA / 1000:g} GPa; "
          f"{len(P['furos'])} furos de fixação engastados num raio de {RAIO_APOIO:g} mm ({R['n_apoio']} nós); "
+         + (f"montagem no quadro impresso: borda apertada em borracha ({K_BORDA:g} N/mm por mm, menos sob os conectores)"
+            + (f", {len(P['pilares'])} poste(s) do quadro (Z fixo, raio {R_PILAR:g} mm)" if P.get("pilares") else "") + "; "
+            if MONTAGEM == "quadro" else "") +
          f"peças: {R['m_pecas']:.1f} g (conectores com o plugue encaixado). Amortecimento Q = √fn (Steinberg).", "",
          f"Entrada perpendicular à placa: {R['origem']}, {R['g_rms']:.2f} g rms.", "",
          "## Frequências naturais", "", "| Modo | Hz | Participação (Z) |", "|---:|---:|---:|"]
@@ -316,8 +349,8 @@ def relatorio(R, arq):
           f"({3 * R['g_rms']:.1f} g), porque a placa ressoa muito acima da faixa do perfil."]
     L += ["", f"Deslocamento máximo 3σ: {R['w3'].max() * 1000:.1f} µm. Resultado: **{'OK' if ok_z and ok_f else 'revisar'}**.", "",
           f"![modo e deslocamento]({os.path.basename(arq)[:-3]}.png)", "",
-          "Limitações: as peças só somam massa (a rigidez delas aumentaria a frequência); o apoio é perfeito nos furos (a "
-          "caixa e o espaçador reais são mais flexíveis); a fadiga segue o critério empírico de Steinberg. O perfil de "
+          "Limitações: as peças só somam massa (a rigidez delas aumentaria a frequência); o apoio é perfeito nos furos e nos "
+          "postes (o quadro impresso é mais flexível); a rigidez da borracha da borda é estimada e depende do aperto; a fadiga segue o critério empírico de Steinberg. O perfil de "
           "entrada é de uma moto elétrica: com o espectro medido nesta moto (dados/vibracao-moto.csv, Hz;g²/Hz) o "
           "resultado fica mais próximo da realidade."]
     os.makedirs(os.path.dirname(arq), exist_ok=True)

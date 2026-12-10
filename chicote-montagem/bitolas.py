@@ -6,6 +6,9 @@ Regras (fio FLRY-B, cobre, ver dados/chicote.json -> fio):
   - queda de tensão ida e volta ≤ QUEDA_MAX com a corrente de projeto, no comprimento estimado do fio (COMPRIMENTO);
   - nunca abaixo de MINIMA (resistência mecânica: vibração, puxão na montagem), mesmo nos sinais de poucos mA, nem
     de MINIMA_POTENCIA nos circuitos de carga; motores contam a corrente de partida (PARTIDA);
+  - curto parcial (CURTO_MOLE): um fio encostando com ~1 Ω de mau contato puxa ~16 A da chave PROFET sem chegar ao
+    disparo dela (BTS7008: 77–99 A; BTS7040: 40–52 A) e a chave segura por minutos; o fio tem de aguentar isso no feixe
+    abaixo de 105 °C (FLRY-B). 1 mm² chegava a ~148 °C, 1,5 mm² fica em ~96 °C (simulacao/ltspice/robustez.py, 2026-12-10);
   - redes protegidas por fusível ou da carga da bateria (FIXAS) ficam como estão (dimensionadas pelo fusível);
   - o terminal do conector limita a seção na ponta (Micro-Fit até 0,5 mm², Mini-Fit HCS até 1,0 mm² neste projeto).
 
@@ -34,6 +37,7 @@ COMPRIMENTO = {frozenset({"Frente"}): 0.5, frozenset({"Centro"}): 0.7, frozenset
 CARGA = {"FAROL_BAIXO": 2.9, "FAROL_ALTO": 2.9, "SETA_E": 1.8, "SETA_D": 1.8, "LUZ_FREIO": 1.75, "BUZINA": 4.2,
          "COOLER": 2.9, "ACC": 1.1, "RESERVA": 0.15, "OLEO": 0.15, "NEUTRO": 0.3, "IND_ALERTA": 0.05, "AUX": 0.3,
          "CHAVE": 0.1, "CDI_CORTE": 0.2, "CDI_PRESENCA": 0.2, "BOB_FORCA": 0.5}
+CURTO_MOLE = {"FAROL_BAIXO": 1.5, "FAROL_ALTO": 1.5, "COOLER": 1.5, "ACC": 1.0, "LUZ_FREIO": 1.0, "BUZINA": 1.0}   # mm²
 FIXAS = {"BAT+", "BAT_DIR", "ESTATOR_A", "ESTATOR_B", "GND", "GND_MOTOR", "BOB_FAISCA", "VELA", "BOB_FORCA"}  # BOB_FORCA: alta tensão do CDI
 LIMITE_TERMINAL = {"J2": 0.5, "J1": 1.0}
 
@@ -60,8 +64,9 @@ def calcular(d):
         por_corrente = next(s for s in SECOES if AMPACIDADE[s] >= ip)
         por_queda = next((s for s in SECOES if 2 * L * RHO * ip / s <= QUEDA_MAX), SECOES[-1]) if i >= 0.5 else MINIMA
         piso = MINIMA_POTENCIA if i >= 1.0 else MINIMA
-        s = max(piso, por_corrente, por_queda)
-        motivo = ("queda de tensão" if por_queda == s and por_queda > MINIMA else
+        s = max(piso, por_corrente, por_queda, CURTO_MOLE.get(nome, 0))
+        motivo = ("curto parcial (fio aguenta a chave segurando ~16 A)" if CURTO_MOLE.get(nome, 0) == s and s > max(piso, por_corrente, por_queda) else
+                  "queda de tensão" if por_queda == s and por_queda > MINIMA else
                   "corrente" if por_corrente == s and por_corrente > MINIMA else
                   "mínimo para circuito de carga" if i >= 1.0 else "mínimo mecânico (sinal)")
         queda = 2 * L * RHO * ip / s

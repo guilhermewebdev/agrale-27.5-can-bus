@@ -118,6 +118,22 @@ def _modulo_1u():
 FURO_FIXACAO = "Furo_Ilhos_M3_4.2mm"
 
 
+# poste do quadro impresso (2026-12-10): encosta na face das peças do andar de baixo, sem furo na placa (a outra face
+# continua livre para trilhas). Só pátio e desenho: o DRC afasta as peças; trilha com máscara pode passar por baixo.
+PILAR_FP = "Apoio_Pilar_5mm"
+
+
+def _apoio_pilar():
+    return (f'(footprint "{PILAR_FP}"\n\t(version 20240108)\n\t(generator "gerar_pcb")\n\t(layer "F.Cu")\n'
+            '\t(descr "Poste do quadro impresso com ponta de silicone encostado na placa (sem furo)")\n'
+            '\t(attr board_only exclude_from_pos_files exclude_from_bom)\n'
+            '\t(fp_text reference "P**" (at 0 -3.5 0) (layer "F.SilkS") hide (effects (font (size 0.8 0.8) (thickness 0.12))))\n'
+            '\t(fp_text value "Poste do quadro" (at 0 3.5 0) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))\n'
+            '\t(fp_circle (center 0 0) (end 2 0) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))\n'
+            '\t(fp_circle (center 0 0) (end 2 0) (stroke (width 0.12) (type dash)) (fill none) (layer "F.SilkS"))\n'
+            '\t(fp_circle (center 0 0) (end 2.5 0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))\n)\n')
+
+
 def _furo_ilhos():
     txt = open(os.path.join(LIB, "MountingHole_3.2mm_M3.kicad_mod"), encoding="utf-8").read()
     txt = txt.replace('(footprint "MountingHole_3.2mm_M3"', f'(footprint "{FURO_FIXACAO}"', 1)
@@ -261,6 +277,8 @@ def preparar_biblioteca():
         f.write(_modulo_1u())
     with open(os.path.join(LIB, FURO_FIXACAO + ".kicad_mod"), "w", encoding="utf-8") as f:
         f.write(_furo_ilhos())
+    with open(os.path.join(LIB, PILAR_FP + ".kicad_mod"), "w", encoding="utf-8") as f:
+        f.write(_apoio_pilar())
     for ref, n in FIOS_N.items():
         nome = FIOS[ref]
         with open(os.path.join(LIB, nome + ".kicad_mod"), "w", encoding="utf-8") as f:
@@ -368,6 +386,8 @@ def footprint_de(c):
         return "Modulo_Buck_PROVISORIO"
     if lib == "Device:D_Schottky" and val.startswith("SS"):
         return "D_SMA"
+    if val in ("B5819W", "1N4148W"):
+        return "D_SOD-123"          # B5819W (basic) e 1N4148W (basic) da JLCPCB só em SOD-123
     if lib == "Device:D_Zener" and "5254" in val:
         return "D_SOD-123"          # MMSZ5254B (preferred na JLCPCB, sem taxa) só existe em SOD-123
     if lib in ("Agrale:BTS7008-2EPA", "Agrale:BTS7040-2EPA"):
@@ -386,7 +406,8 @@ def footprint_de(c):
               "Interface_CAN_LIN:TJA1051T-3": "SOIC-8_3.9x4.9mm_P1.27mm", "74xx:74HC595": "SOIC-16_3.9x9.9mm_P1.27mm",
               "Power_Protection:NUP2105L": "SOT-23", "RF_Module:ESP32-S3-WROOM-1": ESP_MOD, "Regulator_Linear:AP2112K-3.3": "SOT-23-5", "Power_Supervisor:MCP120-xxxxTT": "SOT-23", "Regulator_Switching:LMR16006YQ5": "SOT-23-6", "Device:L": "L_Sunlord_SWPA4020S", "Power_Protection:USBLC6-2SC6": "SOT-23-6",
               "Regulator_Linear:AMS1117-3.3": "SOT-223-3_TabPin2", "Interface_USB:CH340C": "SOIC-16_3.9x9.9mm_P1.27mm",
-              "Connector_Generic:Conn_01x04": "PinHeader_1x04_P2.54mm_Vertical", "Transistor_BJT:MMBT3904": "SOT-23"}
+              "Connector_Generic:Conn_01x04": "PinHeader_1x04_P2.54mm_Vertical", "Transistor_BJT:MMBT3904": "SOT-23",
+              "Reference_Voltage:TL431DBZ": "SOT-23"}
     if lib == "Device:Thermistor_NTC":
         return "R_0603_1608Metric"
     if lib == "Device:FerriteBead":
@@ -394,8 +415,8 @@ def footprint_de(c):
     if lib == "Device:C" and "µF" in val and (val.split("µF")[0].strip() not in ("1",) or "50V" in val):
         return "C_1206_3216Metric"
     if lib == "Device:R":
-        if c.get("pacote") in ("1206", "0805"):
-            return {"1206": "R_1206_3216Metric", "0805": "R_0805_2012Metric"}[c["pacote"]]
+        if c.get("pacote") in ("1206", "0805", "2010"):
+            return {"1206": "R_1206_3216Metric", "0805": "R_0805_2012Metric", "2010": "R_2010_5025Metric"}[c["pacote"]]
         return "R_2010_5025Metric" if "0.5W" in val else "R_0603_1608Metric"   # 0603: ~45 % menos área que 0805
     if lib.startswith("Transistor_FET:"):
         return "SOT-23"
@@ -418,14 +439,14 @@ def blocos():
         [("SETAS", 30, ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34",
                         "R20", "R21", "R22", "R23", "R24", "R25"]),
          ("FONTE", 25, ["D2", "D3", "D14", "R28", "C5", "D4", "U5", "C6"])],
-        [("TEMPERATURA", 30, ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49",
-                              "R50", "R52", "R97", "C22", "R104", "Q24",
-                              "D13", "Q22", "R105", "R98", "R99", "Q23", "D15", "D16", "R102", "R103", "C21"]),
-         ("ALERTA", 30, ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2",
-                           "R90", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"])],
-        [("COMBUSTIVEL", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"]
+        [("TEMPERATURA", 30, ["U7", "C11", "RV1", "R40", "R41", "F5", "R43", "C10", "U14", "R106", "R107", "C23", "R44", "R45",
+                              "R46", "R47", "R48", "R49", "R50", "R52", "R97", "C22", "R104", "Q24",
+                              "D13", "Q22", "R105", "R98", "R99", "Q23", "D15", "R102", "R103", "C21", "C26", "R113"]),
+         ("ALERTA", 30, ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "U15", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2",
+                           "R90", "D18", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"])],
+        [("COMBUSTIVEL", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "F6", "R62", "C27", "D17", "R63"]
           + [f"R{64 + k}" for k in range(7)] + ["R71"] + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + ["R100", "R101"]
-          + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"])],
+          + [f"Q{10 + j}" for j in range(8)] + ["F3", "R108", "R109", "C24", "R110", "R111", "U16", "C25", "R112", "Q7", "R88", "R89", "Q8", "F4"])],
     ]
     return [(4, bornes), (22, potencia), (78, logica)]
 
@@ -814,18 +835,26 @@ TRASEIRA.pre_potencia = True    # BAT+ (até 25 A) e saídas largas traçadas an
 # andar de baixo, BAT+ +43 °C e ventoinha +39 °C em 1 oz. Fica a v2 (96 × 75 mm), que cabe na Hammond de 120 × 120 × 38
 # com os plugues dentro, ou na 1590BB2 com os conectores passando pela parede. Para tentar outra caixa:
 # TRASEIRA.caixa_max = (largura ao longo dos conectores, profundidade) em mm
-TRASEIRA.folga_baixo = 2.5     # dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
+TRASEIRA.folga_baixo = 3.0     # 2026-12-10: 3,0 com o quadro (andar de baixo 90,7 × 82,5, de cima 75 × 82,5 dentro dele;
+                                # com 2,5 o de cima passava do de baixo e SETA/ACC não chegavam ao J1). Antes 2,5: dois andares: o de baixo só tem 37 peças; espaçar as chaves deixa lugar para o cobre
                                 # largo do BAT+ e das saídas (com a folga normal o BAT+ saía em 1,5 mm e passava de +100 °C)
 TRASEIRA.plano_potencia = "BAT+"   # 4 camadas: In2 inteira de BAT+ na placa do J3 (o Freerouting não usa a In2 nela)
 TRASEIRA.pre_largura_max = 6.0   # andar de baixo espaçado: o BAT+ (25 A) cabe mais largo que os 4 mm padrão
 TRASEIRA.cima_proprio = True     # True: andar de cima com contorno próprio (sem a reserva do antigo módulo), dentro do de
                                   # baixo. 2026-12-09: só fica menor (89 × 58) com 4 furos novos no andar de baixo, e aí a rota
                                   # dele não fechou em 2 camadas (faltou 1 ligação); desligado até decidir
-TRASEIRA.furos_novos_baixo = True  # com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
+TRASEIRA.furos_novos_baixo = False  # 2026-12-10: com furos novos embaixo as saídas SETA/ACC não chegavam ao J1. Com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
 TRASEIRA.rota_fixa = (1.0, 1, 2, "completa")   # 2026-12-10: farol pelo estator, ventoinha nova e R18 do 5 V: rota completa só da disposição 2 (com os PTCs F2–F4 embaixo sobravam 6 sem rota)
                                   # rota rápida do cache conferida pelo DRC (sem erro, 0 pads sem ligação)
-TRASEIRA.vibracao_baixo = True   # furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
+TRASEIRA.quadro = True           # 2026-12-10: placas num quadro impresso dentro da caixa (sem furo na caixa): furos só perto
+                                  # dos cantos, borda apertada em borracha (faixa sem peça) e poste do quadro no ventre do
+                                  # andar de baixo no lugar dos furos a mais (vibracao.MONTAGEM = "quadro")
+TRASEIRA.vibracao_baixo = False  # (com o quadro, o poste faz o papel destes furos) furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
                                   # conector (dentro da placa, 6–7 furos davam 566–785 Hz e a rota deixava de fechar em 2 camadas)
+TRASEIRA.pre_gnd = [("J3.2", "D1.2|C1.2|C4.2", 3.0)]   # 2026-12-10: GND da bateria até o TVS ou um capacitor da
+                                  # entrada antes da potência (senão as saídas largas cercavam o J3.2)
+TRASEIRA.pre_extra = [("BAT+", "J3.1", f"C{k}.1", 2.0) for k in (1, 2, 3, 4)]   # 2026-12-10: desacoplamento do BAT+
+                                  # ligado ao tronco antes das saídas (o C1.1 ficava cercado)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:
@@ -843,6 +872,8 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
     """Disposição das duas placas da caixa (sem trilhas): grava <caixa>-baixo.kicad_pcb e <caixa>-cima.kicad_pcb.
     escolha: qual das disposições candidatas usar (0 = a de menor comprimento ponderado das ligações; ver custo_fios)."""
     preparar_biblioteca()
+    import vibracao
+    vibracao.MONTAGEM = "quadro" if getattr(P, "quadro", False) else "furos"
     for c in P.tabela:
         if c["ref"].startswith("#"):
             c["fp"] = ""
@@ -1691,6 +1722,9 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                         continue
                     blocos_n = [(bx - 0.5, by - 0.5, bx + b["w"] + 0.5, by + b["h"] + 0.5) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
                     cx = [(bx, by, bx + b["w"], by + b["h"]) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
+                    if max(c[3] for c in cx) + 2 > cb_[3] + 1e-6 or min(c[0] for c in cx) - 2 < cb_[0] - 1e-6 \
+                            or max(c[2] for c in cx) + 2 > cb_[2] + 1e-6:
+                        continue                           # os blocos passam do andar de baixo: peça fora da placa
                     c0 = [max(cb_[0], min(c[0] for c in cx) - 2), cb_[1], min(cb_[2], max(c[2] for c in cx) + 2),
                           min(cb_[3], max(c[3] for c in cx) + 2)]
                     for v_ in vagas:                       # a placa vai até a vaga (o furo fica dentro dela)
@@ -1852,6 +1886,24 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             print(f"  andar de cima com contorno próprio: {c[2] - c[0]:.1f} × {c[3] - c[1]:.1f} mm, {len(fs)} furos dos dois andares"
                   f" ({len(novos_)} novos no andar de baixo), 1º modo {fn:.0f} Hz (alvo {alvo_v:.0f}"
                   f"{'' if ok_v else ', NÃO ALCANÇADO'})")
+    if dois and getattr(P, "quadro", False):
+        # borda apertada pela borracha do quadro: faixa de vibracao.FAIXA_BORDA mm sem peça (menos os conectores, que
+        # ficam na borda de propósito); a placa cresce onde faltar
+        fx_ = vibracao.FAIXA_BORDA
+        for qual, fps_q in (("baixo", fb), ("cima", fc)):
+            c = contornos[qual]
+            antes = list(c)
+            for r_, fp in fps_q.items():
+                if str(fp.GetFPID().GetLibItemName()).startswith(vibracao.CONECTORES):
+                    continue
+                a_, b_, c_, d_ = bb_mm(fp)
+                novo_ = [min(c[0], a_ - fx_), min(c[1], b_ - fx_), max(c[2], c_ + fx_), max(c[3], d_ + fx_)]
+                if any(abs(u - v) > 0.3 for u, v in zip(novo_, c)):
+                    print(f"    {qual}: {r_} ({fp.GetFPID().GetLibItemName()}) a menos de {fx_:g} mm da borda {[round(v, 1) for v in (a_, b_, c_, d_)]}")
+                c[:] = novo_
+            if c != antes:
+                print(f"  andar de {qual}: faixa de {fx_:g} mm da borracha, cresce de {antes[2] - antes[0]:.1f} × {antes[3] - antes[1]:.1f}"
+                      f" para {c[2] - c[0]:.1f} × {c[3] - c[1]:.1f} mm")
     # um andar dentro do outro: se sobrar, sobra só um (nunca cada um para um lado). O que menos precisa crescer vira a
     # união dos dois (normalmente nada muda: o de cima já sai dentro do de baixo)
     if dois:
@@ -1866,6 +1918,41 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             print(f"  andar de {qual} cresce para {un[2] - un[0]:.1f} × {un[3] - un[1]:.1f} mm: um andar dentro do outro")
             contornos[qual][:] = un
         print(f"  contornos: baixo {cb_[2] - cb_[0]:.1f} × {cb_[3] - cb_[1]:.1f} mm, cima {cc_[2] - cc_[0]:.1f} × {cc_[3] - cc_[1]:.1f} mm")
+    pilares = []
+    if dois and getattr(P, "quadro", False):
+        # poste do quadro (sem furo) no ventre do 1º modo do andar de baixo, num lugar sem peça, até o alvo (máx. 2)
+        cb_ = contornos["baixo"]
+        pecas_b = [vibracao.peca(str(fp.GetFPID().GetLibItemName()), r_, bb_mm(fp)) for r_, fp in fb.items()]
+        rp_ = vibracao.R_PILAR + 0.5
+        fs_b = furos + so_de["baixo"]
+        while True:
+            fn, ventre = vibracao.primeiro_modo(cb_, fs_b, pecas_b, ventre=True, pilares=pilares)
+            print(f"    andar de baixo no quadro: {len(fs_b)} furos, {len(pilares)} poste(s), 1º modo {fn:.0f} Hz")
+            if fn >= vibracao.alvo_hz() or len(pilares) >= 2:
+                break
+            m_ = vibracao.FAIXA_BORDA + rp_
+            cands_ = [(math.hypot(qx - ventre[0], qy - ventre[1]), (qx, qy))
+                      for qx in [cb_[0] + m_ + 0.5 * i for i in range(int((cb_[2] - cb_[0] - 2 * m_) / 0.5) + 1)]
+                      for qy in [cb_[1] + m_ + 0.5 * j for j in range(int((cb_[3] - cb_[1] - 2 * m_) / 0.5) + 1)]
+                      if all(qx + rp_ < a_ or qx - rp_ > c_ or qy + rp_ < b_ or qy - rp_ > d_ for a_, b_, c_, d_ in caixas_de["baixo"])
+                      and all(math.hypot(qx - fx, qy - fy) >= 8 for fx, fy in fs_b + pilares)]
+            if not cands_:
+                print("    andar de baixo: sem lugar livre para o poste do quadro")
+                break
+            pilares.append(min(cands_)[1])
+        print(f"  andar de baixo no quadro: 1º modo {fn:.0f} Hz com {len(pilares)} poste(s) "
+              + " ".join(f"({x_:.1f}, {y_:.1f})" for x_, y_ in pilares)
+              + ("" if fn >= vibracao.alvo_hz() else f" (alvo {vibracao.alvo_hz():.0f}, NÃO ALCANÇADO)"))
+        for i, (px, py) in enumerate(pilares, 1):
+            fp = carregar_fp(PILAR_FP)
+            fp.SetReference(f"P{i}")
+            fp.SetFPID(pcbnew.LIB_ID("Agrale", PILAR_FP))
+            fp.SetBoardOnly(True)
+            fp.SetExcludedFromBOM(True)
+            fp.SetExcludedFromPosFiles(True)
+            fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(px), pcbnew.FromMM(py)))
+            Bb.Add(fp)
+            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)     # face das peças do andar de baixo
     # conferência final: nenhum furo (com o espaçador, raio livre R) em cima de peça do andar dele
     for lista, quais in ((furos, ("baixo", "cima")),) + tuple((so_de[q], (q,)) for q in so_de):
         for fx, fy in list(lista):

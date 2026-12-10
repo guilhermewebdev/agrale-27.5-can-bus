@@ -167,6 +167,30 @@
   "como": "código escolhido à mão",
   "data": "2026-12-06"
  },
+ "D_SOD-123|1N4148W": {
+  "lcsc": "C81598",
+  "fabricante": "1N4148W",
+  "descricao": "150mA 1A 1V@50mA 1uA@75V 400mW 4ns 75V Independent SOD-123 Switching Diodes ROHS",
+  "pacote": "SOD-123",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0124,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
+ },
+ "D_SOD-123|B5819W": {
+  "lcsc": "C8598",
+  "fabricante": "B5819W SL",
+  "descricao": "1A 40V 600mV@1A 9A Independent SOD-123 Schottky Diodes ROHS",
+  "pacote": "SOD-123",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0284,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
+ },
  "D_SOD-123|MMSZ5254B": {
   "lcsc": "C22395561",
   "fabricante": "MMSZ5254B",
@@ -202,6 +226,18 @@
   "estoque": 961073,
   "como": "busca 'BZT52C12'",
   "data": "2026-12-04"
+ },
+ "D_SOD-323|BZT52C8V2": {
+  "lcsc": "C2932770",
+  "fabricante": "BZT52C8V2S",
+  "descricao": "1 Independent 15Ω 200mW 7.7V~8.7V 700nA@5V 8.2V 80Ω SOD-323 Zener Diodes ROHS",
+  "pacote": "SOD-323",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0169,
+  "estoque": null,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
  },
  "ESP32-S3-WROOM-1U|ESP32-S3-WROOM-1U-N8": {
   "lcsc": "C2980297",
@@ -349,6 +385,30 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-04"
  },
+ "R_0603_1608Metric|1.2M": {
+  "lcsc": "C2930140",
+  "fabricante": "FRC0603F1204TS",
+  "descricao": "-55℃~+155℃ 1.2MΩ 100mW 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0028,
+  "estoque": 138064,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
+ "R_0603_1608Metric|1.2k": {
+  "lcsc": "C22765",
+  "fabricante": "0603WAF1201T5E",
+  "descricao": "-55℃~+155℃ 1.2kΩ 100mW 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0015,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_0603_1608Metric|1.5M": {
   "lcsc": "C4172",
   "fabricante": "0603WAF1504T5E",
@@ -493,6 +553,18 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-04"
  },
+ "R_0603_1608Metric|2.2k": {
+  "lcsc": "C4190",
+  "fabricante": "0603WAF2201T5E",
+  "descricao": "-55℃~+155℃ 100mW 2.2kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0014,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_0603_1608Metric|200": {
   "lcsc": "C8218",
   "fabricante": "0603WAF2000T5E",
@@ -552,6 +624,18 @@
   "estoque": null,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-04"
+ },
+ "R_0603_1608Metric|27k": {
+  "lcsc": "C22967",
+  "fabricante": "0603WAF2702T5E",
+  "descricao": "-55℃~+155℃ 100mW 27kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0016,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
  },
  "R_0603_1608Metric|2k2": {
   "lcsc": "C22975",
@@ -693,6 +777,18 @@
   "basic": true,
   "preferred": false,
   "preco_usd": 0.0013,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
+ "R_0603_1608Metric|510": {
+  "lcsc": "C23193",
+  "fabricante": "0603WAF5100T5E",
+  "descricao": "-55℃~+155℃ 100mW 510Ω 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0016,
   "estoque": null,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-10"
@@ -853,6 +949,42 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
  },
+ "R_1206_3216Metric|3.3k": {
+  "lcsc": "C2989157",
+  "fabricante": "TC0625B3301T5J",
+  "descricao": "-55℃~+155℃ 200V 250mW 3.3kΩ Thin Film Resistor ±0.1% ±25ppm/℃ 1206 Chip Resistor - Surface Mount ROHS",
+  "pacote": "1206",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0386,
+  "estoque": 7641,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
+ "R_1206_3216Metric|4.7k": {
+  "lcsc": "C17936",
+  "fabricante": "1206W4F4701T5E",
+  "descricao": "-55℃~+155℃ 200V 250mW 4.7kΩ Thick Film Resistor ±1% ±100ppm/℃ 1206 Chip Resistor - Surface Mount ROHS",
+  "pacote": "1206",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0061,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
+ "R_2010_5025Metric|2.2k": {
+  "lcsc": "C3017410",
+  "fabricante": "SCR2010F2K2",
+  "descricao": "-55℃~+155℃ 2.2kΩ 200V 750mW Thick Film Resistor ±1% ±100ppm/℃ 2010 Chip Resistor - Surface Mount ROHS",
+  "pacote": "2010",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0143,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_Array_Convex_4x0603|YC164-FR-0710KL": {
   "lcsc": "C110924",
   "fabricante": "YC164-FR-0710KL",
@@ -949,6 +1081,18 @@
   "como": "código escolhido à mão",
   "data": "2026-12-04"
  },
+ "SOT-23-5|TLV333": {
+  "lcsc": "C473369",
+  "fabricante": "TLV333IDBVR",
+  "descricao": "-2.75V~-900mV、900mV~2.75V -40℃~+125℃ 0.16V/us 1 1.8V~5.5V 102dB 140pA 17uA 20nV/℃ 2uV 350kHz 55nV/√Hz@1kHz 5mA 70pA EMI ",
+  "pacote": "SOT-23-5",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.3852,
+  "estoque": 28694,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
+ },
  "SOT-23-6|LMR16006YQ5": {
   "lcsc": "C962072",
   "fabricante": "LMR16006YQ5DDCRQ1",
@@ -1009,6 +1153,18 @@
   "como": "busca 'AO3401A'",
   "data": "2026-12-06"
  },
+ "SOT-23|BSS138": {
+  "lcsc": "C7420339",
+  "fabricante": "BSS138",
+  "descricao": "-55℃~+150℃ 1 N-channel 1.1Ω@10V、1.2Ω@4.5V 1.2V 1.7nC@10V 17.5pF 340mA 350mW 50V 6.5pF N-Channel SOT-23 MOSFETs ROHS",
+  "pacote": "SOT-23",
+  "basic": false,
+  "preferred": true,
+  "preco_usd": 0.0266,
+  "estoque": 569145,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
+ },
  "SOT-23|NUP2105L": {
   "lcsc": "C558428",
   "fabricante": "TPNUP2105LT1G",
@@ -1020,6 +1176,30 @@
   "estoque": 29674,
   "como": "busca 'NUP2105LT1G'",
   "data": "2026-12-04"
+ },
+ "SOT-23|SI2319CDS": {
+  "lcsc": "C146287",
+  "fabricante": "SI2319CDS-T1-GE3",
+  "descricao": "-55℃~+150℃ 1 P-Channel 108mΩ@4.5V 2.5V 2.5W 21nC@10V 4.4A 40V 595pF 61pF 76pF P-Channel SOT-23 MOSFETs ROHS",
+  "pacote": "SOT-23",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.4653,
+  "estoque": 8425,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
+ },
+ "SOT-23|TL431": {
+  "lcsc": "C23892",
+  "fabricante": "TL431AIDBZR",
+  "descricao": "-40℃~+85℃ 100mA 2.495V~36V 700uA Adjustable Parallel ±1% SOT-23-3 Voltage Reference ROHS",
+  "pacote": "SOT-23-3",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0809,
+  "estoque": 248845,
+  "como": "código escolhido à mão",
+  "data": "2026-12-10"
  },
  "SOT-363_SC-70-6|2N7002BKS,115": {
   "lcsc": "C68181",
