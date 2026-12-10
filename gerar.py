@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenera tudo a partir das fontes (placa simples: uma caixa atrás, sem microcontrolador, ver PLACA-SIMPLES.md):
-  1. KiCad: projeto kicad/agrale (folhas Chicote e Caixa), com verificação elétrica (ERC) e conferência das ligações
-     contra as fontes
+  1. KiCad: projeto kicad/agrale (folhas Chicote e Caixa), com verificação elétrica (ERC), conferência das ligações
+     contra as fontes e testes de comportamento simulados (simulacao/testes_comportamento.py, ngspice)
   2. Placa única (agrale-baixo.kicad_pcb): footprints, disposição por blocos e trilhas (Freerouting via Docker)
   3. Lista de peças e posicionamento para a JLCPCB (fabricacao/ de cada placa)
   4. Documento de montagem do chicote (chicote-montagem/, WireViz)
@@ -28,6 +28,10 @@ print("ERC: sem erros")
 import verificar  # noqa: E402
 if not verificar.verificar():
     raise SystemExit("A netlist diverge das fontes do projeto.")
+sys.path.insert(0, os.path.join(RAIZ, "simulacao"))
+import testes_comportamento  # noqa: E402
+if not testes_comportamento.main([]):
+    raise SystemExit("Testes de comportamento falharam (simulacao/testes_comportamento.py).")
 import rotear_pcb  # noqa: E402
 import correntes  # noqa: E402
 import serigrafia  # noqa: E402
