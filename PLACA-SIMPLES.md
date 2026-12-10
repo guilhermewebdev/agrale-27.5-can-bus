@@ -146,16 +146,17 @@ caixa de relés.
 Com as correções da robustez (abaixo) o andar de cima ganhou ~20 peças, e as placas passam a ser montadas num quadro
 impresso dentro da caixa (ver "Quadro impresso"):
 
-- **Andar de baixo 91 × 82 mm, andar de cima 75 × 82 mm** (o de cima dentro do de baixo). 2 camadas, 1 oz.
+- **Andar de baixo 94,5 × 74 mm, andar de cima 94,5 × 66 mm** (o de cima dentro do de baixo). 2 camadas, 1 oz.
+  Antes (mesmo dia) eram 91 × 82,5 e 75 × 82,5: o andar de cima saía estreito e comprido e o de baixo crescia 8,5 mm além
+  da boca dos conectores, numa faixa vazia. Agora o de cima sai largo e baixo, e o de baixo só ganha 4 mm de largura.
 - DRC sem erros elétricos nos dois andares, nenhum pad sem ligação, placa igual ao esquema, corrente aprovada.
-- Vibração no quadro (borda em borracha): 1º modo 937 Hz embaixo e 1523 Hz em cima (alvo 800), pior peça abaixo de 1 %
-  do admissível. Furos: 3 comuns aos dois andares + 2 só no de baixo (eram 6–7); nenhum poste foi necessário.
+- Vibração no quadro (borda em borracha): 1º modo 1017 Hz embaixo e 905 Hz em cima (alvo 800), deslocamento 3σ máximo
+  1,9 e 5,9 µm, pior peça bem abaixo do admissível. Furos: 2 comuns aos dois andares + 3 só no de baixo; nenhum poste.
 - **Orçamento:** US$ 98,34 na JLCPCB (R$ 531); entregue R$ 1.076–1.278. São US$ 33 a mais que a v4, quase tudo taxa de
   peça estendida (US$ 3,09 por tipo): no andar de cima BZT52C8V2, 1,2M, 3,3k 1206, 2,2k 2010, SI2319CDS, TL431, LMV331 e
   TLV333 são estendidas. Trocar por básicas mexe nos limiares já conferidos; fica para decidir.
-- O andar de baixo passa ~11 mm da boca dos conectores (a regra "um andar dentro do outro" o fez crescer até o de cima).
-  As peças dele ficam viradas para o fundo, então o plugue entra por baixo da placa, numa faixa sem peças; com os plugues
-  a área na caixa fica ~91 × 96 mm (a Hammond de 120 × 120 tem ~113 × 113 por dentro).
+- Os conectores ficam a ~2 mm da borda do andar de baixo; com os plugues a área na caixa fica ~95 × 88 mm (a Hammond de
+  120 × 120 tem ~113 × 113 por dentro).
 
 O que mudou no gerador para fechar a rota:
 
@@ -164,6 +165,10 @@ O que mudou no gerador para fechar a rota:
   `copper_edge_clearance` da rodada anterior); agora esse encaixe é descartado.
 - Pré-roteamento: o GND da bateria (J3.2) vai ao TVS/capacitor da entrada e o desacoplamento do BAT+ (C1–C4) liga ao
   tronco **antes** das saídas largas, que cercavam o J3.2 e o C1.1 (`pre_gnd`, `pre_extra` em `kicad/gerar_pcb.py`).
+- No quadro (`quadro = True`) o andar de cima pode passar do de baixo na escolha do encaixe: vale a área da união dos
+  dois (o de baixo cresce depois para conter o de cima), não precisa de 3 furos (a borda em borracha segura a placa) e a
+  placa estreita pela esquerda, mantendo a interligação no lugar (antes estreitava pela direita e a interligação saía).
+- As setas (SETA_E, SETA_D) também vão pré-roteadas: com as placas de 94 × 74 o Freerouting deixava a SETA_E sem rota.
 - Depois do Freerouting, `fechar_curtas` liga pedaços de rede separados por até 6 mm com um trecho reto, se o caminho
   estiver livre; e a aprovação passa a ser a DRC da placa final (o placar do Freerouting conta violações que a limpeza
   pela DRC resolve depois).
@@ -175,6 +180,10 @@ ventoinha com fio de 1,5 mm²: 16,1 A, fio a 97 °C no feixe (ok); ACC e freio c
 418 mW na placa (R40/R41 4,7k: 38 mW cada); repouso 2 µA. Com a bateria a 9 V o 5 V fica em 3,5–3,7 V (queda do 78L05);
 os testes de comportamento de bateria baixa passam. Bateria invertida e dois curtos moles longos continuam sem convergir
 no LTspice (já era assim; estimativa analítica acima).
+
+Bateria repetida com as placas de 94,5 × 74 / 94,5 × 66 (o esquema não mudou, só a disposição): comportamento 17/17,
+robustez (transientes, sem bateria, FMEA, temperatura, Monte Carlo de 200 placas: 0 fora da especificação) e LTspice com
+os mesmos números acima. DRC com as regras do projeto: 0 erros nos dois andares.
 
 ## Resultado anterior (v3/v4, 2026-12-09)
 

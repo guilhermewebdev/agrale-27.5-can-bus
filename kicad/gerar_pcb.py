@@ -855,6 +855,9 @@ TRASEIRA.pre_gnd = [("J3.2", "D1.2|C1.2|C4.2", 3.0)]   # 2026-12-10: GND da bate
                                   # entrada antes da potência (senão as saídas largas cercavam o J3.2)
 TRASEIRA.pre_extra = [("BAT+", "J3.1", f"C{k}.1", 2.0) for k in (1, 2, 3, 4)]   # 2026-12-10: desacoplamento do BAT+
                                   # ligado ao tronco antes das saídas (o C1.1 ficava cercado)
+TRASEIRA.pre_extra += [("SETA_E", "U2", "J1.6", 1.7), ("SETA_E", "J1.6", "J1.3", 0.85),   # 2026-12-10: as setas também
+                       ("SETA_D", "U2", "J1.7", 1.7), ("SETA_D", "J1.7", "J1.4", 0.85)]   # (com as placas de 94 × 74 o
+                                  # Freerouting deixava a SETA_E sem rota: 50 mm de 1,5 mm pela região mais cheia)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()
 if ANDARES == 2 and not TRASEIRA.um_andar:
@@ -1712,24 +1715,51 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
             return all(px + R < a_ or px - R > c_ or py + R < b_ or py - R > d_ for a_, b_, c_, d_ in caixas_) \
                 and cb_[0] + R <= px <= cb_[2] - R and cb_[1] + R <= py <= cb_[3] - R
 
+        # no quadro impresso o andar de cima pode passar do de baixo (o de baixo cresce depois até conter o de cima):
+        # vale a área da união dos dois, e o andar de cima pode sair largo e baixo em vez de estreito e comprido
+        # (antes o de baixo crescia 8 mm além dos conectores para conter um andar de cima comprido)
+        cresce = bool(getattr(P, "quadro", False))
+        def recorta(c):
+            if cresce:
+                return list(c)
+            return [max(c[0], cb_[0]), max(c[1], cb_[1]), min(c[2], cb_[2]), min(c[3], cb_[3])]
+        def area_q(c):
+            if not cresce:
+                return area(c)
+            return area([min(c[0], cb_[0]), min(c[1], cb_[1]), max(c[2], cb_[2]), max(c[3], cb_[3])]) + 0.1 * area(c)
         def encaixes(vagas):
             """Encaixes do andar de cima com estas vagas de furo internas: [(custo, disposição, contorno, apoios)]."""
             obst = [(x_ - R - 0.3, y_ - R - 0.3, x_ + R + 0.3, y_ + R + 0.3) for x_, y_ in vagas]
             res = []
+            conta = {"total": 0, "comprido": 0, "passa": 0, "apoios": 0}
             for Wu in [Wt - 1.0 * k for k in range(0, int(Wt / 2))]:
-                for Lu, dc in andar("cima", Wu, disp_c["hx"], disp_c["furos_topo"], obst, reserva=False):
+                # a interligação (e o furo junto dela) fica onde está, na direita: a placa estreita pela esquerda
+                # (antes estreitava pela direita, a interligação saía da placa e só a largura toda servia)
+                dx = Wt - Wu
+                obst_d = [(a_ - dx, b_, c_ - dx, d_) for a_, b_, c_, d_ in obst]
+                for Lu, dc0 in andar("cima", Wu, disp_c["hx"] - dx, [f_ - dx for f_ in disp_c["furos_topo"]], obst_d, reserva=False):
+                    dc = dict(dc0, pos=[(b, bx + dx, by) for b, bx, by in dc0["pos"]], hx=dc0["hx"] + dx,
+                              furos_topo=[f_ + dx for f_ in dc0["furos_topo"]], W=Wt)
+                    conta["total"] += 1
                     if Lu > Ltot + 1e-6:
+                        conta["comprido"] += 1
+                        if os.environ.get("DEPURAR_CIMA") and Wu <= 89:
+                            print("      comprido:", Wu, round(Lu, 1), round(Ltot, 1))
                         continue
                     blocos_n = [(bx - 0.5, by - 0.5, bx + b["w"] + 0.5, by + b["h"] + 0.5) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
                     cx = [(bx, by, bx + b["w"], by + b["h"]) for b, bx, by in dc["pos"]] + [(jx0, jy0, jx1, jy1)]
-                    if max(c[3] for c in cx) + 2 > cb_[3] + 1e-6 or min(c[0] for c in cx) - 2 < cb_[0] - 1e-6 \
-                            or max(c[2] for c in cx) + 2 > cb_[2] + 1e-6:
+                    if not cresce and (max(c[3] for c in cx) + 2 > cb_[3] + 1e-6 or min(c[0] for c in cx) - 2 < cb_[0] - 1e-6
+                                       or max(c[2] for c in cx) + 2 > cb_[2] + 1e-6):
+                        conta["passa"] += 1
+                        if os.environ.get("DEPURAR_CIMA") and Wu <= 89:
+                            print("      passa:", Wu, [round(v, 1) for v in (min(c[0] for c in cx), max(c[2] for c in cx), max(c[3] for c in cx))], [round(v, 1) for v in cb_])
                         continue                           # os blocos passam do andar de baixo: peça fora da placa
-                    c0 = [max(cb_[0], min(c[0] for c in cx) - 2), cb_[1], min(cb_[2], max(c[2] for c in cx) + 2),
-                          min(cb_[3], max(c[3] for c in cx) + 2)]
+                    c0 = [min(c[0] for c in cx) - 2, cb_[1], max(c[2] for c in cx) + 2, max(c[3] for c in cx) + 2]
+                    if not cresce:
+                        c0 = [max(cb_[0], c0[0]), c0[1], min(cb_[2], c0[2]), min(cb_[3], c0[3])]
                     for v_ in vagas:                       # a placa vai até a vaga (o furo fica dentro dela)
                         c0 = com(c0, v_)
-                    c0 = [max(c0[0], cb_[0]), max(c0[1], cb_[1]), min(c0[2], cb_[2]), min(c0[3], cb_[3])]
+                    c0 = recorta(c0)
                     if any(not (c0[0] + R - 0.5 <= x_ <= c0[2] - R + 0.5 and c0[1] + R - 0.5 <= y_ <= c0[3] - R + 0.5) for x_, y_ in vagas):
                         continue                           # a vaga não cabe dentro do andar de baixo                           # a vaga ficou fora da placa: não serve de apoio interno
                     tudo = caixas_de["baixo"] + blocos_n
@@ -1746,14 +1776,17 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                             _, f_ = min(cands_, key=lambda t: (t[0], abs(t[1][0] - qx) + abs(t[1][1] - qy)))
                             apoios.append(f_)
                             c = com(c, f_)
-                    if len(apoios) < 3:
+                    if len(apoios) < (0 if cresce else 3):    # no quadro a borda (borracha) já segura a placa
+                        conta["apoios"] += 1
                         continue
-                    c = [max(c[0], cb_[0]), max(c[1], cb_[1]), min(c[2], cb_[2]), min(c[3], cb_[3])]
+                    c = recorta(c)
                     dentro = list(dict.fromkeys(apoios + [f_ for f_ in existentes
                                                           if c[0] + R <= f_[0] <= c[2] - R and c[1] + R <= f_[1] <= c[3] - R]))
                     novos = sum(1 for f_ in dentro if f_ not in furos0 + so_b0)
-                    res.append((area(c) + CUSTO_FURO_NOVO * novos, dc, c, dentro))
+                    res.append((area_q(c) + CUSTO_FURO_NOVO * novos, dc, c, dentro))
             res.sort(key=lambda t: t[0])
+            if os.environ.get("DEPURAR_CIMA"):
+                print("      encaixes:", conta, "aceitos", len(res))
             return res
 
         def aplicar_cima(dc):
@@ -1785,8 +1818,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                     return fn, c, fs, ventre
                 _, f_ = min(cands_)
                 fs.append(f_)
-                c = com(c, f_)
-                c = [max(c[0], cb_[0]), max(c[1], cb_[1]), min(c[2], cb_[2]), min(c[3], cb_[3])]
+                c = recorta(com(c, f_))
 
         def melhor_que(a_, b_):                    # passa do alvo > menor área > mais Hz
             return b_ is None or (a_[0], -a_[1] if a_[0] else a_[2]) > (b_[0], -b_[1] if b_[0] else b_[2])
@@ -1798,7 +1830,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                 vagas = exist_[:k_]
                 for _, dc, c, dentro in encaixes(vagas)[:3]:
                     fn, c, fs, _ = avaliar(dc, c, dentro)
-                    cand = (fn >= alvo_v, area(c), fn, dc, c, fs)
+                    cand = (fn >= alvo_v, area_q(c), fn, dc, c, fs)
                     print(f"    andar de cima com {k_} furos existentes como vaga: {c[2] - c[0]:.0f} × {c[3] - c[1]:.0f} mm, "
                           f"{len(fs)} apoios, {fn:.0f} Hz")
                     if melhor_que(cand, melhor_n):
@@ -1808,7 +1840,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
         if tent:
             _, dc, c, dentro = tent[0]
             fn, c, fs, ventre = avaliar(dc, c, dentro)
-            melhor_n = (fn >= alvo_v, area(c), fn, dc, c, fs)
+            melhor_n = (fn >= alvo_v, area_q(c), fn, dc, c, fs)
             if fn < alvo_v:
                 # vagas internas: onde o andar de baixo não tem peça, das mais perto do ventre
                 pts = [(math.hypot(x_ - ventre[0], y_ - ventre[1]), (float(x_), float(y_)))
@@ -1828,7 +1860,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                         continue
                     _, dc, c, dentro = tent[0]
                     fn, c, fs, _ = avaliar(dc, c, dentro)
-                    cand = (fn >= alvo_v, area(c), fn, dc, c, fs)
+                    cand = (fn >= alvo_v, area_q(c), fn, dc, c, fs)
                     print(f"    andar de cima, vaga interna em ({p_[0]:.0f}, {p_[1]:.0f}): {c[2] - c[0]:.0f} × {c[3] - c[1]:.0f} mm, {len(fs)} furos, {fn:.0f} Hz")
                     if melhor_que(cand, melhor_n):
                         melhor_n = cand
@@ -2043,6 +2075,7 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
                 "interligacao": por_ref[J90]["lib"].split("_02x")[1][:2] if J90 else None,
                 "arranjo": {"andares": ANDARES, "camadas": CAMADAS_FORCADAS, "folgas": FOLGAS, "folga_usada": folga,
                             "placas": [A.qual for A in P.andares()]},
+                "quadro": bool(getattr(P, "quadro", False)), "postes": [[round(x_, 2), round(y_, 2)] for x_, y_ in pilares],
                 "altura_interna_mm": round(altura, 1)},
                open(os.path.join(P.pasta, "renders", "medidas.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"Placa ({P.titulo}): ocupa {caixa_x1 - caixa_x0:.0f} × {caixa_y1 + 2:.0f} mm (andar de baixo "
