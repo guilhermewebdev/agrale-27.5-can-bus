@@ -18,10 +18,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import potencia as pt  # noqa: E402
 
 CENS = {
-    "repouso": dict(descricao="Chave desligada: o que a placa puxa da bateria parada", chaves=dict(ignicao=0),
+    "repouso": dict(descricao="Chave desligada: o que a placa puxa da bateria parada", chaves=dict(ignicao=0, motor=0),
                     tfim=0.3, vbat=12.8),
     "ligada": dict(descricao="Chave ligada, motor quente (ventoinha desligada), farol baixo e ACC acesos, 14,2 V",
-                   tfim=0.6, vbat=14.2),
+                   tfim=0.6, vbat=14.2, tmotor=90),
 }
 
 

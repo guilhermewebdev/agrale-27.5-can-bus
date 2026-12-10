@@ -380,3 +380,13 @@ algo falhar; à mão: `./ferramentas.sh python3 simulacao/testes_comportamento.p
 Os testes acharam três defeitos, corrigidos no mesmo dia: o sensor solto não ligava a ventoinha (já vinha de antes),
 a ventoinha ficava presa ligada ao ligar a chave com o motor entre 93 e 98 °C, e o temporizador do pós-funcionamento
 variava demais com o 2N7002.
+
+## Energia, consumo e vibração depois do farol pelo estator (2026-12-10)
+
+LTspice com os modelos da Infineon (`simulacao/ltspice/energia.py`, `consumo.py`). O gerador agora põe uma fase do estator em J2.16 (chave `motor` do cenário, padrão girando) e o sensor do motor a 101 °C (ventoinha ligada).
+
+- Curto duro (10 mΩ) em farol, setas, freio, buzina, ventoinha e ACC: a chave do canal corta em todos (pico 103–116 A, I²t ≤ 7,1 A²s, Tj ≤ 170 °C), e os outros canais seguem normais.
+- Curto mole de 0,15–0,3 Ω: corta (Tj até 194 °C, o limite de proteção térmica). Com 0,6 Ω (~24 A) a chave não dispara e fica a 91–100 °C nos 0,45 s simulados; nos 4 s do curto longo de 1 Ω a ventoinha fica em 16 A e Tj 89 °C (estável). Dois cenários longos (seta 0,45 Ω e ventoinha 0,6 Ω) não convergem no LTspice ("Iteration limit reached").
+- Buzina indutiva (10–50 mH): 4,6 A de pico, sem sobretensão (D9).
+- Chave desligada: 2 µA da bateria (pós-funcionamento parado). Chave ligada, farol e ACC acesos: 3,85 A, 0,5 W na placa. R40/R41 dissipam 86 mW cada (0805, 125 mW).
+- Vibração: andar de baixo 963 Hz, andar de cima 854 Hz (5 furos nos dois andares), alvo 800 Hz.

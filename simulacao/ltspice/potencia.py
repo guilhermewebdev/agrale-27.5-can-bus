@@ -83,7 +83,7 @@ IGNORADOS = {  # componentes do chicote/placa sem modelo: ficam de fora, com o m
 # esp: pinos de saída da ESP32 e dos 74HC595 (o firmware), pelo nome da rede; 1 = ligado; ("pisca", t0) = 1,5 Hz.
 # curto: rede em curto com o GND a partir de t (s), com resistência r (Ω).
 BASE = dict(vbat=12.8, tamb=25, tfim=0.6, chaves=dict(ignicao=1, corta=0, freio_d=0, freio_t=0, buzina=0, oleo=0,
-                                                     farol="baixo", seta=None), esp={}, curto=None)
+                                                     farol="baixo", seta=None, motor=1), esp={}, curto=None)
 CENARIOS = {
     "andando": dict(descricao="Moto ligada (14,2 V do regulador-retificador): farol baixo, seta esquerda pedida aos 0,20 s, freio aos 0,30 s, buzina aos 0,45 s, ventoinha",
                     vbat=14.2, chaves=dict(seta=[(0, None), (0.20, "esq")], freio_d=[(0, 0), (0.30, 1)], buzina=[(0, 0), (0.45, 1)]), tfim=1.5,
@@ -95,7 +95,7 @@ CENARIOS = {
     "bateria_fraca": dict(descricao="Bateria a 9 V com farol e ventoinha: reguladores e chaves continuam funcionando?",
                           vbat=9.0, esp=dict(FAN_CTL=1)),
     "desligada": dict(descricao="Chave desligada: consumo em repouso (fuga) puxado da bateria",
-                      chaves=dict(ignicao=0), tfim=0.2),
+                      chaves=dict(ignicao=0, motor=0), tfim=0.2),
 }
 # variante "seletiva": U23 vira BTS7004 (setas, freio, buzina e a lógica já saem do IGN desde 2026-12-05)
 SELETIVA = dict(trocar={"U23": "BTS7004-1EPP"})
@@ -308,8 +308,8 @@ class Gerador:
                     r = 10e3 * math.exp(3950 * (1 / (cen["tamb"] + 273.15) - 1 / 298.15))
                     txt = "NTC da placa na temperatura ambiente do cenário"
                 else:
-                    # sensor do motor medido: ~127 Ω a 13 °C e ~2,2 Ω a 100 °C (B ≈ 5000); cenário "tmotor" (padrão 90 °C)
-                    tm = float(cen.get("tmotor", 90))
+                    # sensor do motor medido: ~127 Ω a 13 °C e ~2,2 Ω a 100 °C (B ≈ 5000); cenário "tmotor" (padrão 101 °C)
+                    tm = float(cen.get("tmotor", 101))   # quente: ventoinha ligada (liga a ~98 °C desde 2026-12-10)
                     r = 127 * math.exp(5000 * (1 / (tm + 273.15) - 1 / 286.15))
                     txt = f"sensor do motor a {tm:g} °C pela curva medida ({r:.1f} Ω)"
                 self.L(f"R{ref} {self.n(P['1'])} {self.n(P['2'])} {fmt(r)}")
@@ -508,6 +508,15 @@ class Gerador:
                 self.org(ref, "NE555 da biblioteca do LTspice")
             else:
                 self.fora[ref] = f"sem tradução ({lib})"
+        # estator (a peça fica de fora): com o motor girando, uma fase do regulador shunt (−0,7 a 15 V, 60 Hz) no fio que
+        # a placa lê em J2.16 para liberar o farol (2026-12-10). Chave "motor" do cenário (padrão: girando)
+        if any(x == "ESTATOR_A" for c in self.c.values() for x in c["pinos"].values()):
+            x = no("ESTATOR_A")
+            self.nos.add(x)
+            self.L(f"Vctl_motor ctl_motor 0 {self.onda(ch.get('motor', 1))}")
+            self.L("Bestator e_est 0 V=V(ctl_motor)*max(-0.7,min(15,40*sin(6.2832*60*time)))")
+            self.L(f"Restator e_est {x} 1")
+            self.org("estator", "fase do estator: fonte do cenário (motor girando)")
         if cen.get("curto"):
             rede, t, r = cen["curto"]
             # o curto fica na ponta do fio (na peça), se a rede for do chicote: é onde um fio costuma encostar no chassi;
