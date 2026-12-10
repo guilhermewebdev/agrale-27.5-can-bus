@@ -390,3 +390,16 @@ LTspice com os modelos da Infineon (`simulacao/ltspice/energia.py`, `consumo.py`
 - Buzina indutiva (10–50 mH): 4,6 A de pico, sem sobretensão (D9).
 - Chave desligada: 2 µA da bateria (pós-funcionamento parado). Chave ligada, farol e ACC acesos: 3,85 A, 0,5 W na placa. R40/R41 dissipam 86 mW cada (0805, 125 mW).
 - Vibração: andar de baixo 963 Hz, andar de cima 854 Hz (5 furos nos dois andares), alvo 800 Hz.
+
+## Tentativas de reduzir a placa (2026-12-10)
+
+Disposição só (sem rota, `kicad/.rota/varrer_disp.py`), depois rota completa das melhores:
+
+| Variante | Placa (baixo) | Rota |
+|---|---|---|
+| Atual: folga 1,0, embaixo 2,5 mm, disposição 2 | 94,5 × 73,2 mm | fecha, DRC limpo |
+| Pisca (SETAS) no andar de baixo | 89,2 × 80,5 mm | maior: não tentada |
+| Folga 0,8 (embaixo 2,0 mm), disposição 1 | 91,6 × 70,6 mm (cima 90 × 64) | cima fecha; embaixo 6 sem rota |
+| Folga 0,8 (embaixo 2,24 mm), disposição 3 | 91,6 × 71,3 mm | cima fecha; embaixo 4 sem rota (SETA_D, LUZ_FREIO, ACC: U2/U3 longe do J1) |
+
+O tamanho vem da fileira de conectores (~82 mm) mais os furos que a vibração pede nas bordas. O ganho possível em 2 camadas é de ~3 mm por lado (−6 % de área), e o andar de baixo deixa de fechar. Fica a atual.
