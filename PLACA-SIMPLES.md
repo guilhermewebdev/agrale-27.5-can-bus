@@ -39,7 +39,8 @@ e "Absolute maximum"): o fio de 12 V do interruptor do punho liga direto no IN p
 
 - **Sem chave geral de ignição (BTS7004 sai):** todas as chaves ficam na BAT+ e "dormem" (µA) com os IN em zero. A
   chave de ignição só alimenta os comandos (fio fino, mA). O comutador baixo/alto do punho liga direto nos dois IN do
-  chip 1: o farol baixo acende com a chave e troca pelo alto sem lógica nenhuma.
+  chip 1: o farol baixo acende com a chave e troca pelo alto sem lógica nenhuma. **Desde 2026-12-10 o farol só acende
+  com o motor girando** (ver "Farol pelo motor" no fim).
 - **Freio:** a manete entra no IN do freio; o pedal traseiro continua ligando a lâmpada direto, como no original.
 - **Pisca-alerta (decisão 2026-12-06: fica só a entrada):** o punho atual não tem o botão. A placa já traz a entrada
   J2.13 (liga as duas setas pelo mesmo pisca e alimenta a lógica, então funciona com a chave desligada se o botão for
@@ -298,3 +299,19 @@ placa**, ou seja, 99,4 % vai para as cargas. Não há ladrão; os maiores gastos
 | U5 (78L05) + R28 | 116 mW | 5 V da lógica tirados de 14 V (linear, ~10 mA) | uma fonte chaveada economizaria ~0,1 W, mas custa mais peças: não compensa |
 | chaves (condução) | ~155 mW | farol 2,9 A × 8 mΩ; ventoinha 3 A × 19 mΩ (na v3 ~0,17–0,3 W) | é o normal; +18 °C no chip |
 | resto (resistores de entrada, comparadores, pisca) | < 30 mW | | |
+
+## Farol pelo motor e mostrador em 100 % (2026-12-10)
+
+- **Farol só com o motor girando.** O CTB (art. 40 § 1º) obriga farol baixo aceso de dia e de noite; a UN R53 (base
+  das resoluções do CONTRAN) diz que, sem luz diurna, o farol acende sozinho com o motor funcionando. Assim a partida
+  não divide a bateria com a lâmpada de 55 W e a moto parada com a chave ligada não drena.
+- **Posição, lanterna e placa continuam com a chave**, também com o motor girando: a diretiva 93/92/CEE manda a
+  posição dianteira, a lanterna e a luz da placa ligarem e desligarem juntas (o farol só substitui a posição se não
+  houver uma), e na placa elas dividem o canal do ACC. Apagar a posição na partida apagaria a lanterna traseira.
+- **Como a placa sabe:** um fio de 0,5 mm² emendado numa fase do estator (amarelo, antes do regulador) vai ao J2.16,
+  que estava livre. A metade sem uso do U9 (U9B) compara o pico dessa fase com ~1,6 V: parado, Q20/Q21 seguram em zero
+  as entradas do farol baixo e do alto. Acende ~0,1–0,3 s depois do motor pegar e apaga se ele morrer. 13 peças basic.
+  Ler a tensão da bateria evitaria o fio, mas o próprio farol derruba a tensão ao acender e pode ficar piscando.
+- **Mostrador marca 100 % cheio.** 23,75 Ω (190 Ω / 8) não existe em basic 1206 (só 10, 20 e 22 Ω): degraus de
+  20, 32, 22, 20, 22, 22, 32, 20 Ω (os de 32 = 22 + 10 em série, R100/R101) somam 190 Ω; nessa ordem cada degrau fica
+  no máximo 4,5 Ω (2,4 % da escala) fora do ideal, abaixo da precisão do mostrador. Sem taxa de extended.

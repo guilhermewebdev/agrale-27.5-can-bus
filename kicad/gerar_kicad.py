@@ -372,10 +372,10 @@ def r(ref, valor, a, b, **kw):
 comp("J1", "Connector_Generic:Conn_01x12", "Mini-Fit Jr. 12 vias: potência (faróis, setas, ACC, freio, buzina, ventoinha)", 0, 0, {
     "1": "FAROL_BAIXO", "2": "FAROL_ALTO", "3": "SETA_E", "4": "SETA_D", "5": "ACC", "6": "SETA_E", "7": "SETA_D",
     "8": "ACC", "9": "LUZ_FREIO", "10": "BUZINA", "11": "COOLER", "12": None})
-comp("J2", "Connector_Generic:Conn_01x16", "Micro-Fit 3.0 16 vias: sinais (chave, AUX, sensores, mostrador, punhos, painel)", 0, 0, {
+comp("J2", "Connector_Generic:Conn_01x16", "Micro-Fit 3.0 16 vias: sinais (chave, AUX, sensores, mostrador, punhos, painel, estator)", 0, 0, {
     "1": "CHAVE", "2": "AUX", "3": "NTC", "4": "NTC_RET", "5": "COMB_SENS", "6": "COMB_RET", "7": "MOST_SIG", "8": "SEL_ALTO",
     "9": "SW_SETA_E", "10": "SW_SETA_D", "11": "SW_BUZINA", "12": "FREIO_D", "13": "SW_ALERTA", "14": "IND_ALERTA",
-    "15": "RESERVA", "16": None})
+    "15": "RESERVA", "16": "ESTATOR_A"})
 comp("J3", "Connector_Generic:Conn_01x02", "Mega-Fit 2 vias: cabo da bateria (BAT+, GND)", 0, 0, {"1": "BAT+", "2": "GND"})
 # ---------------------------------------------------------------- proteção
 comp("D1", "Device:D_TVS", "SMBJ36A", 0, 0, {"1": "BAT+", "2": "GND"})              # transientes; unidirecional: bateria invertida queima o fusível principal
@@ -469,7 +469,7 @@ r("R52", "200", "VWARN", "GND")
 # U9A: acima de ~15,9 V (regulador em curto). Média de ~8 s (R53/R54/C14): quedas da marcha lenta não acendem.
 # Referência pelo 78L05 (±4 %).
 lm393("U8", ("FAULT_N", "VWARN", "NTC_F"), ("FAULT_N", "VREF_LO", "VB_F"), "C12")
-lm393("U9", ("FAULT_N", "VB_F", "VREF_HI"), (None, "VREF_LO", "GND"), "C13")      # U9B sem uso (saída fixa, solta)
+lm393("U9", ("FAULT_N", "VB_F", "VREF_HI"), ("MOTOR_N", "MOTOR_F", "VMOT"), "C13")   # U9B: motor parado (farol)
 r("R53", "1M", "CHAVE", "VB_F")
 r("R54", "220k", "VB_F", "GND")
 comp("C14", "Device:C", "47µF 10V", 0, 0, {"1": "VB_F", "2": "GND"})
@@ -481,10 +481,33 @@ comp("Q5", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "FAULT_N", "2": "GND",
 r("R59", "100k", "+5V", "ALERTA_G")
 comp("Q6", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": "ALERTA_G", "2": "GND", "3": "ALERTA_Q"})
 comp("F2", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "ALERTA_Q", "2": "IND_ALERTA"})   # fio do painel no 12 V
+# ---------------------------------------------------------------- farol só com o motor girando (leitura do estator)
+# Lei: farol baixo aceso dia e noite (CTB art. 40 § 1º); UN R53: sem luz diurna, o farol acende sozinho com o motor
+# funcionando. Com a chave ligada e o motor parado ficam só posição, lanterna, placa e painel (ACC), que pela norma ligam
+# juntos; o farol não puxa a bateria na partida. Uma fase do estator (J2.16) só tem tensão com o motor girando: no
+# regulador shunt ela vai de −0,7 a ~15 V (até ~80 V com o regulador solto). R90/R91 limitam a corrente (< 1 mA),
+# D10 corta o semiciclo negativo, D11 carrega C20 (detector de pico, descarga por R92 em ~0,2 s) e D12 grampeia no 5 V.
+# U9B: MOTOR_F abaixo de VMOT (~1,6 V, histerese por R95) = motor parado -> MOTOR_N solto (R96) -> Q20/Q21 seguram em
+# zero as entradas do farol baixo e do alto. O farol acende ~0,1–0,3 s depois do motor pegar e apaga se ele morrer.
+r("R90", "47k", "ESTATOR_A", "MOTOR_M")
+r("R91", "47k", "MOTOR_M", "MOTOR_A")
+comp("D10", "Device:D_Schottky", "BAT54", 0, 0, {"1": "MOTOR_A", "2": "GND"})
+comp("D11", "Device:D_Schottky", "BAT54", 0, 0, {"1": "MOTOR_F", "2": "MOTOR_A"})
+comp("D12", "Device:D_Schottky", "BAT54", 0, 0, {"1": "+5V", "2": "MOTOR_F"})
+comp("C20", "Device:C", "1µF", 0, 0, {"1": "MOTOR_F", "2": "GND"})
+r("R92", "220k", "MOTOR_F", "GND")
+r("R93", "100k", "+5V", "VMOT")
+r("R94", "47k", "VMOT", "GND")
+r("R95", "1M", "MOTOR_N", "VMOT")
+r("R96", "10k", "+5V", "MOTOR_N")
+comp("Q20", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "MOTOR_N", "2": "GND", "3": "BAIXO_IN"})
+comp("Q21", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "MOTOR_N", "2": "GND", "3": "ALTO_IN"})
 # ---------------------------------------------------------------- mostrador de combustível (escada de 8 degraus)
 # Sensor: 0 Ω cheio / 190 Ω vazio (montado invertido). Mostrador: 0 Ω vazio / 190 Ω cheio. Oito comparadores leem o
 # sensor (alimentado da CHAVE por 2,2 kΩ) contra uma escada de limites da mesma CHAVE e montam a resistência que o
-# mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê 22 Ω × (degraus atingidos).
+# mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê a soma dos degraus atingidos.
+# Degraus de 23,75 Ω (190 Ω / 8) não existem em basic 1206 (só 10, 20 e 22 Ω): 3 × 20 + 3 × 22 + 2 × (22 + 10) = 190 Ω,
+# cheio = 100 %; nessa ordem cada degrau fica no máximo 4,5 Ω (2,4 % da escala) fora do ideal.
 r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="0805")
 r("R61", "0Ω", "COMB_RET", "GND")
 r("R62", "220k", "COMB_SENS", "COMB_F")     # média de ~2 s (combustível balançando)
@@ -496,10 +519,17 @@ r("R71", "560", "TH8", "GND")
 for i, u in enumerate(("U10", "U11", "U12", "U13")):
     a, b = 2 * i + 1, 2 * i + 2
     lm393(u, (f"ESC{a - 1}", f"TH{a}", "COMB_F"), (f"ESC{b - 1}", f"TH{b}", "COMB_F"), f"C{16 + i}")
+DEGRAUS, DEGRAU_10_REFS = (20, 32, 22, 20, 22, 22, 32, 20), ["R100", "R101"]
+DEGRAU_10 = list(DEGRAU_10_REFS)
 for j in range(8):
     r(f"R{72 + j}", "100k", "+5V", f"ESC{j}")
     topo = "MOST_Q" if j == 0 else f"T{j}"
-    r(f"R{80 + j}", "22", topo, "GND" if j == 7 else f"T{j + 1}", pacote="1206")   # 24 Ω não é basic: 8 × 22 = 176 Ω (~93 % do cheio)
+    baixo = "GND" if j == 7 else f"T{j + 1}"
+    if DEGRAUS[j] == 32:   # 22 + 10 em série
+        r(f"R{80 + j}", "22", topo, f"TM{j}", pacote="1206")
+        r(DEGRAU_10.pop(0), "10", f"TM{j}", baixo, pacote="1206")
+    else:
+        r(f"R{80 + j}", str(DEGRAUS[j]), topo, baixo, pacote="1206")
     comp(f"Q{10 + j}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{j}", "2": "GND", "3": topo})
 comp("F3", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "MOST_Q", "2": "MOST_SIG"})   # fio do mostrador no 12 V
 # luz de reserva (lâmpada do painel ligada à massa): abaixo de ~19 % (mesmo comparador do 2º degrau, ESC1)
@@ -518,23 +548,25 @@ GRUPOS_FOLHA = [
     ("Pisca das quatro setas (NE555) e pisca-alerta", ["U6", "R30", "R31", "C7", "C8", "C9", "D5", "D6", "D7", "R32", "R33", "D8", "Q2", "R34", "Q3", "Q4"]),
     ("Ventoinha, sensor solto e superaquecimento", ["U7", "C11", "RV1", "R40", "R41", "R42", "R43", "C10", "R44", "R45", "R46", "R47", "R48", "R49", "R50", "R51", "R52"]),
     ("Luz de alerta: bateria fora da faixa ou motor quente", ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"]),
+    ("Farol só com o motor girando (fase do estator)", ["R90", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"]),
     ("Mostrador de combustível (escada de 8 degraus, invertida) e luz de reserva",
      ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "R61", "R62", "R63"] + [f"R{64 + k}" for k in range(7)] + ["R71"]
-     + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"]),
+     + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + DEGRAU_10_REFS + [f"Q{10 + j}" for j in range(8)] + ["F3", "Q7", "R88", "R89", "Q8", "F4"]),
 ]
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
     "Ajuste da ventoinha: com o motor na temperatura desejada, girar RV1 até a ventoinha ligar (ou medir VTH contra a tabela do README). "
     "Depois, travar o parafuso do RV1 com uma gota de trava-rosca fraca ou esmalte (vibração; 3224W: até ~1 % sob 20 G).",
     "Pisca-alerta: o punho atual não tem; a entrada J2.13 fica pronta para um punho com alerta (alimentar o interruptor pelo AUX).",
-    "Mostrador: com o tanque cheio a escada dá 176 Ω (~93 % do ponteiro). Se incomodar, trocar R80–R87 por 24 Ω 1206 (extended, +US$ 3 por pedido).",
+    "Farol: J2.16 recebe uma fase do estator (fio de 0,5 mm² emendado no amarelo que vai ao regulador). Sem esse fio o farol não acende.",
 ]
 NOTA_PCB = (
     "Caixa única (atrás, sem microcontrolador; branch placa-simples). Quatro chaves Infineon PROFET+2 de dois canais BTS7008-2EPA na BAT+: "
     "U1 farol baixo/alto, U2 setas E/D (cada uma alimenta a dianteira e a traseira do lado), U3 luz de freio/buzina, U4 ventoinha/ACC, "
     "com RGND 47 Ω, CVS 100 nF e DEN/DSEL a 10 kΩ conforme datasheet; IS sem uso. Cada IN recebe o fio de 12 V do comando por 15 kΩ "
     "(grampo interno de ~7 V): sem lógica no caminho. Sem chave geral: com a chave desligada todos os IN ficam em zero e os chips dormem. "
-    "Farol: baixo aceso com a chave (R10), alto pelo seletor do punho (R11), que também apaga o baixo (Q1). ACC (U4, pela chave): posição, "
+    "Farol: só com o motor girando (U9B lê uma fase do estator em J2.16; parado, Q20/Q21 seguram as entradas em zero); baixo pela chave (R10), "
+    "alto pelo seletor do punho (R11), que também apaga o baixo (Q1). ACC (U4, pela chave, antes da partida): posição, "
     "lanterna, placa, painel, mostrador e o comum dos punhos. Freio: manete pelo U3; o pedal traseiro liga a lâmpada direto. "
     "Pisca: NE555 (U6), parado sem seta pedida; primeira piscada imediata, ~91 por minuto, ritmo fixo; Q3/Q4 apagam as entradas de U2 na fase apagada. "
     "Pisca-alerta (SW_ALERTA, J2.13): liga as duas setas pelo mesmo pisca e alimenta a lógica por D3 (funciona com a chave desligada se o "
@@ -542,7 +574,7 @@ NOTA_PCB = (
     "Ventoinha: U7A compara o termômetro (13 mA da CHAVE por R40/R41) com o limite do trimpot RV1 (~57–104 °C), histerese R46; U7B liga a "
     "ventoinha com o sensor solto. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
     "de ~100 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
-    "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 22 Ω (R80–R87, Q10–Q17; cheio = 176 Ω, ~93 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
+    "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 20–32 Ω (R80–R87, R100/R101, Q10–Q17; cheio = 190 Ω, 100 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
     "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2), mostrador (F3) e reserva (F4). "
     "Conectores de ângulo reto com trava na borda: J1 potência (Mini-Fit Jr. 12 vias), J2 sinais (Micro-Fit 3.0 16 vias, fios até "
     "0,5 mm²) e J3 bateria (Mega-Fit 2 vias); famílias diferentes, um plugue não entra no lugar do outro.")

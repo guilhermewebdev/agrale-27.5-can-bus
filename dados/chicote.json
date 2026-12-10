@@ -25,11 +25,9 @@
    "modelo": "Molex Mini-Fit Jr. de 12 vias na placa (ângulo reto, com trava, 5569-12A2); no chicote, plugue 39-01-2120 com terminais HCS (16–24 AWG); faróis, buzina e ventoinha em fio de 1–1,5 mm². O chicote se divide em frente e traseira logo depois do plugue; entra na caixa por prensa-cabo com inserto de vários furos"
   },
   "J2": {
-   "descricao": "Caixa (PCB) — sinais: chave, AUX, sensores de temperatura e de combustível, mostrador, comandos dos punhos e luzes do painel",
+   "descricao": "Caixa (PCB) — sinais: chave, AUX, sensores de temperatura e de combustível, mostrador, comandos dos punhos, luzes do painel e uma fase do estator (motor girando: libera o farol)",
    "pinos": 16,
-   "livres": [
-    16
-   ],
+   "livres": [],
    "caixa": "traseira",
    "modelo": "Molex Micro-Fit 3.0 de 16 vias na placa (ângulo reto, com trava, 43045-1600); no chicote, plugue 43025-1600 com terminais 43030 (20–24 AWG, fio até 0,5 mm²)"
   },
@@ -509,9 +507,16 @@
     [
      "X_REGULADOR",
      4
+    ],
+    [
+     "J2",
+     16
     ]
    ],
-   "bitola": 1.5
+   "bitola": 1.5,
+   "bitola_pinos": {
+    "J2.16": 0.5
+   }
   },
   "ESTATOR_B": {
    "cor": "YE",
