@@ -68,7 +68,7 @@ def especificacao(c, fp):
             return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
         return f"Resistor {tam} {val} 1 %; conferir potência pelo circuito e pelo tamanho"
     if lib == "C":
-        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 25 V X5R", "10µF 50V": "10 µF 50 V X7R", "1µF 50V": "1 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R", "470nF": "470 nF 25 V X7R (tempo do pisca; ±10 %)"}[val]
+        v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 25 V X5R", "10µF 50V": "10 µF 50 V X7R", "1µF 50V": "1 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R", "22µF 25V": "22 µF 25 V X5R (temporizador da ventoinha)", "470nF": "470 nF 25 V X7R (tempo do pisca; ±10 %)"}[val]
         return f"Capacitor cerâmico {tam} {v}"
     return {
         "YC164": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 1206 (4 × 0603, passo 0,8 mm: dá para soldar à mão)",

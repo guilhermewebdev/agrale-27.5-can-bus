@@ -95,6 +95,18 @@
   "como": "capacitor ≥ 50 V por valor e tamanho",
   "data": "2026-12-06"
  },
+ "C_1206_3216Metric|22µF 25V": {
+  "lcsc": "C12891",
+  "fabricante": "CL31A226KAHNNNE",
+  "descricao": "22uF 25V X5R ±10% 1206 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS",
+  "pacote": "1206",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.1798,
+  "estoque": null,
+  "como": "capacitor ≥ 25 V por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "C_1206_3216Metric|47µF 10V": {
   "lcsc": "C96123",
   "fabricante": "CL31A476MPHNNNE",
@@ -312,6 +324,19 @@
   "data": "2026-12-08",
   "fixo": true
  },
+ "Potentiometer_Bourns_3224W_Vertical|50k multivoltas (3224W SMD)": {
+  "lcsc": "C48484",
+  "fabricante": "3224W-1-503E",
+  "descricao": "Trimpot 50 kΩ 11 voltas SMD selado, Bourns 3224W",
+  "pacote": "SMD-3P,5x4.8mm",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 1.3228,
+  "estoque": 3119,
+  "como": "escolhido à mão (calibração do sensor de temperatura, 2026-12-10)",
+  "data": "2026-12-10",
+  "fixo": true
+ },
  "R_0603_1608Metric|0Ω": {
   "lcsc": "C21189",
   "fabricante": "0603WAF0000T5E",
@@ -348,6 +373,18 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-04"
  },
+ "R_0603_1608Metric|10M": {
+  "lcsc": "C7250",
+  "fabricante": "0603WAF1005T5E",
+  "descricao": "-55℃~+155℃ 100mW 10MΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0018,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_0603_1608Metric|10k": {
   "lcsc": "C25804",
   "fabricante": "0603WAF1002T5E",
@@ -371,6 +408,18 @@
   "estoque": null,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
+ },
+ "R_0603_1608Metric|120": {
+  "lcsc": "C22787",
+  "fabricante": "0603WAF1200T5E",
+  "descricao": "-55℃~+155℃ 100mW 120Ω 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0016,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
  },
  "R_0603_1608Metric|14.7k": {
   "lcsc": "C2933148",
@@ -636,6 +685,18 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-04"
  },
+ "R_0603_1608Metric|51": {
+  "lcsc": "C23197",
+  "fabricante": "0603WAF510JT5E",
+  "descricao": "-55℃~+155℃ 100mW 51Ω 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0013,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_0603_1608Metric|560": {
   "lcsc": "C23204",
   "fabricante": "0603WAF5600T5E",
@@ -647,6 +708,18 @@
   "estoque": null,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
+ },
+ "R_0603_1608Metric|56k": {
+  "lcsc": "C23206",
+  "fabricante": "0603WAF5602T5E",
+  "descricao": "-55℃~+155℃ 100mW 56kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.002,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
  },
  "R_0603_1608Metric|60.4": {
   "lcsc": "C103744",
@@ -720,6 +793,18 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
  },
+ "R_1206_3216Metric|10": {
+  "lcsc": "C17903",
+  "fabricante": "1206W4F100JT5E",
+  "descricao": "-55℃~+155℃ 10Ω 200V 250mW Thick Film Resistor ±1% ±400ppm/℃ 1206 Chip Resistor - Surface Mount ROHS",
+  "pacote": "1206",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0053,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
+ },
  "R_1206_3216Metric|2.2k": {
   "lcsc": "C872187",
   "fabricante": "TC164-FR-072K2L",
@@ -731,6 +816,18 @@
   "estoque": 5,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
+ },
+ "R_1206_3216Metric|20": {
+  "lcsc": "C17955",
+  "fabricante": "1206W4F200JT5E",
+  "descricao": "-55℃~+155℃ 200V 20Ω 250mW Thick Film Resistor ±1% ±100ppm/℃ 1206 Chip Resistor - Surface Mount ROHS",
+  "pacote": "1206",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0043,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-10"
  },
  "R_1206_3216Metric|22": {
   "lcsc": "C17958",
@@ -959,18 +1056,5 @@
   "estoque": null,
   "como": "código escolhido à mão",
   "data": "2026-12-04"
- },
- "Potentiometer_Bourns_3224W_Vertical|50k multivoltas (3224W SMD)": {
-  "lcsc": "C48484",
-  "fabricante": "3224W-1-503E",
-  "descricao": "Trimpot 50 kΩ 11 voltas SMD selado, Bourns 3224W",
-  "pacote": "SMD-3P,5x4.8mm",
-  "basic": false,
-  "preferred": false,
-  "preco_usd": 1.3228,
-  "estoque": 3119,
-  "como": "escolhido à mão (calibração do sensor de temperatura, 2026-12-10)",
-  "data": "2026-12-10",
-  "fixo": true
  }
 }
