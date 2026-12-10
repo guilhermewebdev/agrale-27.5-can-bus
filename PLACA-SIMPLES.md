@@ -335,12 +335,48 @@ placa**, ou seja, 99,4 % vai para as cargas. Não há ladrão; os maiores gastos
   5. Conferir: aquecer até 98 °C, a ventoinha liga; deixar esfriar, ela desliga perto de 93 °C. Travar o parafuso
      com uma gota de esmalte.
 - **Pós-funcionamento:** depois de desligar a chave, a parte da ventoinha (termômetro, escada, entrada da chave
-  eletrônica e o 5 V da lógica) continua alimentada pela bateria (AUX) por ~3–7 min. A ventoinha gira se passar de
+  eletrônica e o 5 V da lógica) continua alimentada pela bateria (AUX) por ~4,5 min (2,7 a 8 min nos extremos das peças). A ventoinha gira se passar de
   98 °C nesse tempo (logo depois de desligar a temperatura sobe, porque a bomba d'água para) e para a 93 °C ou no fim.
   Luz de alerta, mostrador e reserva continuam apagados (dependem do ACC, que segue a chave).
-  - Temporizador: C21 (22 µF) carrega pela chave e descarrega por 10 MΩ; Q23 mantém Q22 ligado enquanto ele não
-    esvazia. O tempo é aproximado (capacitor cerâmico perde capacidade com a tensão; limiar do transistor varia).
+  - Temporizador: C21 (22 µF) carrega pela chave (limitado a 5 V por D16) e descarrega por 10 MΩ; Q23 (AO3400)
+    mantém Q22 ligado enquanto ele não esvazia. O tempo varia com o capacitor cerâmico (perde capacidade com a tensão)
+    e com o limiar do AO3400 (0,65–1,45 V); com o 2N7002 (1,0–2,5 V) ia de 1,6 a 8 min.
+  - A entrada da ventoinha (R18) vem do 5 V da lógica: no fim do intervalo, com a alimentação caindo, a ventoinha não
+    liga sozinha.
   - Consumo: ~25 mA durante o intervalo (~2 mAh por desligada) e no máximo ~0,25 Ah se a ventoinha girar o tempo
     todo. Depois, Q22 desligado: < 1 µA a mais, nenhum consumo novo.
   - R105 (0 Ω) é o jumper: tirá-lo com o ferro desliga o pós-funcionamento.
-  - Peças: 11 basic e o trimpot trocado de 1 kΩ para 50 kΩ (mesma família, continua um tipo extended só).
+  - Peças: 12 basic e o trimpot trocado de 1 kΩ para 50 kΩ (mesma família, continua um tipo extended só).
+
+## Testes de comportamento (2026-12-10)
+
+`simulacao/testes_comportamento.py` simula no ngspice o circuito inteiro da caixa, montado a partir da mesma tabela
+que gera o KiCad (`kicad/gerar_kicad.py`): um valor errado ou um fio trocado no esquema aparece no teste. Os chips
+entram como modelos de comportamento (PROFET com os limites da entrada IN da folha de dados: ligado só com ≥ 2,0 V,
+desligado só com ≤ 0,8 V; LM393, NE555, 78L05), e em volta fica a moto: bateria, chave, punhos com o comum no ACC,
+estator, termômetro, sensor de combustível, lâmpadas e o mostrador. Roda no `gerar.py` (~9 s) e para a geração se
+algo falhar; à mão: `./ferramentas.sh python3 simulacao/testes_comportamento.py [nomes]`.
+
+| Teste | Especificação | Medido |
+|---|---|---|
+| chave_desligada | nada liga, nem com os punhos; consumo novo < 5 µA | 1,1 µA (fugas do modelo) |
+| chave_ligada_motor_parado | ACC aceso, farol apagado (mesmo no alto), de 9 a 16 V | ok |
+| farol_com_motor | acende ≤ 0,5 s depois da partida, alto troca e volta, apaga ≤ 1 s com o motor parado (10–16 V, 40–300 Hz) | 22–28 ms / ~250 ms |
+| setas | 1ª piscada ≤ 50 ms, 80–100 por minuto, 40–60 % aceso, outro lado apagado | 1 ms, 90/min, 50 % |
+| pisca_alerta | as duas juntas, com e sem chave | ok |
+| freio_buzina | enquanto apertados | ok |
+| ventoinha_limites | liga 98 ± 2 °C, desliga 93 ± 2 °C, alerta 108 ± 2,5 °C | 98,4 / 94,5 / 108,4 °C |
+| calibracao | RV1 de ≤ 91 a ≥ 104 °C, alerta acompanha | 88,5–106 °C |
+| sensor_solto | solto ou em curto: ventoinha e alerta | ok (corrigido: antes não ligava) |
+| alerta_bateria | teste da lâmpada parada; acende ≤ 20 s acima de ~15,9 / abaixo de ~12,9 V; quedas de 2 s não | 12 s |
+| chave_com_motor_morno | ligar a chave entre 93 e 98 °C não liga a ventoinha | ok (corrigido com C22) |
+| pos_funcionamento | segue e para em 2,5–8,5 min nos extremos; depois < 5 µA | 2,7 / 4,5 / 8,1 min |
+| pos_funcionamento_aquece | liga se a temperatura subir depois da chave; fria não liga até o fim | ok |
+| jumper_pos_funcionamento | sem R105 desliga com a chave | ok |
+| mostrador | cheio 190 Ω ± 3 %, vazio ≤ 5 Ω, sempre caindo | 190 / 0 Ω |
+| reserva | acesa ≤ ~19 %, apagada ≥ 30 % | ok |
+| partida_bateria_baixa | a 8 V o ACC segue ligado e o farol apagado | ok |
+
+Os testes acharam três defeitos, corrigidos no mesmo dia: o sensor solto não ligava a ventoinha (já vinha de antes),
+a ventoinha ficava presa ligada ao ligar a chave com o motor entre 93 e 98 °C, e o temporizador do pós-funcionamento
+variava demais com o 2N7002.

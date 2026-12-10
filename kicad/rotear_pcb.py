@@ -103,7 +103,11 @@ def rotear(P=None, passes=300, tentativas=(600, 1200), folgas=None):
         # rota escolhida e conferida à mão (folga, disposição, camadas): a rota rápida dessa candidata, do cache, vai
         # direto para a placa, sem rodar o Freerouting de novo; quem aprova é o DRC (as "violações" que o Freerouting
         # conta somem na limpeza e no plano refeito)
-        folga, escolha, camadas = fixa
+        folga, escolha, camadas = fixa[:3]
+        if "completa" in fixa[3:]:   # só a rota completa dessa candidata (o esquema mudou e a rápida não fecha)
+            nota = _rotear_caixa(P, passes, tentativas, folga, (camadas,), escolha)
+            print(f"  rota fixa ({P.titulo}): folga {folga}, disposição {escolha + 1}, {camadas} camadas (rota completa) -> {nota}")
+            return (0, nota[1])   # as "violações" do Freerouting somem na limpeza; quem aprova é o DRC
         os.environ["IMPORTAR_TESTE"] = "1"
         try:
             _rotear_caixa(P, PASSES_TESTE, (), folga, (camadas,), escolha, teste=True)

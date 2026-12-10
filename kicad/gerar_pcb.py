@@ -822,7 +822,7 @@ TRASEIRA.cima_proprio = True     # True: andar de cima com contorno próprio (se
                                   # baixo. 2026-12-09: só fica menor (89 × 58) com 4 furos novos no andar de baixo, e aí a rota
                                   # dele não fechou em 2 camadas (faltou 1 ligação); desligado até decidir
 TRASEIRA.furos_novos_baixo = True  # com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
-TRASEIRA.rota_fixa = (1.0, 1, 2)   # 2026-12-09: andar de cima 84 × 60 só fecha na disposição 2 (folga 1,0, 2 camadas);
+TRASEIRA.rota_fixa = (1.0, 1, 2, "completa")   # 2026-12-10: farol pelo estator, ventoinha nova e R18 do 5 V: rota completa só da disposição 2 (com os PTCs F2–F4 embaixo sobravam 6 sem rota)
                                   # rota rápida do cache conferida pelo DRC (sem erro, 0 pads sem ligação)
 TRASEIRA.vibracao_baixo = True   # furos a mais no andar de baixo até 800 Hz; de preferência numa faixa fora das bordas sem
                                   # conector (dentro da placa, 6–7 furos davam 566–785 Hz e a rota deixava de fechar em 2 camadas)
@@ -1801,6 +1801,40 @@ def gerar(P=TRASEIRA, folga=1.2, escolha=0):
         if melhor_n is None:
             print("  andar de cima: nenhum encaixe próprio com 3 apoios; fica com o contorno da v3")
             aplicar_cima(disp_c)
+            # a v3 não conferia a vibração do andar de cima: apoios a mais no ventre do 1º modo até o alvo. Primeiro um
+            # furo que só o andar de baixo tem e que cai livre no de cima; senão um furo novo, livre nos dois andares
+            caixas_de["cima"] = [bb_furo(fp) for fp in fc.values()]
+            pecas_c = [vibracao.peca(str(fp.GetFPID().GetLibItemName()), r_, bb_mm(fp)) for r_, fp in fc.items()]
+            cc_ = contornos["cima"]
+
+            def livre_cima(qx, qy, todos):
+                return (cc_[0] + R <= qx <= cc_[2] - R and cc_[1] + R <= qy <= cc_[3] - R
+                        and all(qx + R < a_ or qx - R > c_ or qy + R < b_ or qy - R > d_ for a_, b_, c_, d_ in caixas_de["cima"])
+                        and all(math.hypot(qx - fx, qy - fy) >= 12 for fx, fy in todos if (fx, fy) != (qx, qy)))
+            while True:
+                fs_c = furos + so_de["cima"]
+                fn, ventre = vibracao.primeiro_modo(cc_, fs_c, pecas_c, ventre=True)
+                print(f"    andar de cima: {len(fs_c)} furos, 1º modo {fn:.0f} Hz")
+                if fn >= alvo_v or len(fs_c) >= FUROS_MAX + 1:
+                    break
+                todos = furos + so_de["cima"] + so_de["baixo"]
+                promov = [q_ for q_ in so_de["baixo"] if livre_cima(q_[0], q_[1], todos)]
+                if promov:
+                    q_ = min(promov, key=lambda q: math.hypot(q[0] - ventre[0], q[1] - ventre[1]))
+                    so_de["baixo"].remove(q_)
+                    furos.append(q_)
+                    continue
+                cands_ = []
+                for i in range(int((cc_[2] - cc_[0]) / 0.5) + 1):
+                    for j in range(int((cc_[3] - cc_[1]) / 0.5) + 1):
+                        qx, qy = cc_[0] + 0.5 * i, cc_[1] + 0.5 * j
+                        if livre_cima(qx, qy, todos) and \
+                                all(qx + R < a_ or qx - R > c_ or qy + R < b_ or qy - R > d_ for a_, b_, c_, d_ in caixas_de["baixo"]):
+                            cands_.append((math.hypot(qx - ventre[0], qy - ventre[1]), (qx, qy)))
+                if not cands_:
+                    print("    andar de cima: sem lugar livre nos dois andares para mais um apoio")
+                    break
+                furos.append(min(cands_)[1])
         else:
             ok_v, _, fn, dc, c, fs = melhor_n
             aplicar_cima(dc)
