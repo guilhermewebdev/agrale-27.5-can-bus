@@ -185,6 +185,30 @@ Bateria repetida com as placas de 94,5 × 74 / 94,5 × 66 (o esquema não mudou,
 robustez (transientes, sem bateria, FMEA, temperatura, Monte Carlo de 200 placas: 0 fora da especificação) e LTspice com
 os mesmos números acima. DRC com as regras do projeto: 0 erros nos dois andares.
 
+## Temperatura de trabalho (2026-12-11)
+
+**Chaves e trilhas** (`kicad/correntes.py`, corrente de projeto pessimista: os dois canais de cada chave no máximo, com
+margem): junção a 73–102 °C com a caixa a 60 °C e a 98–127 °C com a caixa a 85 °C (limite absoluto 150 °C; o corte
+térmico da chave fica em 150–200 °C); trilhas +16–18 °C sobre a caixa. A placa aquece pouco a caixa: ~3 W no pior caso
+(+5–6 °C numa Hammond de 120 × 120), ~0,5 W no uso normal. Partida a −20 °C já simulada no LTspice.
+
+**Peças:** os 7 LM393DR2G (U7–U13) e o NE555DR (U6) eram de **0 a 70 °C** (peça comercial). Trocados por **LM2903DR2G**
+(onsemi, −40 a 105 °C, C57474) e **NA555DR** (TI, −40 a 105 °C, C128415): mesmo circuito e pinagem; os símbolos e os
+modelos de simulação continuam com o nome antigo. Custo: +US$ 6,12 (as duas viram extended; o NE555 era "preferred").
+Com a troca a placa inteira vale de **−40 a +85 °C** dentro da caixa; quem limita em 85 °C: PTCs 1812L050, cerâmicos
+X5R (1 µF, 22 µF do temporizador, 47 µF), 78L05 e TL431.
+
+**Conferência automática:** `kicad/temperatura_pecas.py` (roda no `gerar.py`) confere cada linha das listas contra −40
+a +85 °C pela descrição da LCSC, pelo dielétrico dos cerâmicos ou pela folha de dados (tabela no script); escreve
+`kicad/fabricacao/temperatura.md` e avisa as peças fora da faixa ou sem dado.
+
+**Testes depois da troca:** comportamento 17/17; DRC 0 erros; corrente OK; LTspice igual. Monte Carlo com o offset do
+LM2903 (±7 mV contra ±5 mV): tudo dentro, menos a distância alerta − ventoinha, que vai de 7,6 a 10,7 °C (2 de 200
+placas abaixo dos 8 °C pedidos; antes 8,1–10,3). O alerta continua bem depois da ventoinha.
+
+**Falta medir:** a temperatura real dentro da caixa no lugar da moto (registrador barato, moto parada ao sol num dia
+quente). Se passar de ~80 °C, mudar a caixa de lugar.
+
 ## Resultado anterior (v3/v4, 2026-12-09)
 
 Mudanças em relação à v2: chips 2 e 4 na BTS7040-2EPA, diodo de roda livre D9 (SS56) na buzina e saídas das chaves com

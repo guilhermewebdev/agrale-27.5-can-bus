@@ -87,5 +87,7 @@ if not all(aprovado for aprovado, _ in textos):
     raise SystemExit("Roteamento ou DRC pendente. A exportação de fabricação exige uma placa aprovada.")
 import orcamento  # noqa: E402
 orcamento.gerar()   # preço local da JLCPCB (kicad/fabricacao/orcamento.md); o painel entra se kicad/painel já existir
+import temperatura_pecas  # noqa: E402
+print(temperatura_pecas.gerar())   # faixa de temperatura de cada peça contra −40 a +85 °C (kicad/fabricacao/temperatura.md)
 import vibracao  # noqa: E402
 vibracao.main()     # modos e resposta à vibração da moto (kicad/fabricacao/vibracao.md, CalculiX)

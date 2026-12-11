@@ -46,6 +46,8 @@ FIXOS = {
     "D_SOD-323|BZT52C8V2": "C2932770",  # BZT52C8V2S 8,2 V
     "SOT-23-5|LMV331": "C34731",        # LMV331IDBVR (TI)
     "SOT-23-5|MCP6001": "C116490",      # MCP6001T-I/OT (Microchip)
+    "SOIC-8_3.9x4.9mm_P1.27mm|LM2903": "C57474",   # LM2903DR2G (onsemi), −40 a 125 °C (o LM393 é só 0 a 70 °C)
+    "SOIC-8_3.9x4.9mm_P1.27mm|NA555": "C128415",   # NA555DR (TI), −40 a 105 °C (o NE555 é só 0 a 70 °C)
     "SOT-23-6|LMR16006YQ5": "C962072",  # LMR16006YQ5DDCRQ1 (TI): estoque quase zerado na JLCPCB em 2026-12
     "R_0603_1608Metric|NTC 10k B3950": "C279936",                # SDNT1608X103F3950FTF (Sunlord), 10 kΩ 1 % B3950
     "R_Array_Convex_4x0603|YC164-FR-0710KL": "C110924",          # YAGEO YC164-FR-0710KL

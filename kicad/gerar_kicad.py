@@ -356,8 +356,9 @@ def profet2(ref, out0, out1, in0, in1, rgnd, cvs, rden, peca="BTS7008-2EPA"):
 
 
 def lm393(ref, a, b, cdec):
-    """LM393 (dois comparadores de coletor aberto) no +5V; a/b = (saída, entrada −, entrada +)."""
-    comp(ref, "Agrale:LM393", "LM393", 0, 0, {"1": a[0], "2": a[1], "3": a[2], "4": "GND",
+    """LM2903 (dois comparadores de coletor aberto, o LM393 de −40 a 105 °C; 2026-12-11: o LM393 é só 0 a 70 °C) no +5V;
+    a/b = (saída, entrada −, entrada +). O símbolo e os modelos de simulação continuam com o nome LM393 (mesmo circuito)."""
+    comp(ref, "Agrale:LM393", "LM2903", 0, 0, {"1": a[0], "2": a[1], "3": a[2], "4": "GND",
                                              "5": b[2], "6": b[1], "7": b[0], "8": "+5V"})
     comp(cdec, "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 
@@ -429,7 +430,7 @@ comp("#FLG02", "power:PWR_FLAG", "PWR_FLAG", 0, 0, {"1": "VLOG_F"})
 # parado (RESET em zero, saída baixa) sem seta pedida; pedir uma seta solta o RESET e a saída sobe na hora (primeira
 # piscada imediata, ~0,53 s); depois ~0,33 s acesa e ~0,33 s apagada (~91 por minuto; norma: 90 ± 30). Ritmo fixo:
 # lâmpada queimada não muda nada. Saída alta = acesas: Q2 inverte e Q3/Q4 apagam as entradas de U2 na fase apagada.
-comp("U6", "Timer:NE555D", "NE555", 0, 0, {"1": "GND", "2": "PISCA_C", "3": "PISCA_OUT", "4": "PISCA_RST",
+comp("U6", "Timer:NE555D", "NA555", 0, 0, {"1": "GND", "2": "PISCA_C", "3": "PISCA_OUT", "4": "PISCA_RST",
                                           "5": "PISCA_CV", "6": "PISCA_C", "7": "PISCA_DIS", "8": "+5V"})
 r("R30", "10k", "+5V", "PISCA_DIS")
 r("R31", "470k", "PISCA_DIS", "PISCA_C")

@@ -1009,6 +1009,19 @@
   "como": "busca '74HC595D'",
   "data": "2026-12-04"
  },
+ "SOIC-8_3.9x4.9mm_P1.27mm|LM2903": {
+  "lcsc": "C57474",
+  "fabricante": "LM2903DR2G",
+  "descricao": "-18V~-1V、1V~18V -40℃~+105℃ 1.5us 2 20nA 2V~36V 2mV 300ns 36V 400uA 5nA ESD protection TTL、CMOS SOIC-8 Comparators ROHS",
+  "pacote": "SOIC-8",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.0635,
+  "estoque": 219315,
+  "como": "código escolhido à mão",
+  "data": "2026-12-11",
+  "fixo": true
+ },
  "SOIC-8_3.9x4.9mm_P1.27mm|LM393": {
   "lcsc": "C7955",
   "fabricante": "LM393DR2G",
@@ -1020,6 +1033,19 @@
   "estoque": 225871,
   "como": "busca 'LM393'",
   "data": "2026-12-06"
+ },
+ "SOIC-8_3.9x4.9mm_P1.27mm|NA555": {
+  "lcsc": "C128415",
+  "fabricante": "NA555DR",
+  "descricao": "-40℃~+105℃ 1 200mA 2mA 4.5V~16V Adjustable duty cycle oscillation、Reset function SOIC-8 555 Timers / Counters ROHS",
+  "pacote": "SOIC-8",
+  "basic": false,
+  "preferred": false,
+  "preco_usd": 0.2328,
+  "estoque": 19204,
+  "como": "código escolhido à mão",
+  "data": "2026-12-11",
+  "fixo": true
  },
  "SOIC-8_3.9x4.9mm_P1.27mm|NE555": {
   "lcsc": "C7593",

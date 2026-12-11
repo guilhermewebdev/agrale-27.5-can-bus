@@ -367,7 +367,7 @@ def sortear(rng):
         elif c["lib"] == "Device:C":
             c["valor"] = f"{valor(c['valor']) * 1e9 * (1 + rng.gauss(0, 0.10 / 3)):.6g}n"
         tab.append(c)
-    params = {"v5": 5.0 * (1 + rng.uniform(-0.04, 0.04)), "ofs393": rng.gauss(0, 0.005 / 3),
+    params = {"v5": 5.0 * (1 + rng.uniform(-0.04, 0.04)), "ofs393": rng.gauss(0, 0.007 / 3),   # LM2903: ±7 mV (LM393: ±5)
               "ib393": rng.uniform(5e-9, 250e-9), "vth3400": rng.uniform(0.65, 1.45), "vth7002": rng.uniform(1.0, 2.5),
               "vth138": rng.uniform(0.8, 1.5), "vref431": 2.495 * (1 + rng.gauss(0, 0.01 / 3))}
     return tab, params
