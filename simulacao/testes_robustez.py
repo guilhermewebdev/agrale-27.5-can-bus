@@ -37,7 +37,10 @@ def simular(cena, vetores):
     import subprocess
     import tempfile
     melhor = None
-    for opcoes in (None, ".options method=gear reltol=3e-3 abstol=1e-8 vntol=1e-5 itl4=500 gmin=1e-10"):
+    # 3ª tentativa, tolerâncias apertadas: sem bateria a 250 Hz o passo folgado às vezes cai num ponto singular do
+    # inversor do pisca (Q2) e diverge; o apertado passa (2026-12-11, ganho do sensor 48)
+    for opcoes in (None, ".options method=gear reltol=3e-3 abstol=1e-8 vntol=1e-5 itl4=500 gmin=1e-10",
+                   ".options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-6 itl4=500 gmin=1e-12"):
         tmp = tempfile.mkdtemp(prefix="rob-")
         arq, out = os.path.join(tmp, "c.cir"), os.path.join(tmp, "out.txt")
         txt = cena.netlist(vetores, out)

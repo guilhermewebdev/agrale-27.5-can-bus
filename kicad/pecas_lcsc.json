@@ -421,6 +421,18 @@
   "como": "resistor por valor e tamanho",
   "data": "2026-12-06"
  },
+ "R_0603_1608Metric|1.5k": {
+  "lcsc": "C22843",
+  "fabricante": "0603WAF1501T5E",
+  "descricao": "-55℃~+155℃ 1.5kΩ 100mW 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0012,
+  "estoque": 2340325,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-11"
+ },
  "R_0603_1608Metric|100k": {
   "lcsc": "C25803",
   "fabricante": "0603WAF1003T5E",
@@ -564,6 +576,18 @@
   "estoque": null,
   "como": "resistor por valor e tamanho",
   "data": "2026-12-10"
+ },
+ "R_0603_1608Metric|2.7k": {
+  "lcsc": "C13167",
+  "fabricante": "0603WAF2701T5E",
+  "descricao": "-55℃~+155℃ 100mW 2.7kΩ 75V Thick Film Resistor ±1% ±100ppm/℃ 0603 Chip Resistor - Surface Mount ROHS",
+  "pacote": "0603",
+  "basic": true,
+  "preferred": false,
+  "preco_usd": 0.0019,
+  "estoque": null,
+  "como": "resistor por valor e tamanho",
+  "data": "2026-12-11"
  },
  "R_0603_1608Metric|200": {
   "lcsc": "C8218",

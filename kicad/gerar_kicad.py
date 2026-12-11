@@ -463,21 +463,25 @@ r("R41", "4.7k", "FAN_V", "NTC", pacote="1206")
 comp("F5", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "NTC_RET", "2": "GND"})
 r("R43", "10k", "NTC", "NTC_F")
 comp("C10", "Device:C", "100nF", 0, 0, {"1": "NTC_F", "2": "GND"})
-# NTC_A = 21 × (NTC_F − NTC_RET) + NTC_RET = 21 × (queda no sensor) + (queda no PTC)
+# NTC_A = 48 × (NTC_F − NTC_RET) + NTC_RET = 48 × (queda no sensor) + (queda no PTC)
+# 2026-12-11: ganho de 21 para 48 (R106 20k -> 47k), escada R45/R52 510/1,2k -> 1,2k/2,7k, R44 56k -> 51k e histerese
+# R46 1M -> 470k na mesma proporção. Com o LM2903 (offset até ±7 mV) a distância alerta − ventoinha ia de 7,6 a
+# 10,7 °C em 200 placas; com o sinal 2,3× maior nos comparadores o offset pesa 2,3× menos em graus. Perto de 100 °C o
+# NTC_A fica em ~0,7 V; abaixo de ~50 °C o TLV333 satura no 5 V (= frio, o que está certo)
 comp("U14", "Amplifier_Operational:MCP6001-OT", "TLV333", 0, 0, {"1": "NTC_A", "2": "GND", "3": "NTC_F", "4": "NTC_G", "5": "+5V"})
-r("R106", "20k", "NTC_A", "NTC_G")
+r("R106", "47k", "NTC_A", "NTC_G")   # ganho 48 (era 21; 2026-12-11: alerta preciso)
 r("R107", "1k", "NTC_G", "NTC_RET")
 comp("C23", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
 # escada: FAN_V -R44- RV1 (reostato) - VTH_L -R45- VWARN -R52- GND. Meio do RV1: liga 98,5 °C, desliga 93 °C, alerta 108,6 °C
 # (R45/R52 10× os de antes: o sinal amplificado é ~9,8× maior)
 r("R44", "56k", "FAN_V", "TRIM_A")
 comp("RV1", "Device:R_Potentiometer_Trim", "50k multivoltas (3224W SMD)", 0, 0, {"1": "TRIM_A", "2": "VTH_L", "3": "VTH_L"})
-r("R45", "510", "VTH_L", "VWARN")
-r("R52", "1.2k", "VWARN", "GND")
+r("R45", "1.5k", "VTH_L", "VWARN")
+r("R52", "2.7k", "VWARN", "GND")
 # histerese só no limite da ventoinha: R97 isola VTH da escada (e casa com R43 a corrente de polarização do LM393);
 # ligada, FAN_IN (~4,9 V, do 5 V por R18) por R46 sobe VTH ~49 mV: desliga ~4,5 °C abaixo. O alerta não se mexe.
 r("R97", "10k", "VTH_L", "VTH")
-r("R46", "1M", "FAN_IN", "VTH")
+r("R46", "470k", "FAN_IN", "VTH")
 # partida: VTH sobe em ~10 ms (R97/C22) e NTC_F em ~1 ms (R43/C10): ao ligar a chave a placa começa lendo "frio" e a
 # histerese não prende a ventoinha ligada entre 93 e 98 °C (achado pelos testes de comportamento, 2026-12-10)
 comp("C22", "Device:C", "1µF", 0, 0, {"1": "VTH", "2": "GND"})

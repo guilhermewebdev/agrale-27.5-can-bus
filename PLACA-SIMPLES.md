@@ -202,9 +202,17 @@ X5R (1 µF, 22 µF do temporizador, 47 µF), 78L05 e TL431.
 a +85 °C pela descrição da LCSC, pelo dielétrico dos cerâmicos ou pela folha de dados (tabela no script); escreve
 `kicad/fabricacao/temperatura.md` e avisa as peças fora da faixa ou sem dado.
 
-**Testes depois da troca:** comportamento 17/17; DRC 0 erros; corrente OK; LTspice igual. Monte Carlo com o offset do
-LM2903 (±7 mV contra ±5 mV): tudo dentro, menos a distância alerta − ventoinha, que vai de 7,6 a 10,7 °C (2 de 200
-placas abaixo dos 8 °C pedidos; antes 8,1–10,3). O alerta continua bem depois da ventoinha.
+**Testes depois da troca:** comportamento 17/17; DRC 0 erros; corrente OK; LTspice igual. No Monte Carlo o offset
+maior do LM2903 (±7 mV contra ±5 mV) espalhou a distância alerta − ventoinha para 7,6–10,7 °C (2 de 200 placas abaixo
+dos 8 °C pedidos).
+
+**Alerta preciso (2026-12-11):** ganho do amplificador do sensor 21 → 48 (R106 20k → 47k), escada R45/R52 510/1,2k →
+1,5k/2,7k, histerese R46 1M → 470k (todos básicos, custo igual). O sinal nos comparadores fica 2,3× maior e o offset
+pesa 2,3× menos em graus. Monte Carlo (200 placas): ventoinha liga 97,8–98,7 °C, desliga 92,7–93,7 °C, **alerta
+108,0–109,6 °C** (antes 107,1–109,7), **alerta − ventoinha 9,8–11,2 °C** (antes 7,6–10,7), histerese 4,8–5,3 °C; tudo
+dentro. Calibração RV1: ventoinha de 89 a 106 °C, alerta sempre ~10,5 °C acima. O simulador da robustez ganhou uma
+3ª tentativa com tolerâncias apertadas: "sem bateria, rotação alta" divergia numericamente (ponto singular no
+inversor do pisca) e passa com ela.
 
 **Falta medir:** a temperatura real dentro da caixa no lugar da moto (registrador barato, moto parada ao sol num dia
 quente). Se passar de ~80 °C, mudar a caixa de lugar.
