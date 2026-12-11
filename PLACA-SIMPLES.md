@@ -562,6 +562,19 @@ Para não furar a caixa de alumínio (umidade), as placas ficam num quadro impre
 - Não comprei guia de borda pronta: as guias de cartão comerciais são de náilon com nervuras (sem amortecimento) e a
   Hammond não tem onde prendê-las. TPU impresso também não serve no lugar da borracha (deformação permanente sob
   compressão constante e calor).
+- **Berço dos soquetes (2026-12-11).** Encaixar o plugue pede até 14,7 N por via no Mini-Fit (J1: ~175 N no máximo do
+  catálogo) e 8 N por via no Micro-Fit (J2: ~130 N); sem apoio essa força ia toda para as soldas e as ilhas. Na base,
+  cada soquete tem um bloco embaixo do corpo (0,3 mm de folga: a placa continua só na borracha e a vibração não muda) com
+  um **lábio de 1,5 mm atrás do canto de baixo do corpo** (encaixar empurra o corpo contra o lábio, e a força vai para a
+  base e dali para a parede da caixa oposta aos conectores, onde as abas encostam), **bochechas** nos lados e **orelhas**
+  de 0,7 mm sobre a borda da face (seguram quando puxam o plugue ou o fio). Os 7 mm da frente ficam sem bloco: ali fica a
+  rampa da trava, onde o braço do plugue engata. Uma **barra com vão por baixo**, a 22 mm da face dos soquetes, recebe as
+  abraçadeiras do chicote, para a vibração dos fios não balançar os soquetes. Medidas do corpo: contorno de fabricação
+  dos footprints; alturas 13,0 (Mini-Fit), 9,9 (Micro-Fit) e 14,0 mm (Mega-Fit, **conferir**: com 14 mm o Mega-Fit
+  passa da altura reservada às peças, 13 mm, e o bloco dele vira um rebaixo de 0,3 mm no piso). **Conferir na peça** que
+  o lábio fica abaixo da saída da fileira de terminais mais longe da placa. Cortes em `quadro-bercos.png`.
+- Defeito corrigido: o lado dos conectores era escolhido só pelo primeiro conector da lista (o J3, no canto esquerdo), e
+  os recortes dos plugues saíam na parede errada; agora vale o centro médio de todos.
 - Umidade sem furo: verniz de proteção nas placas, sachê de sílica no quadro, placas longe do fundo e drenos no piso do
   quadro. Se aparecer condensação, um respiro com membrana (tipo Gore, M12) resolve, mas é um furo.
 

@@ -5,7 +5,9 @@ das placas), com as duas placas no meio. Montado fora da caixa, entra inteiro na
 contra o fundo (o quadro apoia duro no fundo; em cima, almofadas de borracha dão a pré-carga). Nada fura a caixa: as
 abas laterais encostam nas paredes e posicionam o cartucho.
 
-  - base: piso, paredes até o andar de baixo (abertas no lado dos conectores, por onde passam plugues e fios), ressalto
+  - base: berço de cada soquete do chicote (bloco com lábio atrás do corpo, bochechas e orelhas: encaixar e tirar o
+    plugue não força a solda) e barra com vão para as abraçadeiras do chicote logo depois dos plugues;
+    piso, paredes até o andar de baixo (abertas no lado dos conectores, por onde passam plugues e fios), ressalto
     com tira de borracha sob as bordas do andar de baixo, colunas dos furos (inserto M3 de latão prensado a quente),
     poste com ponta de silicone sob o andar de baixo (Apoio_Pilar da placa) e viga que segura a borda do andar de cima
     onde ele passa do de baixo;
@@ -47,6 +49,17 @@ BORRACHA = 1.5                 # tira de EPDM/silicone, sem comprimir
 COMPRESSAO = 0.25
 FOLGA_PECAS = 1.0              # entre a peça mais alta da face de baixo e o piso
 ALMOFADA = 1.5                 # almofadas de borracha entre o topo do quadro e a tampa
+# berço dos soquetes do chicote (2026-12-11): o corpo de cada soquete apoia num bloco da base, com um lábio atrás do
+# canto de baixo do corpo (a força de encaixar, até ~175 N no Mini-Fit de 12 vias, vai para o quadro e não para a solda),
+# bochechas nos lados e orelhas na frente (seguram quando puxam o plugue ou o fio). Conferir na peça: o lábio tem que
+# ficar abaixo da saída da fileira de terminais mais longe da placa (vale para Mini-Fit, Micro-Fit e Mega-Fit com 1,5 mm)
+BERCO_FOLGA = 0.3              # entre o corpo do soquete e o bloco embaixo (a placa continua só na borracha)
+BERCO_LADO = 0.2               # folga nos lados e atrás do corpo
+LABIO = (2.0, 1.5)             # espessura e altura do lábio atrás do corpo
+BOCHECHA = (2.4, 4.0)          # espessura e altura das bochechas dos lados
+ORELHA = (1.2, 0.7)            # profundidade (na frente da face) e quanto entra sobre a borda da face
+BARRA = (22.0, 5.0, 1.8)       # barra das abraçadeiras: distância da face dos soquetes, largura, vão por baixo
+TRAVA_LIVRE = 7.0              # embaixo da frente de cada soquete, sem bloco: rampa da trava e braço do plugue
 
 
 def ler():
@@ -57,7 +70,7 @@ def ler():
         b = pcbnew.LoadBoard(os.path.join(AQUI, f"agrale-{qual}.kicad_pcb"))
         bb = b.GetBoardEdgesBoundingBox()
         c = [pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()), pcbnew.ToMM(bb.GetRight()), pcbnew.ToMM(bb.GetBottom())]
-        furos, postes, conectores, inter = [], [], [], []
+        furos, postes, conectores, inter, corpos = [], [], [], [], []
         for fp in b.GetFootprints():
             nome = fp.GetFPID().GetLibItemName().wx_str()
             p = fp.GetPosition()
@@ -73,9 +86,16 @@ def ler():
                 caixa = [round(pcbnew.ToMM(v), 2) for v in (r.GetLeft(), r.GetTop(), r.GetRight(), r.GetBottom())]
                 if nome.startswith(vibracao.CONECTORES):
                     conectores.append(caixa)
+                    fab = [g.GetBoundingBox() for g in fp.GraphicalItems()
+                           if g.GetLayer() == (pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab) and g.GetClass() in ("PCB_SHAPE", "FP_SHAPE")]
+                    alt = next((v for k, v in gp.ALTURA_MODELO.items() if nome.startswith(k)), None)
+                    if fab and alt and qual == "baixo":
+                        corpos.append([round(pcbnew.ToMM(v), 2) for v in (min(r_.GetLeft() for r_ in fab), min(r_.GetTop() for r_ in fab),
+                                                                            max(r_.GetRight() for r_ in fab), max(r_.GetBottom() for r_ in fab))] + [alt])
                 elif nome.startswith(("PinHeader", "PinSocket", "Interliga")):
                     inter.append(caixa)
-        dados[qual] = dict(contorno=[round(v, 2) for v in c], furos=furos, postes=postes, conectores=conectores, inter=inter)
+        dados[qual] = dict(contorno=[round(v, 2) for v in c], furos=furos, postes=postes, conectores=conectores, inter=inter,
+                           corpos=corpos)
     dados["alturas"] = dict(pecas_baixo=gp.ALTURA_PECAS["baixo"], pecas_cima=gp.ALTURA_PECAS["cima"],
                             espessura=gp.ESPESSURA, entre=gp.ESPACO_ANDARES)
     return dados
@@ -104,6 +124,9 @@ def scad(d):
         f"borracha = {BORRACHA};  compressao = {COMPRESSAO};  almofada = {ALMOFADA};",
         f"pecas_baixo = {a['pecas_baixo']};  pecas_cima = {a['pecas_cima']};  esp = {a['espessura']};  entre = {a['entre']};",
         f"folga_pecas = {FOLGA_PECAS};",
+        f"berco_folga = {BERCO_FOLGA};  berco_lado = {BERCO_LADO};  labio = [{LABIO[0]}, {LABIO[1]}];",
+        f"bochecha = [{BOCHECHA[0]}, {BOCHECHA[1]}];  orelha = [{ORELHA[0]}, {ORELHA[1]}];  barra = [{BARRA[0]}, {BARRA[1]}, {BARRA[2]}];",
+        f"trava_livre = {TRAVA_LIVRE};",
         "",
         "// dados das placas (mm, y para cima)",
         f"placa_baixo = {ret(cb)};",
@@ -113,6 +136,8 @@ def scad(d):
         f"furos_so_cima = [{', '.join(pt(f) for f in so_c)}];",
         f"postes = [{', '.join(pt(f) for f in d['baixo']['postes'])}];",
         f"conectores = [{', '.join(ret(c) for c in d['baixo']['conectores'])}];",
+        "// corpo de cada soquete (contorno de fabricação do footprint) e altura abaixo da placa",
+        f"corpos = [{', '.join(ret(c[:4])[:-1] + f', {c[4]}]' for c in d['baixo'].get('corpos', []))}];",
         f"interligacao = [{', '.join(ret(c) for c in d['baixo']['inter'] + d['cima']['inter'])}];",
         "",
         open(os.path.join(AQUI, "quadro_modelo.scad"), encoding="utf-8").read(),
@@ -128,6 +153,7 @@ def renderizar(arq):
     for parte in ("base", "meio", "topo", "espacadores"):
         subprocess.run(["docker", "run", "--rm", "-u", f"{os.getuid()}:{os.getgid()}", "-v", f"{pasta}:/w", "-w", "/w", img,
                         "openscad", "-o", f"quadro-{parte}.stl", "-D", f'parte="{parte}"', "quadro.scad"], check=True)
+    cortes(pasta, img)
     previa(pasta)
 
 
@@ -172,7 +198,53 @@ def previa(pasta):
     ax.set_box_aspect((120, 110, 80)); ax.view_init(28, -60); ax.set_axis_off()
     ax.set_title("Quadro impresso (vista explodida): base, andar de baixo, anel do meio, andar de cima, anel de cima")
     plt.savefig(os.path.join(pasta, "quadro-explodida.png"), dpi=110, bbox_inches="tight")
+    plt.close(fig)
+    # cortes da base na altura de cada berço (laranja) com o corpo do soquete (tracejado) e, no último, rente ao piso
+    corpos = d["baixo"].get("corpos", [])
+    if not corpos or not os.path.exists(os.path.join(pasta, "corte0.svg")):
+        return
+    import re
+    from matplotlib.patches import Rectangle, PathPatch
+    from matplotlib.path import Path
+    fig, axs = plt.subplots(1, len(corpos) + 1, figsize=(5.5 * (len(corpos) + 1), 7))
+    for i, ax in enumerate(axs):
+        c = corpos[min(i, len(corpos) - 1)]
+        arq = os.path.join(pasta, f"corte{i}.svg")
+        if not os.path.exists(arq):
+            continue
+        for dd in re.findall(r'd="([^"]+)"', open(arq).read(), re.S):
+            v, k = [], []
+            for cmd, x, y in re.findall(r"([MLZ]?)\s*(-?[\d.e+-]+),(-?[\d.e+-]+)", dd):
+                v.append((float(x), -float(y))); k.append(Path.MOVETO if cmd == "M" else Path.LINETO)
+            if v:
+                ax.add_patch(PathPatch(Path(v, k), facecolor="#e8892b", edgecolor="#8a4a10", lw=0.5, alpha=0.85))
+        X0, X1, Y0, Y1 = c[0], c[2], -c[3], -c[1]
+        ax.add_patch(Rectangle((X0, Y0), X1 - X0, Y1 - Y0, fill=False, ec="k", lw=1.5, ls="--"))
+        ax.set_xlim(X0 - 8, X1 + 8); ax.set_ylim(Y0 - 10, Y1 + 8); ax.set_aspect("equal"); ax.grid(alpha=0.3)
+        ax.set_title(f"{c[4]:g} mm de altura: corte a {_z_corte(z_b, c, i >= len(corpos)):.1f} mm do fundo"
+                     + (" (bloco)" if i >= len(corpos) else ""))
+    fig.suptitle("Berços dos soquetes: lábio atrás, bochechas nos lados, orelhas na frente; frente livre para a trava")
+    plt.tight_layout(); plt.savefig(os.path.join(pasta, "quadro-bercos.png"), dpi=90); plt.close(fig)
 
+
+def _z_corte(z_b, c, bloco=False):
+    return z_b - c[4] - BERCO_FOLGA + (-0.5 if bloco else 0.75)
+
+
+def cortes(pasta, img):
+    """Cortes horizontais da base (OpenSCAD, projection) na altura de cada berço, para conferir as folgas."""
+    d = json.load(open(os.path.join(pasta, "quadro.json")))
+    a = d["alturas"]
+    z_b = PISO + a["pecas_baixo"] + FOLGA_PECAS
+    corpos = d["baixo"].get("corpos", [])
+    txt = open(os.path.join(pasta, "quadro.scad")).read().replace('parte = "montagem";', 'parte = "nada";')
+    zs = [_z_corte(z_b, c) for c in corpos] + ([_z_corte(z_b, corpos[-1], True)] if corpos else [])
+    for i, z in enumerate(zs):
+        with open(os.path.join(pasta, f"corte{i}.scad"), "w") as f:
+            f.write(txt + f"\nprojection(cut=true) translate([0, 0, {-z:.3f}]) base();\n")
+        subprocess.run(["docker", "run", "--rm", "-u", f"{os.getuid()}:{os.getgid()}", "-v", f"{pasta}:/w", "-w", "/w", img,
+                        "openscad", "-o", f"corte{i}.svg", f"corte{i}.scad"], check=True, capture_output=True)
+        os.remove(os.path.join(pasta, f"corte{i}.scad"))
 
 def main():
     os.makedirs(SAIDA, exist_ok=True)

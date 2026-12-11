@@ -21,9 +21,11 @@ dentro = cresce(U, folga);
 module ret(r) { translate([r[0], r[1]]) square([r[2] - r[0], r[3] - r[1]]); }
 module laje(r, z0, z1) { translate([0, 0, z0]) linear_extrude(z1 - z0) ret(r); }
 
-// lado dos conectores do andar de baixo: o mais perto do centro dos conectores
-cx_ = len(conectores) ? (conectores[0][0] + conectores[0][2]) / 2 : 0;
-cy_ = len(conectores) ? (conectores[0][1] + conectores[0][3]) / 2 : 0;
+// lado dos conectores do andar de baixo: o mais perto do centro médio de todos eles (antes usava só o primeiro da
+// lista, e o J3 no canto esquerdo punha os recortes dos plugues do lado errado)
+function soma(v) = len(v) ? v * [for (i = v) 1] : 0;
+cx_ = len(conectores) ? soma([for (c = conectores) (c[0] + c[2]) / 2]) / len(conectores) : 0;
+cy_ = len(conectores) ? soma([for (c = conectores) (c[1] + c[3]) / 2]) / len(conectores) : 0;
 dist = [cx_ - placa_baixo[0], placa_baixo[2] - cx_, cy_ - placa_baixo[1], placa_baixo[3] - cy_];
 lado = search(min(dist), dist)[0];         // 0 esq, 1 dir, 2 baixo (y-), 3 cima (y+)
 
@@ -74,6 +76,56 @@ module abas() {
     if (lado == 1) for (y = [fora[1], fora[3] - a]) translate([fora[2] - 0.1, y, 0]) cube([x_dir - fora[2] + 0.1, a, piso + 2]);
 }
 
+// ---- berço dos soquetes: retângulo do corpo crescido df na frente (lado dos plugues), dt atrás e dl nos lados
+function ext(r, df, dt, dl) =
+    lado == 2 ? [r[0] - dl, r[1] - df, r[2] + dl, r[3] + dt] : lado == 3 ? [r[0] - dl, r[1] - dt, r[2] + dl, r[3] + df]
+  : lado == 0 ? [r[0] - df, r[1] - dl, r[2] + dt, r[3] + dl] : [r[0] - dt, r[1] - dl, r[2] + df, r[3] + dl];
+// faixa atrás do corpo (de a até b além da face de trás), na largura do corpo crescida dl
+function tras(r, a, b, dl) =
+    lado == 2 ? [r[0] - dl, r[3] + a, r[2] + dl, r[3] + b] : lado == 3 ? [r[0] - dl, r[1] - b, r[2] + dl, r[1] - a]
+  : lado == 0 ? [r[2] + a, r[1] - dl, r[2] + b, r[3] + dl] : [r[0] - b, r[1] - dl, r[0] - a, r[3] + dl];
+// faixa na frente da face (de 0 até p para fora), do lado k (0 ou 1) do corpo, de "dentro" (entra na face) a "fora"
+function orelha_r(r, p, dentro, fora, k) =
+    lado == 2 ? (k == 0 ? [r[0] - fora, r[1] - p, r[0] + dentro, r[1]] : [r[2] - dentro, r[1] - p, r[2] + fora, r[1]])
+  : lado == 3 ? (k == 0 ? [r[0] - fora, r[3], r[0] + dentro, r[3] + p] : [r[2] - dentro, r[3], r[2] + fora, r[3] + p])
+  : lado == 0 ? (k == 0 ? [r[0] - p, r[1] - fora, r[0], r[1] + dentro] : [r[0] - p, r[3] - dentro, r[0], r[3] + fora])
+  :             (k == 0 ? [r[2], r[1] - fora, r[2] + p, r[1] + dentro] : [r[2], r[3] - dentro, r[2] + p, r[3] + fora]);
+function topo_berco(cp) = z_b - cp[4] - berco_folga;        // altura do bloco sob o corpo
+module berco(cp) {
+    zt = topo_berco(cp); lt = berco_lado + labio[0]; lb = berco_lado + bochecha[0];
+    // bloco sob o corpo, sem a frente: embaixo da frente do soquete fica a rampa da trava, onde o braço do plugue engata
+    prof = lado >= 2 ? cp[3] - cp[1] : cp[2] - cp[0];
+    laje(ext(cp, -min(trava_livre, prof - 3), lt, lb), 0, max(zt, piso));
+    laje(tras(cp, berco_lado - 0.01, lt, lb), zt - 0.02, zt + labio[1]);                              // lábio atrás do canto de baixo
+    for (k = [-1, 1]) {                                     // bochechas nos lados, do piso para cima (imprimível)
+        b_ = lado >= 2 ? (k < 0 ? [cp[0] - lb, 0, cp[0] - berco_lado, 0] : [cp[2] + berco_lado, 0, cp[2] + lb, 0])
+                       : (k < 0 ? [0, cp[1] - lb, 0, cp[1] - berco_lado] : [0, cp[3] + berco_lado, 0, cp[3] + lb]);
+        e_ = ext(cp, orelha[0], lt, lb);
+        laje(lado >= 2 ? [b_[0], e_[1], b_[2], e_[3]] : [e_[0], b_[1], e_[2], b_[3]], 0, zt + bochecha[1]);
+    }
+    for (k = [0, 1]) laje(orelha_r(cp, orelha[0], orelha[1], lb, k), 0, zt + bochecha[1]);   // orelhas na frente
+}
+module cavidade(cp) { laje(ext(cp, -0.01, berco_lado, berco_lado), topo_berco(cp), z_b + 0.01); }
+// barra das abraçadeiras: ponte entre os trilhos do lado dos conectores, com vão por baixo para a abraçadeira passar
+module barra_chicote() {
+    if (len(corpos)) {
+        f = lado == 2 ? min([for (c = corpos) c[1]]) : lado == 3 ? max([for (c = corpos) c[3]])
+          : lado == 0 ? min([for (c = corpos) c[0]]) : max([for (c = corpos) c[2]]);
+        d0 = barra[0]; d1 = barra[0] + barra[1];
+        r = lado == 2 ? [fora[0], f - d1, fora[2], f - d0] : lado == 3 ? [fora[0], f + d0, fora[2], f + d1]
+          : lado == 0 ? [f - d1, fora[1], f - d0, fora[3]] : [f + d0, fora[1], f + d1, fora[3]];
+        // só se couber antes da parede da caixa
+        dentro_caixa = lado == 2 ? r[1] > -gy + 0.5 : lado == 3 ? r[3] < caixa_int[1] - gy - 0.5
+                     : lado == 0 ? r[0] > -gx + 0.5 : r[2] < caixa_int[0] - gx - 0.5;
+        if (dentro_caixa) {
+            laje(r, barra[2], barra[2] + 2.4);                                           // a barra, no ar
+            // pés nas pontas, até o fundo da caixa (sobre os trilhos)
+            for (k = [0, 1]) laje(lado >= 2 ? [k ? fora[2] - 6 : fora[0], r[1], k ? fora[2] : fora[0] + 6, r[3]]
+                                           : [r[0], k ? fora[3] - 6 : fora[1], r[2], k ? fora[3] : fora[1] + 6], 0, barra[2] + 2.4);
+        } else echo("AVISO: a barra das abraçadeiras não cabe antes da parede da caixa");
+    }
+}
+
 module coluna(p, z1) {
     translate([p[0], p[1], 0]) difference() {
         cylinder(d = 7, h = z1);
@@ -83,6 +135,8 @@ module coluna(p, z1) {
 }
 
 module base() {
+    difference() {
+    union() {
     difference() {
         union() {
             laje(fora, 0, piso);
@@ -104,6 +158,12 @@ module base() {
         // drenos no piso (longe de colunas e postes)
         for (fx = [0.25, 0.75], fy = [0.25, 0.75]) translate([U[0] + fx * (U[2] - U[0]), U[1] + fy * (U[3] - U[1]), -1]) cylinder(d = 3, h = piso + 2);
         tira_ressaltos();
+    }
+    for (cp = corpos) berco(cp);
+    barra_chicote();
+    }
+    for (cp = corpos) cavidade(cp);
+    tira_ressaltos();
     }
 }
 
