@@ -32,7 +32,7 @@
    "modelo": "Molex Micro-Fit 3.0 de 16 vias na placa (ângulo reto, com trava, 43045-1600); no chicote, plugue 43025-1600 com terminais 43030 (20–24 AWG, fio até 0,5 mm²)"
   },
   "X_MOSTRADOR": {
-   "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; entrada 0–190 Ω: 0 Ω = vazio)",
+   "descricao": "Mostrador de combustível eletrônico 52 mm (9–32 V, ≤100 mA; ajustado na faixa 240–33 Ω: 240 Ω = vazio, 33 Ω = cheio; a placa põe ~40 Ω em série com o sensor)",
    "pinos": 3,
    "modelo": "Deutsch DT06-3S / DT04-3P (no rabicho do mostrador: amarelo/iluminação emendado no vermelho; branco/ajuste isolado)"
   },

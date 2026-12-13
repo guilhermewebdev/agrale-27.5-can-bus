@@ -99,6 +99,12 @@ comparadores, 8 MOSFETs, 10 resistores de potência e a proteção U16).
   atrás de 2,2 kΩ, 8 V atrás de 120 Ω) e dão o mesmo resultado: 97, 85, 74, 62, 51, 39, 28, 17, 5 % do cheio ao vazio.
   Monte Carlo (200 placas, PTC de 1,6 a 6 Ω): cheio 95,3–97,5 %, meio 49,4–51,6 %, vazio 3,6–5,8 %; reserva acesa em
   200/200 a 170 Ω e apagada em 200/200 a 140 Ω.
+- **Falta confirmar a faixa (antes do pedido):** o manual (D1012E) é genérico, para combustível, temperatura e
+  pressão. Ele lista "0-190 Ω / 240-33 Ω" para o de combustível, mas não diz como escolher a faixa: o fio branco
+  (Adjust) e o botão de trás trocam a cor da luz. Nas lojas há modelos em que a faixa se escolhe no próprio mostrador e
+  outros vendidos já numa faixa. Se o mostrador for fixo em 0–190 Ω, o ponteiro fica invertido: cheio ~20 %, vazio
+  passa de 100 %. Teste de bancada: 12 V no vermelho, massa no preto e um resistor do azul à massa: ~40 Ω (deve marcar
+  ~cheio), ~120 Ω (~meio), ~230 Ω (~vazio).
 - **Falta medir:** a corrente de curto do mostrador (fio do sensor direto na massa). O F3 segura 0,1 A (0,05 A a
   85 °C); o modelo mais forte dos testes (50 mA) fica em 96 % disso a 85 °C. Mostradores eletrônicos costumam mandar
   poucos mA.
