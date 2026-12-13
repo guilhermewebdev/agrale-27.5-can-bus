@@ -73,7 +73,7 @@ PARALELO = max(1, min(4, (os.cpu_count() or 2) - 1))
 
 
 # ------------------------------------------------------------------------------------------- limites máximos
-POT_R = {"0402": 0.063, "0603": 0.1, "0805": 0.125, "1206": 0.25, "2010": 0.5}   # W contínuos (sobrecarga curta: 2,5× por até 2 s)
+POT_R = {"0402": 0.063, "0603": 0.1, "0805": 0.125, "1206": 0.25, "2010": 0.5, "2512": 1.0}   # W contínuos (sobrecarga curta: 2,5× por até 2 s)
 
 
 def limites(tab=None):
@@ -311,7 +311,7 @@ def sem_bateria():
 def fmea():
     lims = limites()
     nos = nos_de(lims)
-    vet = list(dict.fromkeys([f"v({no(n)})" for n in nos + ["MOST_SIG", "RESERVA", "NTC", "COMB_SENS", "SEL_ALTO", "ESTATOR_A", "AUX", "IND_ALERTA"]]
+    vet = list(dict.fromkeys(["v(most_g)"] + [f"v({no(n)})" for n in nos + ["MOST_SIG", "RESERVA", "NTC", "COMB_SENS", "SEL_ALTO", "ESTATOR_A", "AUX", "IND_ALERTA"]]
                              + [tc.v_in(n) for n in tc.ENTRADAS] + ["v(n_ACC,n_IND_ALERTA)", "i(Vbat)"]))
     casos = [
         ("estator_solto", "Fio do estator solto, motor girando", dict(estator_v=0.0)),
@@ -342,7 +342,7 @@ def fmea():
         e = estados(t, y, 40.0, 45.0)
         led = tc.janela(t, y["v(n_ACC,n_IND_ALERTA)"], 40, 45)
         obs = {"ligadas": {k: v[0] for k, v in e.items() if v[0] > 0}, "alerta": round(sum(v > 3 for v in led) / len(led), 2),
-               "mostrador vê (Ω)": round(tc.amostra(t, y["v(n_MOST_SIG)"], 44.9) / 10e-3 - 0.7, 1),
+               "mostrador vê (Ω)": round(min(tc.mostrador_ve(c, t, y, 44.9)[0], 1e6), 1),
                "reserva (V)": round(tc.amostra(t, y["v(n_RESERVA)"], 44.9), 1),
                "bateria (A)": round(-tc.amostra(t, y["i(Vbat)"], 44.9), 2) if not kw.get("bateria") else None}
         if "Rf " in " ".join(kw.get("extras", [])):
@@ -369,6 +369,8 @@ def sortear(rng):
             c["valor"] = f"{valor(c['valor']) * (1 + rng.gauss(0, 0.01 / 3)):.3f}"
         elif c["lib"] == "Device:C":
             c["valor"] = f"{valor(c['valor']) * 1e9 * (1 + rng.gauss(0, 0.10 / 3)):.6g}n"
+        elif c["lib"] == "Device:Polyfuse" and c["valor"].startswith("0.1A"):
+            c["r_ptc"] = rng.uniform(1.6, 6.0)      # 1206L010: 1,6 Ω novo; depois de desarmar volta mais alto
         tab.append(c)
     params = {"v5": 5.0 * (1 + rng.uniform(-0.04, 0.04)), "ofs393": rng.gauss(0, 0.007 / 3),   # LM2903: ±7 mV (LM393: ±5)
               "ib393": rng.uniform(5e-9, 250e-9), "vth3400": rng.uniform(0.65, 1.45), "vth7002": rng.uniform(1.0, 2.5),
@@ -415,14 +417,15 @@ def uma_placa(semente):
         r["seta_ppm"], r["seta_ciclo"] = 60 / per, (sum(acesos) / len(acesos)) / per
     # mostrador: cheio, meio e vazio; reserva em 140 e 170 Ω
     for rs, chave in ((0, "most_cheio"), (95, "most_meio"), (190, "most_vazio"), (140, "res_140"), (170, "res_170")):
-        c = Cena("mc comb", 10, passo=0.02, vbat=13.0, chave=[(0.1, 10)], combustivel=rs, tabela=tab, params=params)
+        c = Cena("mc comb", 10, passo=0.02, vbat=13.0, chave=[(0.1, 10)], combustivel=rs, tabela=tab, params=params,
+                 mostrador=tc.MOSTRADORES[rng.randrange(len(tc.MOSTRADORES))])
         try:
-            t, y = simular(c, ["v(n_MOST_SIG)", "v(n_RESERVA)"])
+            t, y = simular(c, ["v(n_MOST_SIG)", "v(most_g)", "v(n_RESERVA)"])
         except Exception as e:
             r["erro_" + chave] = str(e)[-200:]
             continue
         if chave.startswith("most"):
-            r[chave] = tc.amostra(t, y["v(n_MOST_SIG)"], 9.5) / 10e-3 - 0.7
+            r[chave] = tc.mostrador_ve(c, t, y, 9.5)[1]       # posição do ponteiro (%)
         else:
             r[chave] = tc.amostra(t, y["v(n_RESERVA)"], 9.5) > 8
     # pós-funcionamento (capacitor também com a perda por tensão contínua do X5R: 60–100 %)
@@ -454,8 +457,8 @@ def monte_carlo(n=200):
         rs = list(ex.map(uma_placa, range(n)))
     res = {"n": n, "segundos": round(time.time() - ini)}
     especs = {"liga": (96, 100), "desliga": (91, 95), "alerta": (105.5, 110.5), "bat_alta": (15.5, 16.4),
-              "bat_baixa": (12.5, 13.2), "seta_ppm": (80, 100), "seta_ciclo": (0.40, 0.60), "most_cheio": (184.3, 195.7),
-              "most_meio": (80, 110), "most_vazio": (0, 5), "pos_min": (2.5, 8.5)}
+              "bat_baixa": (12.5, 13.2), "seta_ppm": (80, 100), "seta_ciclo": (0.40, 0.60), "most_cheio": (93, 100),
+              "most_meio": (45, 55), "most_vazio": (0, 8), "pos_min": (2.5, 8.5)}
     # o RV1 calibra o ponto de ligar de cada placa; o que ele não corrige é a distância entre os três limites
     especs |= {"alerta_liga": (8, 12), "histerese": (3.5, 6)}
     for r in rs:
@@ -510,11 +513,11 @@ def temperatura():
         for nome, dur, lim in ex.map(um, casos):
             res[nome] = round(dur, 2) if dur else None
             print(f"  pós-funcionamento {nome}: {dur:.1f} min" if dur else f"  {nome}: não parou")
-    # PTC 1812L050/30PR: corrente de manutenção cai com a temperatura (folha Littelfuse: ~52 % a 85 °C)
-    hold85 = 0.5 * 0.52
-    cargas = {"F1 (AUX: lógica, pós-funcionamento)": 0.06, "F2 (luz de alerta, LED)": 0.02,
-              "F3 (mostrador: até ~14,4 V / (bobina ~70 Ω + 5 Ω))": 14.4 / 75, "F4 (lâmpada de reserva 85 Ω)": 14.4 / 85}
-    res["ptc_85C"] = {k: f"{i:.2f} A de {hold85:.2f} A ({i / hold85:.0%})" for k, i in cargas.items()}
+    # PTCs: corrente de manutenção cai com a temperatura (folhas Littelfuse: ~52 % a 85 °C)
+    cargas = {"F1 (AUX: lógica, pós-funcionamento)": (0.06, 0.5), "F2 (luz de alerta, LED)": (0.02, 0.5),
+              "F3 (mostrador: corrente de medida, até ~8 V / 160 Ω no modelo mais forte)": (8 / 160, 0.1),
+              "F4 (lâmpada de reserva 85 Ω)": (14.4 / 85, 0.5)}
+    res["ptc_85C"] = {k: f"{i:.2f} A de {h * 0.52:.2f} A ({i / (h * 0.52):.0%})" for k, (i, h) in cargas.items()}
     for k, v in res["ptc_85C"].items():
         print(f"  PTC a 85 °C: {k}: {v}")
     # R40/R41 (potência do pacote até 70 °C, zero a 155 °C)

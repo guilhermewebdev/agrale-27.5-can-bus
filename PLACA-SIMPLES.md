@@ -80,7 +80,36 @@ saída de coletor aberto puxa o IN da ventoinha. A outra metade do LM393 detecta
 | Fixo por resistor | ~R$ 0 | trocar a temperatura = trocar um resistor 0603 |
 | Trimpot SMD montado pela JLCPCB (TC33X) | +US$ 3,30 (taxa) | sem vantagem sobre o soldado à mão |
 
-## Mostrador de combustível (sensor 0 Ω cheio / 190 Ω vazio; mostrador 0 Ω vazio / 190 Ω cheio)
+## Mostrador de combustível contínuo (2026-12-13)
+
+O mostrador comprado (ZMFJH 52 mm, eletrônico) aceita pelo manual a faixa americana **240 Ω vazio / 33 Ω cheio**, que tem
+o mesmo sentido do sensor (resistência alta = vazio): não precisa inverter nada. **A escada de 8 degraus saiu** (4
+comparadores, 8 MOSFETs, 10 resistores de potência e a proteção U16).
+
+- **Ligação:** MOST_SIG → F3 (PTC 0,1 A, 1206L010) → R60 + R61 (2 × 18 Ω, 2512 de 2 W) → sensor → COMB_RET → F6. O
+  mostrador mede com a própria corrente o sensor mais ~40 Ω: cheio ~40 Ω (**~96 %**), vazio ~230 Ω (**~5 %**), em linha
+  reta e sem degraus. **Configurar o mostrador na faixa 240–33 Ω** (pelo manual dele).
+- **Luz de reserva proporcional:** U10 (TLV333, offset de µV) compara 0,299 × V(sensor) com 0,242 × V(antes do R60);
+  como as duas tensões vêm da mesma corrente, o limite não depende de quanto o mostrador manda. Acende com o sensor
+  acima de ~157 Ω (~17 %) ou solto; acesa, Q10/R66 baixam o limite para ~121 Ω e ela só apaga ao abastecer (o
+  combustível balançando não pisca a luz). Média de ~1–1,4 s (10 µF).
+- **Fio do mostrador no 12 V:** 0,36 A por ~1,5 s até o F3 abrir; os dois 2512 dividem a potência (≤ 2,5× a nominal
+  de 1 W cada pela regra dos testes; a peça é de 2 W). O simulador agora tem um modelo de PTC que desarma (só no F3).
+- **Testes:** como o mostrador mede por dentro não se sabe; os testes usam três modelos (5 V atrás de 470 Ω, 12 V
+  atrás de 2,2 kΩ, 8 V atrás de 120 Ω) e dão o mesmo resultado: 97, 85, 74, 62, 51, 39, 28, 17, 5 % do cheio ao vazio.
+  Monte Carlo (200 placas, PTC de 1,6 a 6 Ω): cheio 95,3–97,5 %, meio 49,4–51,6 %, vazio 3,6–5,8 %; reserva acesa em
+  200/200 a 170 Ω e apagada em 200/200 a 140 Ω.
+- **Falta medir:** a corrente de curto do mostrador (fio do sensor direto na massa). O F3 segura 0,1 A (0,05 A a
+  85 °C); o modelo mais forte dos testes (50 mA) fica em 96 % disso a 85 °C. Mostradores eletrônicos costumam mandar
+  poucos mA.
+- **Placas:** sem a escada o andar de cima encolheu e puxava o de baixo para ~85 mm, e aí as trilhas de potência do J1
+  não cabiam (4–8 sem rota em todas as disposições). O andar de baixo agora tem largura mínima (`TRASEIRA.largura_min`)
+  e a luz de freio vai pré-roteada. Resultado: **92,4 × 74 e 92,3 × 61 mm** (eram 94,5 × 74 e 94,5 × 66). O roteamento
+  também apaga trilhas finas de redes de potência que só fazem um caminho paralelo (`podar_finas_potencia`: a SETA_E
+  tinha 1,1 A passando por 0,18 mm).
+- **Custo:** US$ 102,01 (era US$ 104,46): saem LMV331 e a escada; entram o PTC de 0,1 A e o 2512 de 18 Ω (extended).
+
+## Mostrador de combustível: opções estudadas antes (sensor 0 Ω cheio / 190 Ω vazio; mostrador 0 Ω vazio / 190 Ω cheio)
 
 | Opção | Custo | Espaço | Conclusão |
 |---|---|---|---|

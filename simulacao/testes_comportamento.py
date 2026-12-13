@@ -32,6 +32,10 @@ import gerar_kicad as g  # noqa: E402
 
 IN_ALTO, IN_BAIXO = 2.0, 0.8          # PROFET+2: nível alto mínimo e baixo máximo garantidos na entrada IN
 NTC_B, NTC_R100 = 5000, 2.2           # termômetro medido: ~127 Ω a 13 °C, ~2,2 Ω a 100 °C
+# mostrador de combustível (ZMFJH 52 mm) na faixa americana 240 Ω vazio / 33 Ω cheio; como ele mede por dentro não se
+# sabe (2026-12-13): três modelos de fonte (tensão em aberto, resistência interna), do mais fraco ao mais forte
+FAIXA_MOSTRADOR = (240, 33)
+MOSTRADORES = [(5.0, 470.0), (12.0, 2200.0), (8.0, 120.0)]
 CARGAS = {"FAROL_BAIXO": 4.4, "FAROL_ALTO": 4.4, "SETA_E": 7.0, "SETA_D": 7.0, "ACC": 9.0, "LUZ_FREIO": 7.0,
           "BUZINA": 3.0, "COOLER": 4.4}   # Ω a 12,6 V (lâmpadas, buzina, ventoinha; ver correntes.py)
 ENTRADAS = {"baixo": "BAIXO_IN", "alto": "ALTO_IN", "seta_e": "SETA_E_IN", "seta_d": "SETA_D_IN",
@@ -142,6 +146,13 @@ def placa(tab, variantes):
         elif lib == "Device:C":
             f = variantes.get(ref, 1.0)
             linhas.append(f"C{ref} {p(pinos['1'])} {p(pinos['2'])} {valor(c['valor']) * f:g}")
+        elif lib == "Device:Polyfuse" and c["valor"].startswith("0.1A"):
+            # 1206L010 (0,1 A hold, 0,25 A trip, ≤ 1 s a 0,5 A): aquece com I²R (τ ~3 s) e, acima do limite, a resistência
+            # sobe até a potência que o mantém quente (autorregulado, como o PTC real)
+            a_, b_, th, r0 = p(pinos["1"]), p(pinos["2"]), f"th_{ref}", variantes.get(ref, c.get("r_ptc", 3.0))
+            rr = f"({r0:g} + 1e5 / (1 + exp(-40 * (V({th}) - 1))))"
+            linhas += [f"B{ref} {a_} {b_} I = V({a_},{b_}) / {rr}", f"B{ref}t 0 {th} I = V({a_},{b_}) * V({a_},{b_}) / {rr}",
+                       f"C{ref}t {th} 0 0.54", f"R{ref}t {th} 0 5.33"]
         elif lib == "Device:Polyfuse":
             linhas.append(f"R{ref} {p(pinos['1'])} {p(pinos['2'])} 0.7")
         elif lib in ("Device:D_Schottky", "Device:D_Zener", "Device:D_TVS", "Device:D"):
@@ -210,7 +221,8 @@ class Cena:
 
     def __init__(self, nome, t_fim, passo=None, vbat=12.6, chave=(), motor=(), temp=None, combustivel=150.0,
                  comandos=None, variantes=None, params=None, estator_hz=60, estator_v=15.0, tabela=None, bateria=None,
-                 extras=()):
+                 extras=(), mostrador=None):
+        self.mostrador = mostrador or MOSTRADORES[0]
         self.nome, self.t_fim, self.passo = nome, t_fim, passo or t_fim / 2000
         self.vbat = vbat if isinstance(vbat, list) else [(0, vbat), (1e5, vbat)]
         self.chave, self.motor, self.comandos = chave, motor, comandos or {}
@@ -240,12 +252,18 @@ class Cena:
         L += [f"Rcarga_{r} {no(r)} 0 {v * (1 if r != 'ACC' else 1):g}" for r, v in CARGAS.items()]
         # luz de alerta (LED 12 V do ACC ao IND_ALERTA) e lâmpada da reserva (RESERVA ao terra)
         L += ["Rled n_ACC led 1k", "Dled led n_IND_ALERTA dcorpo", "Rreserva n_RESERVA 0 85"]
-        # mostrador: 10 mA injetados medem a resistência que ele vê entre MOST_SIG e o terra
-        L += ["Imost 0 n_MOST_SIG 10m"]
+        # mostrador eletrônico (alimentado pelo ACC): mede a resistência entre MOST_SIG e a massa com a própria fonte
+        # (tensão em aberto vg atrás de rg); a placa não sabe quanto ele manda
+        vg, rg = self.mostrador
+        L += [f"Bmostg most_g 0 V = min({vg:g}, max(0, V(n_ACC) - 1))", f"Rmostg most_g n_MOST_SIG {rg:g}"]
         # termômetro (temperatura em °C num nó auxiliar) e sensor de combustível
         L += [f"Vtemp ktemp 0 {pwl(self.temp)}",
               f"Bntc n_NTC n_NTC_RET I = V(n_NTC,n_NTC_RET) / ({NTC_R100} * exp({NTC_B} * (1/(V(ktemp)+273.15) - 1/373.15)))",
-              f"Rcomb n_COMB_SENS n_COMB_RET {max(self.combustivel, 1e-3):g}"]
+              ]
+        if isinstance(self.combustivel, list):      # sensor variando no tempo (pontos (t, Ω))
+            L += [f"Vkcomb kcomb 0 {pwl(self.combustivel)}", "Bcomb n_COMB_SENS n_COMB_RET I = V(n_COMB_SENS,n_COMB_RET) / max(V(kcomb), 1e-3)"]
+        else:
+            L += [f"Rcomb n_COMB_SENS n_COMB_RET {max(self.combustivel, 1e-3):g}"]
         # estator: fase com o regulador shunt (−0,7 a 15 V) só com o motor girando
         L += [f"Vmotor kmotor 0 {pwl(degrau(*self.motor))}",
               f"Best est 0 V = V(kmotor) * max(-0.7, min({self._teto()}, 40 * sin(2 * 3.14159265 * {self.estator_hz:g} * time)))",
@@ -616,38 +634,62 @@ def t_jumper():
     return "ok"
 
 
-@teste("mostrador", "Mostrador: tanque cheio (sensor 0 Ω) = 190 Ω ± 3 % (100 %), vazio (190 Ω) ≤ 5 Ω, sempre caindo quando o "
-       "sensor sobe; cada degrau a até 4 % da escala do ideal")
+def mostrador_ve(cena, t, y, instante):
+    """Resistência que o mostrador mede (V/I no fio dele) e a posição do ponteiro na faixa 240–33 Ω (%)."""
+    vg, vs = amostra(t, y["v(most_g)"], instante), amostra(t, y["v(n_MOST_SIG)"], instante)
+    i = (vg - vs) / cena.mostrador[1]
+    r = vs / i if i > 1e-9 else 1e9
+    return r, (FAIXA_MOSTRADOR[0] - r) / (FAIXA_MOSTRADOR[0] - FAIXA_MOSTRADOR[1]) * 100
+
+
+@teste("mostrador", "Mostrador (faixa 240–33 Ω) contínuo: tanque cheio ≥ 93 %, vazio ≤ 8 %, sempre caindo quando o sensor sobe e "
+       "a até 5 % da reta ideal, com três modelos de mostrador (5 V/470 Ω, 12 V/2,2 kΩ, 8 V/120 Ω)")
 def t_mostrador():
-    pontos = [0, 12, 36, 60, 83, 107, 131, 154, 178, 190]
-    leituras = []
+    pontos = [0, 24, 48, 71, 95, 119, 143, 166, 190]
 
-    def um(rs):
-        c = Cena(f"combustível {rs} Ω", 12, passo=0.02, vbat=13.0, chave=[(0.1, 12)], combustivel=rs)
-        t, y = simular(c, ["v(n_MOST_SIG)"])
-        return rs, amostra(t, y["v(n_MOST_SIG)"], 11.5) / 10e-3 - 0.7   # tira o PTC F3
+    def um(arg):
+        mod, rs = arg
+        c = Cena(f"combustível {rs} Ω", 6, passo=0.02, vbat=13.0, chave=[(0.1, 6)], combustivel=rs, mostrador=mod)
+        t, y = simular(c, ["v(n_MOST_SIG)", "v(most_g)"])
+        return mod, rs, mostrador_ve(c, t, y, 5.5)[1]
     with ThreadPoolExecutor(4) as ex:
-        leituras = sorted(ex.map(um, pontos))
-    cheio, vazio = leituras[0][1], leituras[-1][1]
-    conferir(abs(cheio - 190) <= 0.03 * 190, f"tanque cheio: mostrador vê {cheio:.1f} Ω")
-    conferir(vazio <= 5, f"tanque vazio: mostrador vê {vazio:.1f} Ω")
-    for (r1, m1), (r2, m2) in zip(leituras, leituras[1:]):
-        conferir(m2 <= m1 + 0.5, f"mostrador sobe de {m1:.1f} para {m2:.1f} Ω quando o sensor vai de {r1} para {r2} Ω")
-    for rs, m in leituras:
-        ideal = 190 - rs                       # proporcional invertido
-        conferir(abs(m - ideal) <= 0.04 * 190 + 190 / 8, f"sensor {rs} Ω: mostrador {m:.1f} Ω (ideal {ideal:.0f} ± degrau)")
-    return ", ".join(f"{rs}->{m:.0f}" for rs, m in leituras) + " Ω"
+        tudo = list(ex.map(um, [(m, rs) for m in MOSTRADORES for rs in pontos]))
+    saida = []
+    for mod in MOSTRADORES:
+        lei = sorted((rs, p) for m, rs, p in tudo if m == mod)
+        conferir(lei[0][1] >= 93, f"mostrador {mod}: tanque cheio marca {lei[0][1]:.1f} %")
+        conferir(lei[-1][1] <= 8, f"mostrador {mod}: tanque vazio marca {lei[-1][1]:.1f} %")
+        for (r1, p1), (r2, p2) in zip(lei, lei[1:]):
+            conferir(p2 < p1, f"mostrador {mod}: sobe de {p1:.1f} para {p2:.1f} % com o sensor de {r1} para {r2} Ω")
+        for rs, p in lei:
+            ideal = 100 * (1 - rs / 190)
+            conferir(abs(p - ideal) <= 5 + 0.5, f"mostrador {mod}: sensor {rs} Ω marca {p:.1f} % (ideal {ideal:.0f} %)")
+        saida.append(f"{mod[0]:g} V/{mod[1]:g} Ω: " + ", ".join(f"{p:.0f}" for _, p in lei) + " %")
+    return "; ".join(saida)
 
 
-@teste("reserva", "Luz de reserva acende com ≤ ~19 % (sensor ≥ ~154 Ω) e fica apagada com ≥ 30 %")
+@teste("reserva", "Luz de reserva acende com o sensor ≥ ~157 Ω (≤ ~17 %) ou solto, fica apagada com ≤ 120 Ω (≥ 37 %), seja qual "
+       "for a corrente do mostrador; acesa, só apaga abaixo de ~121 Ω (combustível balançando não pisca a luz)")
 def t_reserva():
     res = []
-    for rs, aceso in ((170, True), (190, True), (120, False), (40, False)):
-        c = Cena(f"reserva {rs} Ω", 12, passo=0.02, vbat=13.0, chave=[(0.1, 12)], combustivel=rs)
+    casos = [(rs, aceso, m) for m in MOSTRADORES for rs, aceso in ((165, True), (190, True), (1e7, True), (120, False), (40, False))]
+
+    def um(arg):
+        rs, aceso, mod = arg
+        c = Cena(f"reserva {rs:g} Ω", 8, passo=0.02, vbat=13.0, chave=[(0.1, 8)], combustivel=rs, mostrador=mod)
         t, y = simular(c, ["v(n_RESERVA)"])
-        v = amostra(t, y["v(n_RESERVA)"], 11.5)
-        conferir((v > 8) == aceso, f"sensor {rs} Ω: lâmpada da reserva com {v:.1f} V (esperado {'acesa' if aceso else 'apagada'})")
-        res.append(f"{rs} Ω {'acesa' if aceso else 'apagada'}")
+        return rs, aceso, mod, amostra(t, y["v(n_RESERVA)"], 7.5)
+    with ThreadPoolExecutor(4) as ex:
+        for rs, aceso, mod, v in ex.map(um, casos):
+            conferir((v > 8) == aceso, f"mostrador {mod}, sensor {rs:g} Ω: lâmpada com {v:.1f} V (esperado {'acesa' if aceso else 'apagada'})")
+    # histerese: acende a 190 Ω e continua acesa ao voltar para 135 Ω; apaga a 100 Ω (abastecido)
+    for rs2, aceso in ((135, True), (100, False)):
+        c = Cena("reserva volta", 16, passo=0.02, vbat=13.0, chave=[(0.1, 16)],
+                 combustivel=[(0, 190), (8, 190), (8.5, rs2), (16, rs2)])
+        t, y = simular(c, ["v(n_RESERVA)"])
+        v = amostra(t, y["v(n_RESERVA)"], 15.5)
+        conferir((v > 8) == aceso, f"reserva acesa e o sensor volta para {rs2} Ω: lâmpada com {v:.1f} V")
+    res.append("165/190 Ω e sensor solto acesa, 120/40 Ω apagada (3 mostradores); acesa continua a 135 Ω e apaga a 100 Ω")
     return "; ".join(res)
 
 

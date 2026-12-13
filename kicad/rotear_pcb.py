@@ -344,6 +344,9 @@ def _rotear_uma(P, passes, tentativas, camadas=4, origem=None, teste=False):
         if v.Type() == pcbnew.PCB_VIA_T and v.GetWidth(pcbnew.F_Cu) - v.GetDrillValue() < pcbnew.FromMM(0.2):
             v.SetDrill(v.GetWidth(pcbnew.F_Cu) // 2)
     remover_pontas_soltas(board)
+    podadas = podar_finas_potencia(board, P)
+    if podadas and not teste:
+        print(f"  trilhas finas redundantes apagadas ({P.titulo}): " + "; ".join(podadas))
     curtas = fechar_curtas(board)
     if curtas and not teste:
         print(f"  ligações curtas fechadas ({P.titulo}): " + "; ".join(curtas))
@@ -848,6 +851,37 @@ def pontes_usb(board):
                 t.SetNet(pads[p1].GetNet())
                 t.SetLocked(True)
                 board.Add(t)
+
+
+def podar_finas_potencia(board, P):
+    """Apaga trilhas finas de redes de potência que só fazem um caminho paralelo a outro mais largo (o Freerouting às
+    vezes fecha um laço com trilha de sinal): metade da corrente passava por 0,18 mm (2026-12-13, SETA_E perto do J1.3).
+    Cada trecho fino sai só se nenhum pad ficar sem ligação; o resto do caminho vira ponta solta e sai na limpeza."""
+    import correntes
+    larg = correntes.larguras("frente" in P.nome)
+    saida = []
+
+    def sem_ligacao():
+        board.BuildConnectivity()
+        return board.GetConnectivity().GetUnconnectedCount(False)
+    base = sem_ligacao()
+    for rede, (w, _, _) in larg.items():
+        if w < 0.4:
+            continue
+        finas = [t for t in board.GetTracks() if t.GetClass() != "PCB_VIA" and t.GetNetname() == rede
+                 and t.GetWidth() < pcbnew.FromMM(0.5 * w)]   # travadas também (a importação trava tudo)
+        n = 0
+        for t in finas:
+            board.Remove(t)
+            if sem_ligacao() > base:
+                board.Add(t)
+            else:
+                n += 1
+        if n:
+            saida.append(f"{rede}: {n}")
+    if saida:
+        remover_pontas_soltas(board)
+    return saida
 
 
 def limpar_pelo_drc(placa):

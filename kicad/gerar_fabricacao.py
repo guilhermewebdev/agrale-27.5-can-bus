@@ -48,6 +48,8 @@ def manual(fp):
 
 
 def especificacao(c, fp):
+    if fp == "Fuse_1206_3216Metric" and c["valor"].startswith("0.1A"):
+        return "Fusível rearmável PTC 1206 0,1 A hold / 0,25 A trip / 60 V (Littelfuse 1206L010/60NR)"
     if fp == "Fuse_1206_3216Metric":
         return "Fusível rearmável PTC 1206 0,35 A hold / 0,75 A trip / 48 V (Littelfuse 1206L035/48NR)"
     lib, val = c["lib"].split(":")[1], c["valor"]
@@ -63,6 +65,8 @@ def especificacao(c, fp):
         return (f"Conector Molex Mini-Fit Jr. {m} vias, ângulo reto, com trava e pinos de fixação (5569-{m:02d}A2)"
                 + (f"; usa {n} vias" if n != m else "") + f"; plugue 39-01-2{m:02d}0 + terminais HCS (16–24 AWG)")
     tam = fp.split("_")[1] if fp.startswith(("R_", "C_", "L_")) else ""
+    if lib == "R" and tam == "2512":
+        return f"Resistor 2512 {val} Ω 1 % 2 W (CRH2512F18R0E04Z); leva o pulso do fio do mostrador no 12 V até o F3 abrir"
     if lib == "R":
         if "0.5W" in val:
             return f"Resistor {tam} {val.split()[0].replace('.', ',')} Ω 1 % 0,5 W (ou maior)"
@@ -70,6 +74,8 @@ def especificacao(c, fp):
     if lib == "C":
         v = {"100nF": "100 nF 50 V X7R", "10nF": "10 nF 50 V X7R", "4.7nF": "4,7 nF 50 V X7R", "1nF": "1 nF 50 V X7R", "10µF": "10 µF 16 V X5R", "1µF": "1 µF 25 V X5R", "10µF 50V": "10 µF 50 V X7R", "1µF 50V": "1 µF 50 V X7R", "47µF 10V": "47 µF 10 V X5R", "22µF 25V": "22 µF 25 V X5R (temporizador da ventoinha)", "470nF": "470 nF 25 V X7R (tempo do pisca; ±10 %)"}[val]
         return f"Capacitor cerâmico {tam} {v}"
+    if val == "TLV333":
+        return "Amp. op. de deriva zero TLV333IDBVR (TI, offset ~2 µV, −40 a 125 °C), SOT-23-5"
     return {
         "YC164": "Rede YAGEO 4 × 10 kΩ isolados, 1 %, 1206 (4 × 0603, passo 0,8 mm: dá para soldar à mão)",
         "2N7002BKS": "MOSFET duplo Nexperia 2N7002BKS,115, SOT-363",
@@ -191,14 +197,15 @@ def gerar(P=None):
         c = cs[0]
         refs = ",".join(sorted((x["ref"] for x in cs), key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):] or 0))))
         simbolo = lib.split(":")[1]
-        mpn = "1206L035/48NR" if fp == "Fuse_1206_3216Metric" else MPN.get(simbolo, "")
+        mpn = (("1206L010/60NR" if c["valor"].startswith("0.1A") else "1206L035/48NR") if fp == "Fuse_1206_3216Metric"
+               else "TLV333IDBVR" if val == "TLV333" else MPN.get(simbolo, ""))
         if fp.startswith(("MicroFit_", "MiniFit_")):
             n = int(fp.split("_")[1][:-1])
             vias = n + n % 2
             mpn = f"43045-{vias:02d}00" if fp.startswith("MicroFit_") else f"5569-{vias:02d}A2"
         elif fp == "MegaFit_2v":
             mpn = "76825-0002"
-        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": LCSC.get(fp) or LCSC.get(simbolo) or PECAS.get(f"{fp}|{val}", {}).get("lcsc", ""),
+        linhas.append({"Comment": val, "Designator": refs, "Footprint": fp, "LCSC Part #": (PECAS.get(f"{fp}|{val}", {}).get("lcsc", "") if val.startswith("0.1A") else "") or LCSC.get(fp) or LCSC.get(simbolo) or PECAS.get(f"{fp}|{val}", {}).get("lcsc", ""),
                        "MPN": mpn,
                        "Montagem": "manual" if manual(fp) else "SMT (JLCPCB)", "Especificação": especificacao(c, fp)})
     # a lista da JLCPCB só leva o que ela monta: com os conectores soldados à mão na lista (sem posição no CPL) o site

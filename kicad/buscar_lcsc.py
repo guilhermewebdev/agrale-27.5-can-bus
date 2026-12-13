@@ -49,6 +49,8 @@ FIXOS = {
     "SOIC-8_3.9x4.9mm_P1.27mm|LM2903": "C57474",   # LM2903DR2G (onsemi), −40 a 125 °C (o LM393 é só 0 a 70 °C)
     "SOIC-8_3.9x4.9mm_P1.27mm|NA555": "C128415",   # NA555DR (TI), −40 a 105 °C (o NE555 é só 0 a 70 °C)
     "SOT-23-6|LMR16006YQ5": "C962072",  # LMR16006YQ5DDCRQ1 (TI): estoque quase zerado na JLCPCB em 2026-12
+    "R_2512_6332Metric|18": "C175248",  # CRH2512F18R0E04Z 2 W 1 % (R60/R61: pulso com o fio do mostrador no 12 V)
+    "Fuse_1206_3216Metric|0.1A 60V PTC 1206": "C7542927",  # 1206L010/60NR (Littelfuse), 0,1 A hold / 0,25 A trip
     "R_0603_1608Metric|NTC 10k B3950": "C279936",                # SDNT1608X103F3950FTF (Sunlord), 10 kΩ 1 % B3950
     "R_Array_Convex_4x0603|YC164-FR-0710KL": "C110924",          # YAGEO YC164-FR-0710KL
 }
@@ -57,7 +59,7 @@ PACOTE = {
     "SOT-23": r"^SOT-23(-3)?$|^SOT-23\(TO-236\)$", "SOT-23-5": r"SOT-23-5|SOT-25|SOT-753", "SOT-23-6": r"SOT-23-6|SOT-26",
     "SOT-363": r"SOT-363|SC-70-6|SC-88", "SOIC-8": r"SOIC-8|SOP-8", "SOIC-16": r"SOIC-16|SOP-16", "D_SMA": r"SMA|DO-214AC",
     "D_SMB": r"SMB|DO-214AA", "D_SOD-323": r"SOD-323", "LED_0603": r"0603", "L_1206": r"1206", "L_Sunlord_SWPA4020": r"4020|4x4",
-    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "R_0805": r"0805", "R_1206": r"1206", "R_2010": r"2010", "D_SOD-123": r"SOD-123", "Fuse_1812": r"1812",
+    "CP_Elec_10x10": r"10x10|10\*10", "R_Array_Convex_4x0603": r"0603x4|1206", "R_0603": r"0603", "R_0805": r"0805", "R_1206": r"1206", "R_2010": r"2010", "R_2512": r"2512", "Fuse_1206": r"1206", "D_SOD-123": r"SOD-123", "Fuse_1812": r"1812",
 }
 
 
