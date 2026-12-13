@@ -445,7 +445,9 @@ def blocos():
                               "D13", "Q22", "R105", "R98", "R99", "Q23", "D15", "R102", "R103", "C21", "C26", "R113"]),
          ("ALERTA", 30, ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "U15", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2",
                            "R90", "D18", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"])],
-        [("COMBUSTIVEL", 25, ["F3", "R60", "R61", "F6", "R62", "R63", "C15", "R64", "R65", "C27", "U10", "C16", "Q10", "R66", "Q7", "R88", "R89", "Q8", "F4"])],
+        [("COMBUSTIVEL", 60, ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "F6", "R62", "C27", "D17", "R63"]
+          + [f"R{64 + k}" for k in range(7)] + ["R71"] + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + ["R100", "R101"]
+          + [f"Q{10 + j}" for j in range(8)] + ["F3", "R108", "R109", "C24", "R110", "R111", "U16", "C25", "R112", "Q7", "R88", "R89", "Q8", "F4"])],
     ]
     return [(4, bornes), (22, potencia), (78, logica)]
 
@@ -843,8 +845,8 @@ TRASEIRA.cima_proprio = True     # True: andar de cima com contorno próprio (se
                                   # baixo. 2026-12-09: só fica menor (89 × 58) com 4 furos novos no andar de baixo, e aí a rota
                                   # dele não fechou em 2 camadas (faltou 1 ligação); desligado até decidir
 TRASEIRA.furos_novos_baixo = False  # 2026-12-10: com furos novos embaixo as saídas SETA/ACC não chegavam ao J1. Com cima_proprio: o andar de cima pode pedir furos novos ao de baixo (False: só os que ele tem)
-TRASEIRA.largura_min = 94.5   # 2026-12-13: sem a escada o andar de cima encolheu e puxou o de baixo para ~85 mm; aí
-                              # as trilhas de potência do J1 não cabiam (4–8 sem rota em todas as disposições)
+TRASEIRA.largura_min = 0     # largura mínima do andar de baixo (2026-12-13: 94,5 na versão sem a escada, que encolhia
+                              # o andar de cima e puxava o de baixo para ~85 mm; com a escada não precisa)
 TRASEIRA.rota_fixa = (1.0, 1, 2, "completa")   # 2026-12-10: farol pelo estator, ventoinha nova e R18 do 5 V: rota completa só da disposição 2 (com os PTCs F2–F4 embaixo sobravam 6 sem rota)
                                   # rota rápida do cache conferida pelo DRC (sem erro, 0 pads sem ligação)
 TRASEIRA.quadro = True           # 2026-12-10: placas num quadro impresso dentro da caixa (sem furo na caixa): furos só perto
@@ -857,8 +859,7 @@ TRASEIRA.pre_gnd = [("J3.2", "D1.2|C1.2|C4.2", 3.0)]   # 2026-12-10: GND da bate
 TRASEIRA.pre_extra = [("BAT+", "J3.1", f"C{k}.1", 2.0) for k in (1, 2, 3, 4)]   # 2026-12-10: desacoplamento do BAT+
                                   # ligado ao tronco antes das saídas (o C1.1 ficava cercado)
 TRASEIRA.pre_extra += [("SETA_E", "U2", "J1.6", 1.7), ("SETA_E", "J1.6", "J1.3", 0.85),   # 2026-12-10: as setas também
-                       ("SETA_D", "U2", "J1.7", 1.7), ("SETA_D", "J1.7", "J1.4", 0.85),   # (com as placas de 94 × 74 o
-                       ("LUZ_FREIO", "U3", "J1.9", 1.7)]   # 2026-12-13: sem a escada a luz de freio ficou sem rota
+                       ("SETA_D", "U2", "J1.7", 1.7), ("SETA_D", "J1.7", "J1.4", 0.85)]   # (com as placas de 94 × 74 o
                                   # Freerouting deixava a SETA_E sem rota: 50 mm de 1,5 mm pela região mais cheia)
 TRASEIRA.pre_todas = True       # 1 oz: faróis e ventoinha também pré-roteados (o Freerouting deixava a ventoinha sem rota)
 g.PCB.sobem = set()

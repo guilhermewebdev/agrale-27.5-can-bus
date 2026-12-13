@@ -565,34 +565,54 @@ r("R95", "1M", "MOTOR_N", "VMOT")
 r("R96", "10k", "+5V", "MOTOR_N")
 comp("Q20", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "MOTOR_N", "2": "GND", "3": "BAIXO_IN"})
 comp("Q21", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "MOTOR_N", "2": "GND", "3": "ALTO_IN"})
-# ---------------------------------------------------------------- mostrador de combustível (contínuo) e luz de reserva
-# Sensor: 0 Ω cheio / 190 Ω vazio. Mostrador (ZMFJH 52 mm) na faixa 240–33 Ω (padrão americano: resistência alta =
-# vazio), que já é o sentido do sensor. 2026-12-13: a escada de 8 degraus (4 comparadores, 8 MOSFETs, U16) saiu; o
-# mostrador lê o próprio sensor por R60 + R61 (2 × 18 Ω) em série: cheio ~40 Ω (~96 %), vazio ~230 Ω (~5 %), contínuo.
-# O mostrador é eletrônico: ele mesmo manda a corrente de medida (MOST_SIG -> F3 -> R60/R61 -> sensor -> COMB_RET -> F6).
-# F3 (0,1 A hold / 0,25 A trip, 1206L010: ≤ 1 s a 0,5 A) protege R60/R61 com o fio do mostrador no 12 V: 14,4 V / 40 Ω
-# = 0,36 A por ~1,5 s até o PTC abrir; dois 2512 (1 W) dividem os ~4,7 W: ≤ 2,5× a potência nominal cada.
-comp("F3", "Device:Polyfuse", "0.1A 60V PTC 1206", 0, 0, {"1": "MOST_SIG", "2": "MOST_Q"})
-r("R60", "18", "MOST_Q", "MOST_M", pacote="2512")
-r("R61", "18", "MOST_M", "COMB_SENS", pacote="2512")
+# ---------------------------------------------------------------- mostrador de combustível (escada de 8 degraus)
+# Sensor: 0 Ω cheio / 190 Ω vazio (montado invertido). Mostrador: 0 Ω vazio / 190 Ω cheio. Oito comparadores leem o
+# sensor (alimentado da CHAVE por 2,2 kΩ) contra uma escada de limites da mesma CHAVE e montam a resistência que o
+# mostrador lê: Q(j) liga T(j) à massa abaixo do nível j+1, então o mostrador vê a soma dos degraus atingidos.
+# Degraus de 23,75 Ω (190 Ω / 8) não existem em basic 1206 (só 10, 20 e 22 Ω): 3 × 20 + 3 × 22 + 2 × (22 + 10) = 190 Ω,
+# cheio = 100 %; nessa ordem cada degrau fica no máximo 4,5 Ω (2,4 % da escala) fora do ideal.
+r("R60", "2.2k", "CHAVE", "COMB_SENS", pacote="2010")   # 24 V por 60 s: 0,26 W (2010: 0,5 W; o 0805 era de 0,125 W)
 comp("F6", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "COMB_RET", "2": "GND"})   # retorno no 12 V não vira curto
-# Reserva proporcional à corrente do mostrador (não importa quanto ele manda): com a corrente I, V(COMB_SENS) = I·Rs e
-# V(MOST_Q) = I·(Rs + 36). U10 (TLV333, offset ~µV) compara 0,299·V(COMB_SENS) com 0,242·V(MOST_Q): acende com o sensor
-# acima de ~157 Ω (~17 %). Ligada, Q10 põe R66 em paralelo com R65 e o limite cai para ~121 Ω: o combustível balançando
-# não pisca a luz; só apaga ao abastecer. Sensor solto: as duas tensões ficam iguais e a reserva acende.
-# Os divisores (≤ 0,3) deixam as entradas abaixo de 5 V até 16 V no fio; ~1–1,4 s de média (10 µF).
-r("R62", "470k", "COMB_SENS", "CS_F")
-r("R63", "200k", "CS_F", "GND")
-comp("C15", "Device:C", "10µF", 0, 0, {"1": "CS_F", "2": "GND"})
-r("R64", "470k", "MOST_Q", "RV_F")
-r("R65", "150k", "RV_F", "GND")
-comp("C27", "Device:C", "10µF", 0, 0, {"1": "RV_F", "2": "GND"})
-comp("U10", "Amplifier_Operational:MCP6001-OT", "TLV333", 0, 0, {"1": "RES_ON", "2": "GND", "3": "CS_F", "4": "RV_F", "5": "+5V"})
-comp("C16", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
-comp("Q10", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "RES_ON", "2": "GND", "3": "RES_H"})
-r("R66", "2M", "RV_F", "RES_H")
-# luz de reserva (lâmpada do painel ligada à massa)
-comp("Q7", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "RES_ON", "2": "GND", "3": "RES_D"})
+# média de ~2 s (combustível balançando). 2026-12-10 (robustez): R62 era 220k com 10 µF e a corrente de entrada das 8
+# entradas do LM393 (até 250 nA cada) desviava o mostrador (cheio lido como ~170 Ω); 22k erra 10× menos (≤ 1/3 de degrau)
+r("R62", "22k", "COMB_SENS", "COMB_F")
+comp("C15", "Device:C", "47µF 10V", 0, 0, {"1": "COMB_F", "2": "GND"})
+comp("C27", "Device:C", "47µF 10V", 0, 0, {"1": "COMB_F", "2": "GND"})   # 22k × 94 µF ≈ 2 s
+comp("D17", "Device:D", "1N4148W", 0, 0, {"1": "+5V", "2": "COMB_F"})   # sensor aberto: COMB_F ≤ 5,7 V (C15 de 10 V); fuga de nA (BAT54 a quente: µA × 47k = 1 degrau)
+r("R63", "91k", "CHAVE", "TH1")
+for k in range(1, 8):
+    r(f"R{63 + k}", "1k", f"TH{k}", f"TH{k + 1}")
+r("R71", "560", "TH8", "GND")
+for i, u in enumerate(("U10", "U11", "U12", "U13")):
+    a, b = 2 * i + 1, 2 * i + 2
+    lm393(u, (f"ESC{a - 1}", f"TH{a}", "COMB_F"), (f"ESC{b - 1}", f"TH{b}", "COMB_F"), f"C{16 + i}")
+DEGRAUS, DEGRAU_10_REFS = (20, 32, 22, 20, 22, 22, 32, 20), ["R100", "R101"]
+DEGRAU_10 = list(DEGRAU_10_REFS)
+# 2026-12-10 (robustez): com o fio do mostrador encostado no 12 V a escada ficava direto na ACC (sem a bobina): com 1–4
+# degraus ligados, 0,6–10 W em resistores de 0,25 W, abaixo do disparo do F3. U16 compara MOST_Q com a ACC: no
+# funcionamento normal a bobina (~70 Ω) deixa MOST_Q ≤ ~73 % da ACC; acima de ~92 % é curto, e U16 derruba ESC_V (a
+# alimentação dos pull-ups dos portões): todos os Q da escada abrem e ela fica com os 190 Ω em série (≤ 0,15 W cada).
+r("R108", "100k", "MOST_Q", "MS_DIV")
+r("R109", "22k", "MS_DIV", "GND")
+comp("C24", "Device:C", "100nF", 0, 0, {"1": "MS_DIV", "2": "GND"})
+r("R110", "100k", "ACC", "MS_REF")
+r("R111", "20k", "MS_REF", "GND")
+comp("U16", "Comparator:LMV331", "LMV331", 0, 0, {"1": "MS_REF", "2": "GND", "3": "MS_DIV", "4": "ESC_V", "5": "+5V"})
+comp("C25", "Device:C", "100nF", 0, 0, {"1": "+5V", "2": "GND"})
+r("R112", "1k", "+5V", "ESC_V")
+for j in range(8):
+    r(f"R{72 + j}", "100k", "ESC_V", f"ESC{j}")
+    topo = "MOST_Q" if j == 0 else f"T{j}"
+    baixo = "GND" if j == 7 else f"T{j + 1}"
+    if DEGRAUS[j] == 32:   # 22 + 10 em série
+        r(f"R{80 + j}", "22", topo, f"TM{j}", pacote="1206")
+        r(DEGRAU_10.pop(0), "10", f"TM{j}", baixo, pacote="1206")
+    else:
+        r(f"R{80 + j}", str(DEGRAUS[j]), topo, baixo, pacote="1206")
+    comp(f"Q{10 + j}", "Transistor_FET:AO3400A", "AO3400", 0, 0, {"1": f"ESC{j}", "2": "GND", "3": topo})
+comp("F3", "Device:Polyfuse", "0.5A 30V PTC", 0, 0, {"1": "MOST_Q", "2": "MOST_SIG"})   # fio do mostrador no 12 V
+# luz de reserva (lâmpada do painel ligada à massa): abaixo de ~19 % (mesmo comparador do 2º degrau, ESC1)
+comp("Q7", "Transistor_FET:2N7002", "2N7002", 0, 0, {"1": "ESC1", "2": "GND", "3": "RES_D"})
 r("R88", "10k", "RES_D", "RES_G")
 r("R89", "10k", "ACC", "RES_G")
 comp("Q8", "Transistor_FET:Si2319CDS", "SI2319CDS", 0, 0, {"1": "RES_G", "2": "ACC", "3": "RES_Q"})   # 40 V, VGS ±20 V (AO3401A: 30 V / ±12 V)
@@ -609,8 +629,9 @@ GRUPOS_FOLHA = [
     ("Pós-funcionamento da ventoinha (depois da chave)", ["D13", "D14", "Q22", "R105", "R98", "R99", "Q23", "D15", "R102", "R103", "C21", "C26", "R113"]),
     ("Luz de alerta: bateria fora da faixa ou motor quente", ["U8", "U9", "C12", "C13", "R53", "R54", "C14", "R55", "U15", "R56", "R57", "R58", "Q5", "R59", "Q6", "F2"]),
     ("Farol só com o motor girando (fase do estator)", ["R90", "D18", "R91", "D10", "D11", "D12", "C20", "R92", "R93", "R94", "R95", "R96", "Q20", "Q21"]),
-    ("Mostrador de combustível (contínuo, faixa 240–33 Ω) e luz de reserva",
-     ["F3", "R60", "R61", "F6", "R62", "R63", "C15", "R64", "R65", "C27", "U10", "C16", "Q10", "R66", "Q7", "R88", "R89", "Q8", "F4"]),
+    ("Mostrador de combustível (escada de 8 degraus, invertida) e luz de reserva",
+     ["U10", "U11", "U12", "U13", "C15", "C16", "C17", "C18", "C19", "R60", "F6", "R62", "C27", "D17", "R63"] + [f"R{64 + k}" for k in range(7)] + ["R71"]
+     + [f"R{72 + j}" for j in range(8)] + [f"R{80 + j}" for j in range(8)] + DEGRAU_10_REFS + [f"Q{10 + j}" for j in range(8)] + ["F3", "R108", "R109", "C24", "R110", "R111", "U16", "C25", "R112", "Q7", "R88", "R89", "Q8", "F4"]),
 ]
 PENDENCIAS_PCB = [
     "Conferir no datasheet do 78L05 escolhido a tensão máxima de entrada (30 V no ST L78L05; o zener D4 de 27 V com R28 segura os picos).",
@@ -634,9 +655,9 @@ NOTA_PCB = (
     "Ventoinha: U7A compara o termômetro (13 mA de FAN_V por R40/R41) com a escada R44/RV1/R45/R52: liga a 98 °C, desliga a 93 °C "
     "(histerese R97/R46); RV1 calibra o sensor e move os três limites juntos. U7B liga a ventoinha com o sensor solto. Pós-funcionamento: "
     "FAN_V segue viva por Q22 ~3–7,5 min depois da chave (temporizador C21/R103, Q23); R105 0 Ω tirado desliga. Luz de alerta (Q6, IND_ALERTA): bateria abaixo de ~12,9 V ou acima de ~15,9 V (média de ~8 s) ou motor acima "
-    "de ~108 °C (ou sensor solto). Mostrador de combustível (faixa 240–33 Ω): lê o próprio sensor por R60/R61 (2 × 18 Ω), contínuo; "
-    "luz de reserva (U10 compara as tensões no sensor e antes do R60/R61, proporcional à corrente do mostrador; Q7/Q8) abaixo de ~17 %. "
-    "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2) e reserva (F4); 0,1 A no mostrador (F3). "
+    "de ~108 °C (ou sensor solto). Mostrador de combustível: oito comparadores (U10–U13) contra a escada R63–R71 montam a resistência "
+    "invertida (sensor 0 Ω cheio, mostrador 0 Ω vazio) em degraus de 20–32 Ω (R80–R87, R100/R101, Q10–Q17; cheio = 190 Ω, 100 % da escala); luz de reserva (Q7/Q8) abaixo de ~19 %. "
+    "Óleo e neutro: direto do sensor, sem passar pela caixa. PTC 0,5 A em AUX (F1), alerta (F2), mostrador (F3) e reserva (F4). "
     "Conectores de ângulo reto com trava na borda: J1 potência (Mini-Fit Jr. 12 vias), J2 sinais (Micro-Fit 3.0 16 vias, fios até "
     "0,5 mm²) e J3 bateria (Mega-Fit 2 vias); famílias diferentes, um plugue não entra no lugar do outro.")
 
